@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ambassador Sprint — Understanding CWE-190</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Ctext x='16' y='22' font-size='14' text-anchor='middle' fill='white' font-family='monospace'%3E190%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f5c518'/%3E%3Cpath d='M0 0h32v32H0z' fill='none' stroke='%23101828' stroke-width='2'/%3E%3Ctext x='16' y='22' font-size='13' text-anchor='middle' fill='%23101828' font-family='monospace' font-weight='bold'%3E190%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body class="bp">
 
 <header class="top">
   <div class="brand">
@@ -33,6 +33,12 @@
 
 <!-- ================= HERO ================= -->
 <section class="hero">
+  <div class="sheet-meta" aria-hidden="true">
+    <span>Training sheet · CWE-190</span>
+    <span>Act 00 — Understand</span>
+    <span>Scale 1:1 · Rev 0.2.4</span>
+    <span>Sheet 01 / 06</span>
+  </div>
   <div class="hero-l">
     <h1>Understand <span class="u">CWE-190</span></h1>
     <p>A vulnerability is understood by <b>triggering it</b>. Start with the incident below — 2 minutes of story — then the tools become obvious.</p>
@@ -56,7 +62,7 @@
       <span>Confidence</span>
       <div class="cbar"><div id="conf-fill2" style="width:50%"></div></div>
       <b id="hero-conf">—</b>
-      <button id="btn-reset" class="ghost2" style="font-size:11px;padding:4px 10px;margin-top:2px">↻ Reset my score</button>
+      <button id="btn-reset" class="ghost2">↻ Reset my score</button>
     </div>
   </div>
 </section>
@@ -71,7 +77,7 @@
 </nav>
 
 <!-- ================= M0 : THE INCIDENT (STORY) ================= -->
-<section id="m0" class="mod m-incident" style="--acc:#e11d48">
+<section id="m0" class="mod m-incident">
   <header class="mhead">
     <span class="mnum">0</span>
     <div><h2>Friday's incident</h2><p>Context first, mechanics second. Four screens, nothing to type.</p></div>
@@ -87,7 +93,7 @@
 </section>
 
 <!-- ================= M1 : THE REGISTER ================= -->
-<section id="m1" class="mod m-blue" style="--acc:#2563eb">
+<section id="m1" class="mod m-blue">
   <header class="mhead">
     <span class="mnum">1</span>
     <div><h2>The integer register</h2><p>The CPU computes the exact product. The type you pick, it <b>truncates</b>. Drag the sliders and watch the bits.</p></div>
@@ -140,7 +146,7 @@
 </section>
 
 <!-- ================= M2 : THE ALLOCATION ================= -->
-<section id="m2" class="mod m-green" style="--acc:#0f9257">
+<section id="m2" class="mod m-green">
   <header class="mhead">
     <span class="mnum">2</span>
     <div><h2>The <code>malloc(nmemb × itemsize)</code> allocation</h2><p>The heap grants what the <b>truncated register</b> says — not what you need. Resize, the simulation runs by itself; add the guard to stop the bleed.</p></div>
@@ -175,7 +181,7 @@
   <div class="heapcard">
     <div class="hlegend"><span class="lg1">inside the allocated block</span><span class="lg2">written out of block</span><span class="lg3">never allocated</span></div>
     <div class="heap" id="heap"></div>
-    <div id="alloc-status" class="mono" style="white-space:pre-wrap;font-size:12px;color:var(--ink2);margin-top:10px"></div>
+    <div id="alloc-status" class="mono"></div>
   </div>
 
   <div class="tctl">
@@ -190,7 +196,7 @@
 </section>
 
 <!-- ================= M3 : EXERCISES ================= -->
-<section id="m3" class="mod m-amber" style="--acc:#b45309">
+<section id="m3" class="mod m-amber">
   <header class="mhead">
     <span class="mnum">3</span>
     <div><h2>Exercises (5 challenges = +10 confidence)</h2><p>Validated by the server — your answers count, and nobody can read the solutions in the page source. Every success adds to your score.</p></div>
@@ -199,7 +205,7 @@
 </section>
 
 <!-- ================= M4 : PROOF FROM THE WILD ================= -->
-<section id="m4" class="mod m-violet" style="--acc:#7c3aed">
+<section id="m4" class="mod m-violet">
   <header class="mhead">
     <span class="mnum">4</span>
     <div><h2>Proof from the wild</h2><p>Two CVEs living exactly the mechanics you just played.</p></div>
@@ -231,7 +237,7 @@
 </section>
 
 <!-- ================= LEARNING PATH ================= -->
-<section id="parcours" class="mod m-path" style="--acc:#2f6bff">
+<section id="parcours" class="mod m-path">
   <header class="mhead">
     <span class="mnum">🧭</span>
     <div><h2>Ambassador path</h2><p>Every act is <b>played</b> — Act 0 is here; the following ones run in a facilitated workshop.</p></div>
@@ -277,5 +283,6 @@
 <div id="toast" class="toast"></div>
 
 <script src="/app.js"></script>
+<script src="/ui.js"></script>
 </body>
 </html>
