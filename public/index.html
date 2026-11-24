@@ -12,7 +12,7 @@
 <header class="top">
   <div class="brand">
     <span class="logo">⬢</span>
-    <div class="brand-txt"><b>Ambassador Sprint</b><span>CWE-190 · Training · <span style="font-family:ui-monospace,Consolas,monospace">v0.2.5</span></span></div>
+    <div class="brand-txt"><b>Ambassador Sprint</b><span>CWE-190 · Training · <span style="font-family:ui-monospace,Consolas,monospace">v0.2.7</span></span></div>
   </div>
   <nav class="tabs">
     <button class="tab on" data-tab="a0"><span>0</span> Understand</button>
@@ -23,6 +23,7 @@
   </nav>
   <div class="hright">
     <span class="api-dot" id="api-dot" title="Server connection"></span>
+    <button id="name-chip" class="ghost" title="Change your name (in the hero below)">👤 <span id="name-val">—</span></button>
     <div class="score" id="score-chip" title="Your confidence score — managed by the server">🎓<div class="sbar"><div id="conf-fill"></div></div><b id="conf-val">—</b></div>
     <button id="btn-theme" class="ghost" title="Switch light/dark">☀</button>
     <button id="btn-plat" class="ghost plat-btn" title="Unlock the platform (facilitator)">🔐 Platform</button>
@@ -36,16 +37,17 @@
   <div class="sheet-meta" aria-hidden="true">
     <span>Training sheet · CWE-190</span>
     <span>Act 00 — Understand</span>
-    <span>Scale 1:1 · Rev 0.2.5</span>
+    <span>Scale 1:1 · Rev 0.2.7</span>
     <span>Sheet 01 / 06</span>
   </div>
   <div class="hero-l">
     <h1>Understand <span class="u">CWE-190</span></h1>
     <p>A vulnerability is understood by <b>triggering it</b>. Start with the incident below — 2 minutes of story — then the tools become obvious.</p>
     <div class="heroname">
-      <input id="inp-name" placeholder="Your team (e.g. Alpha / payments)" maxlength="40">
+      <input id="inp-name" placeholder="Your name (e.g. Gas)" maxlength="40">
       <button id="btn-name" class="solid">Save</button>
     </div>
+    <div id="hero-greet" class="greet"></div>
   </div>
   <div class="hero-r">
     <div class="ring-card">
@@ -151,6 +153,7 @@
     <span class="mnum">2</span>
     <div><h2>The <code>malloc(nmemb × itemsize)</code> allocation</h2><p>The heap grants what the <b>truncated register</b> says — not what you need. Resize, the simulation runs by itself; add the guard to stop the bleed.</p></div>
   </header>
+  <div class="goal">🎯 <b>Goal:</b> make malloc() hand out a block <b>smaller</b> than the data written into it — sizes above 2^32 bytes wrap. Slide, watch, then add the guard.</div>
   <div class="ctrls">
     <div class="crow">
       <label>nmemb <span class="unit">rows requested</span></label>
@@ -179,8 +182,17 @@
   </div>
 
   <div class="heapcard">
-    <div class="hlegend"><span class="lg1">inside the allocated block</span><span class="lg2">written out of block</span><span class="lg3">never allocated</span></div>
-    <div class="heap" id="heap"></div>
+    <div class="hannot">
+      <span>0 B</span>
+      <span id="h-mid-lab">edge of the block</span>
+      <span id="h-need-lab">need : — B</span>
+    </div>
+    <div class="heapbar2" id="heap2"></div>
+    <div class="hlegend">
+      <span class="lg1">allocated · written</span>
+      <span class="lg2">written beyond the block</span>
+      <span class="lg3">never reached</span>
+    </div>
     <div id="alloc-status" class="mono"></div>
   </div>
 

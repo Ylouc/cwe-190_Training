@@ -51,7 +51,10 @@ function paintState(){
   const n = MY.lab.length;
   $("ring-n").textContent = String(n);
   $("ring-arc").style.strokeDashoffset = String(CIRC * (1 - n / 5));
+  $("name-val").textContent = MY.name || "—";
   if(MY.name) $("inp-name").value = MY.name;
+  const g = $("hero-greet");
+  if(g) g.textContent = MY.name ? ("Welcome, " + MY.name + " — the incident is below.") : "";
   const p0 = $("path0-state");
   if(p0) p0.textContent = n >= 5 ? "completed ✓ — Act 1 ready for you" : "in progress (" + n + "/5 challenges)";
   document.querySelectorAll(".ex").forEach(card => {
@@ -82,7 +85,7 @@ async function saveName(){
   const name = $("inp-name").value.trim();
   if(name.length < 2){ toast("Name too short (2 characters minimum)."); return; }
   const r = await api("/api/name", { method:"POST", body:JSON.stringify({ name }) });
-  if(r.data && r.data.ok){ MY.name = r.data.name; toast("Team saved: " + name + " ✓"); }
+  if(r.data && r.data.ok){ MY.name = r.data.name; paintState(); toast("Saved: " + MY.name + " ✓"); }
   else toast((r.data && r.data.message) || "Could not save");
 }
 async function resetScore(){
@@ -109,7 +112,7 @@ const STORY = [
     + "142  int totalCents = <span class='hot'>quantity * unitPriceCents;</span>   <span class='hot'>// int × int → 32-bit register</span>\n"
     + "144  creditRepo.save(creditFor(line, <span class='hot'>totalCents</span>));  <span class='hot'>// written to the DB</span></div>"
     + "<p>Two <b>int</b>s, one multiplication, one write. Nothing exotic — ordinary code, read thousands of times a year.</p>"
-    + "<div class='backlog'>🎫 <div><b>AL-1042 — “Integer overflow on the credit-note amount”</b> has been sleeping in your backlog for <b>8 months</b>. The scanner was right. Nobody translated the alert into risk yet — that's exactly the ambassador's job.</div></div>" },
+    + "<div class='backlog'>🎫 <div><b>AL-1042 — “Integer overflow on the credit-note amount”</b> has been sleeping in your backlog for <b>8 months</b>. The scanner was right. Nobody translated the alert into risk yet — that's exactly the ambassador's job{{BACKLOG}}.</div></div>" },
   { k:"4:12:06 pm", title:"The register, live", mini:true,
     html:"<p>Two ints, one product, a <b>32-bit register</b>. Follow <b>bit 31</b> — the one that decides the sign:</p>"
     + "<div class='bits mini' id='story-bits'></div>"
@@ -120,14 +123,20 @@ const STORY = [
     + "<div class='amt'>−€21 449 674.46</div>"
     + "<div class='sub'>expected: +€21 499 998.50 · the gap is exactly 2^32 cents</div></div>"
     + "<p><b>A refund computed wrongly</b>, a full month of bookkeeping in doubt, <b>PCI-DSS</b> scope. Nobody “hacked” anything: the amount was <b>computed wrong</b> — the register truncated, the sign bit flipped.</p>"
-    + "<p><b>You just lived a CWE-190.</b> Next: the machine, under your fingers.</p>"
+    + "<p><b>You just lived a CWE-190{{LIVED}}.</b> Next: the machine, under your fingers.</p>"
     + "<a class='cta' href='#m3'>→ Go to the exercises</a> "
     + "<a class='cta ghost2' style='border:1px solid var(--acc-line);background:transparent;color:var(--acc-ink)' href='#m1'>Inspect the register up close</a>" }
 ];
 let storyIdx = 0;
 function renderStoryStep(){
   const s = STORY[storyIdx];
-  $("story-frame").innerHTML = "<div class='story-step'><h3><span class='stamp'>" + s.k + "</span>" + s.title + "</h3>" + s.html + "</div>";
+  let html = s.html;
+  if(MY.name){
+    html = html.replace("{{BACKLOG}}", " — <b>yours, " + es(MY.name) + "</b>").replace("{{LIVED}}", ", <b>" + es(MY.name) + "</b>");
+  } else {
+    html = html.split("{{BACKLOG}}").join("").split("{{LIVED}}").join("");
+  }
+  $("story-frame").innerHTML = "<div class='story-step'><h3><span class='stamp'>" + s.k + "</span>" + s.title + "</h3>" + html + "</div>";
   const dots = $("story-dots"); dots.innerHTML = "";
   STORY.forEach((_, i) => { const d = document.createElement("span"); d.className = "sdot" + (i === storyIdx ? " on" : ""); dots.appendChild(d); });
   $("story-prev").disabled = storyIdx === 0;
@@ -363,25 +372,35 @@ function mStep(){
   return false;
 }
 function mPaint(written, guardOnly){
-  const host = $("heap"); host.innerHTML = "";
-  if(!mz) return;
-  const usable = Number(usableLines());
-  const showN = Math.min(Number(mz.n), HEAP_CELLS);
-  for(let i = 0; i < HEAP_CELLS; i++){
-    const d = document.createElement("div");
-    let cls = "hcell";
-    if(i >= showN){ d.style.visibility = "hidden"; d.style.height = "0"; d.style.border = "none"; }
-    else if(guardOnly){
-      if(i < usable) cls += " alloc"; else cls += " hatch";
-      if(usable > 0 && i === Math.min(usable, showN) - 1) cls += " mark";
-    } else {
-      if(i < usable) cls += (i < written ? " written" : " alloc");
-      else cls += (i < written ? " oob" : " hatch");
-      if(i === Math.min(usable, showN) - 1 && i >= 0) cls += " mark";
-    }
-    d.className = cls;
-    host.appendChild(d);
+  const host = $("heap2"); if(!host || !mz) return;
+  const need = Number(mz.prod);
+  let block = guardOnly ? 0 : Number(mz.wrap);
+  const refused = guardOnly && block === 0 && mz.phase === "done";
+  const pbPct = (need > 0 && block > 0) ? Math.max(100 * block / need, 0.8) : 0; // smallest visible sliver
+  const wB = Number(mz.written * mz.s);
+  const pw = need > 0 ? Math.min(100, 100 * wB / need) : 0;
+  const inBlock = Math.min(pw, pbPct);
+  const outBlock = Math.max(0, pw - pbPct);
+  host.innerHTML =
+    "<div class='hb-need'></div>"
+    + "<div class='hb-block' style='width:" + pbPct + "%'></div>"
+    + "<div class='hb-win' style='width:" + inBlock + "%'></div>"
+    + "<div class='hb-oo' style='left:" + pbPct + "%;width:" + outBlock + "%'></div>"
+    + "<div class='hb-edge' style='left:" + pbPct + "%'></div>";
+  if(refused){
+    host.classList.add("void");
+    host.insertAdjacentHTML("beforeend", "<div class='hb-void'>✔ NULL — no block granted</div>");
+  } else {
+    host.classList.remove("void");
   }
+  const mid = $("h-mid-lab");
+  if(mid){
+    if(refused) mid.innerHTML = "no block granted";
+    else if(block >= need) mid.innerHTML = "block = need — everything fits";
+    else mid.innerHTML = "— edge of the block · " + nfmt(block) + " B —";
+  }
+  const nl = $("h-need-lab");
+  if(nl) nl.textContent = "need : " + nfmt(mz.prod) + " B";
   status();
 }
 function status(){
@@ -560,7 +579,7 @@ async function loadPlatform(){
     "<div class='psol'><b>" + m.title + "</b> — " + (d.solutions && d.solutions[m.id] ? d.solutions[m.id] : "—") + "</div>"
   ).join("");
   $("plat-body").innerHTML =
-    "<p class='hint'>What the platform sees — during triage these stay <b>hidden</b> from participants: the score guides, the decision belongs to the team.</p>"
+    "<p class='hint'>What the platform sees — during triage this stays <b>hidden</b> from participants: the score guides, the decision belongs to the ambassador.</p>"
     + "<h3 style='font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)'>Backlog alerts: severity · risk /1000 · EPSS</h3>"
     + "<table><tr><th>Alert</th><th>Type</th><th>Severity</th><th>Risk</th><th>EPSS</th><th>Expected</th><th>Why</th></tr>" + rows + "</table>"
     + "<h3 style='font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)'>Act 0 solutions</h3>"
@@ -591,6 +610,8 @@ function init(){
   /* participant state */
   $("btn-name").addEventListener("click", saveName);
   $("inp-name").addEventListener("change", saveName);
+  $("inp-name").addEventListener("keydown", e => { if(e.key === "Enter") saveName(); });
+  $("name-chip").addEventListener("click", () => { $("inp-name").scrollIntoView({ behavior:"smooth", block:"center" }); $("inp-name").focus(); });
   $("btn-reset") && $("btn-reset").addEventListener("click", resetScore);
   refreshState();
   setInterval(refreshState, 20000);
