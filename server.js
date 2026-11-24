@@ -36,7 +36,7 @@ const EXERCISES = {
   },
   D2: { points: 2,
     check: (p) => isInt(p.a) && isInt(p.b) && (toBig(p.a) > 0n) && (toBig(p.b) > 0n) && (toBig(p.a) < M32) && (toBig(p.b) < M32) && (((toBig(p.a) * toBig(p.b)) % M32) === 0n),
-    explain: "The product is an exact multiple of 2^32 (e.g. 65 536 × 65 536 = 2^32): malloc receives 0, then the loop writes the rows at the real volume — immediate out-of-bounds writes. That is the pattern of backlog alert AL-1082."
+    explain: "65 536 = 2^16, so 65 536 × 65 536 = 2^32 — the exact value a 32-bit register cannot represent: bit 32 does not exist, the register keeps 0. malloc(0), then the loop writes the rows at the real volume — out-of-bounds from the first write. That is the pattern of backlog alert AL-1082."
   },
   D3: { points: 2,
     check: (p) => isInt(p.x) && parseInt(p.x, 10) === 21474,

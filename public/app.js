@@ -130,21 +130,27 @@ const STORY = [
 let storyIdx = 0;
 function renderStoryStep(){
   const s = STORY[storyIdx];
-  let html = s.html;
-  if(MY.name){
-    html = html.replace("{{BACKLOG}}", " — <b>yours, " + es(MY.name) + "</b>").replace("{{LIVED}}", ", <b>" + es(MY.name) + "</b>");
-  } else {
-    html = html.split("{{BACKLOG}}").join("").split("{{LIVED}}").join("");
+  try{
+    let html = s.html;
+    if(MY.name){
+      html = html.replace("{{BACKLOG}}", " — <b>yours, " + es(MY.name) + "</b>").replace("{{LIVED}}", ", <b>" + es(MY.name) + "</b>");
+    } else {
+      html = html.split("{{BACKLOG}}").join("").split("{{LIVED}}").join("");
+    }
+    $("story-frame").innerHTML = "<div class='story-step'><h3><span class='stamp'>" + s.k + "</span>" + s.title + "</h3>" + html + "</div>";
+    const dots = $("story-dots"); dots.innerHTML = "";
+    STORY.forEach((_, i) => { const d = document.createElement("span"); d.className = "sdot" + (i === storyIdx ? " on" : ""); dots.appendChild(d); });
+    $("story-prev").disabled = storyIdx === 0;
+    const next = $("story-next");
+    next.disabled = storyIdx === STORY.length - 1;
+    next.textContent = storyIdx === STORY.length - 1 ? "End of the incident" : "Next →";
+    if(s.mini) storyBits();
+    renderBinRefresher(); // keep the m0 refresher panel filled (collapsed by default)
+  }catch(err){
+    console.error("[story]", err);
+    $("story-frame").innerHTML = "<div class='story-step'><h3>Display hiccup</h3><p>" + (err && err.message ? es(err.message) : "") + "</p><p class='hint'>Use Back/Next — the incident continues.</p></div>";
+    toast("Story display error — try Back or reload.");
   }
-  $("story-frame").innerHTML = "<div class='story-step'><h3><span class='stamp'>" + s.k + "</span>" + s.title + "</h3>" + html + "</div>";
-  const dots = $("story-dots"); dots.innerHTML = "";
-  STORY.forEach((_, i) => { const d = document.createElement("span"); d.className = "sdot" + (i === storyIdx ? " on" : ""); dots.appendChild(d); });
-  $("story-prev").disabled = storyIdx === 0;
-  const next = $("story-next");
-  next.disabled = storyIdx === STORY.length - 1;
-  next.textContent = storyIdx === STORY.length - 1 ? "End of the incident" : "Next →";
-  if(s.mini) storyBits();
-  renderBinRefresher(); // keep the m0 refresher panel filled (collapsed by default)
 }
 function storyBits(){
   const exact = 215n * 9999999n;
@@ -275,11 +281,13 @@ function renderBinRefresher(){
     + "<div class='blvl'><span>0 → positive</span><span>127 | −128</span><span>255 = −1</span></div>";
   document.querySelectorAll(".bin-fresh").forEach(host => {
     host.innerHTML =
-      bitsRow
-      + "<div class='bsum'>value = sum of lit powers : <b>" + sumTxt + "</b></div>"
-      + "<div class='binread'>unsigned (uint8) : <b>" + unsigned + "</b> &nbsp;·&nbsp; " + signTxt + "</div>"
+      "<p class='bline-head'>① Each position is a <b>power of two</b> — click the bits:</p>"
+      + bitsRow
+      + "<div class='bsum'>② the stored value = sum of lit powers : <b>" + sumTxt + "</b></div>"
+      + "<div class='binread'>③ " + signTxt + "</div>"
+      + "<p class='bline-head' style='margin-top:12px'>④ Where the register sits on the whole 0-255 line:</p>"
       + marker
-      + "<p class='hint' style='margin:8px 0 0'>Flip bit 7 and watch the left sum stay <b>exactly the same</b> while the signed reading collapses: that's the sign mechanic.</p>";
+      + "<p class='hint' style='margin:8px 0 0'>Flip bit 7 and watch the left sum stay <b>exactly the same</b> while the signed reading collapses: that's the sign mechanic. In the story, \"−256\" happened because a 32-bit register keeps only the low 32 bits of anything bigger.</p>";
     host.querySelectorAll(".bit[data-i]").forEach(bit => bit.addEventListener("click", () => {
       const i = Number(bit.dataset.i);
       BIN8[i] = 1 - BIN8[i];
@@ -298,7 +306,6 @@ function refOpen(e){
 /* =====================================================================
    MODULE 2 — malloc(nmemb × itemsize)
    ===================================================================== */
-const HEAP_CELLS = 96;
 let mz = null, playTimer = null;
 
 function syncPair2(sId, nId, fn){
@@ -312,7 +319,12 @@ function mStart(){
     toast("Bounds: 1 ≤ nmemb ≤ 500 000 and itemsize ≤ 200 000 000."); return false;
   }
   const prod = n * s, wrap = wrapU32(prod);
-  mz = { n:n, s:s, prod:prod, wrap:wrap, guard: $("guard-switch").checked, phase:"cpu", written:0n, timer:null, flagged:false };
+  mz = {
+    n:n, s:s, prod:prod, wrap:wrap, guard: $("guard-switch").checked,
+    phase:"cpu", written:0n, timer:null, flagged:false,
+    chunk: BigInt(Math.max(1, Math.ceil(Number(mz ? Number(mz.n) : Number(n)) / 40)))
+  };
+  mz.chunk = BigInt(Math.max(1, Math.ceil(Number(n) / 40)));
   stopPlay();
   $("btn-play").textContent = "▶ Simulate";
   narrate("⚙", "<b>The CPU computes nmemb × itemsize</b> in a 32-bit register — one clock cycle; the exact product exists. The machine moves on by itself: watch.");
@@ -339,7 +351,9 @@ function mStep(){
     }
     mz.phase = "write";
     mPaint(0);
-    narrate("🏦", "malloc receives this <b>truncated register</b> — " + nfmt(mz.wrap) + " bytes, not the " + nfmt(mz.prod) + " the table needs. The heap grants the green block. The write loop starts: <b>" + nfmt(mz.n) + " iterations</b>, like in production — but slowed down.");
+    let wrapMsg = "";
+    if(mz.wrap !== mz.prod) wrapMsg = " This product needs <b>bit 32</b> — the register stops at bit 31: everything beyond is dropped.";
+    narrate("🏦", "malloc receives this <b>truncated register</b> — " + nfmt(mz.wrap) + " bytes, not the " + nfmt(mz.prod) + " the table needs. The heap grants the green block, the loop runs: <b>" + nfmt(mz.n) + " iterations</b>, like in production — but slowed down." + wrapMsg);
     $("alloc-verdict").classList.remove("v-bad", "v-ok", "v-neutre");
     $("alloc-verdict").classList.add("show", "v-neutre");
     $("alloc-verdict").innerHTML = "Block granted: <b>" + nfmt(mz.wrap) + " bytes</b> · real need: " + nfmt(mz.prod) + " bytes — the simulation starts.";
@@ -348,7 +362,7 @@ function mStep(){
     return false;
   }
   if(mz.phase === "write"){
-    mz.written = mz.written + 8n; if(mz.written > mz.n) mz.written = mz.n;
+    mz.written = BigInt(Math.min(Number(mz.n), Number(mz.written) + Number(mz.chunk)));
     mPaint(Number(mz.written));
     stats();
     if(!mz.flagged && mz.written > usableLines()){
@@ -373,36 +387,41 @@ function mStep(){
 }
 function mPaint(written, guardOnly){
   const host = $("heap2"); if(!host || !mz) return;
-  const need = Number(mz.prod);
-  let block = guardOnly ? 0 : Number(mz.wrap);
-  const refused = guardOnly && block === 0 && mz.phase === "done";
-  const pbPct = (need > 0 && block > 0) ? Math.max(100 * block / need, 0.8) : 0; // smallest visible sliver
-  const wB = Number(mz.written * mz.s);
-  const pw = need > 0 ? Math.min(100, 100 * wB / need) : 0;
-  const inBlock = Math.min(pw, pbPct);
-  const outBlock = Math.max(0, pw - pbPct);
-  host.innerHTML =
-    "<div class='hb-need'></div>"
-    + "<div class='hb-block' style='width:" + pbPct + "%'></div>"
-    + "<div class='hb-win' style='width:" + inBlock + "%'></div>"
-    + "<div class='hb-oo' style='left:" + pbPct + "%;width:" + outBlock + "%'></div>"
-    + "<div class='hb-edge' style='left:" + pbPct + "%'></div>";
-  if(refused){
-    host.classList.add("void");
-    host.insertAdjacentHTML("beforeend", "<div class='hb-void'>✔ NULL — no block granted</div>");
-  } else {
-    host.classList.remove("void");
+  const usable = Number(usableLines());
+  const N = Number(mz.n), CHUNK = Number(mz.chunk);
+  const cells = Math.max(1, Math.ceil(N / CHUNK));
+  const writtenRows = Number(mz.written);
+  let html = "";
+  for(let i = 0; i < cells; i++){
+    const start = i * CHUNK, end = Math.min(N, start + CHUNK);
+    const fracInside = Math.max(0, Math.min(1, (usable - start) / CHUNK));
+    const hit = start < writtenRows;
+    if(usable <= 0){
+      html += "<div class='hcell " + (hit ? "oob" : "beyond") + "'></div>";
+    } else if(end <= usable){
+      html += "<div class='hcell " + (hit ? "in full" : "in free") + "'></div>";
+    } else if(start >= usable){
+      html += "<div class='hcell " + (hit ? "oob" : "beyond") + "'></div>";
+    } else {
+      const p = Math.round(fracInside * 100);
+      if(hit) html += "<div class='hcell' style='background:linear-gradient(90deg,var(--teal-solid) " + p + "%,var(--red-solid) " + p + "%)'></div>";
+      else html += "<div class='hcell' style='background:linear-gradient(90deg,var(--green) 0 " + p + "%,var(--paper-2) " + p + "% 100%)'></div>";
+    }
   }
+  if(mz.guard && mz.phase === "done"){ html += "<div class='hb-void'>✔ NULL — no block granted</div>"; }
+  host.innerHTML = html;
+  status();
+  if(!guardOnly) return;
   const mid = $("h-mid-lab");
   if(mid){
-    if(refused) mid.innerHTML = "no block granted";
-    else if(block >= need) mid.innerHTML = "block = need — everything fits";
-    else mid.innerHTML = "— edge of the block · " + nfmt(block) + " B —";
+    if(refusedInfo()){ mid.innerHTML = "no block granted"; }
+    else if(usable >= N) mid.innerHTML = "block = need — everything fits";
+    else mid.innerHTML = "— edge at row " + nfmt(usable) + " · block " + nfmt(mz.wrap) + " B —";
   }
   const nl = $("h-need-lab");
-  if(nl) nl.textContent = "need : " + nfmt(mz.prod) + " B";
-  status();
+  if(nl) nl.textContent = "need : " + nfmt(N) + " rows · " + nfmt(mz.prod) + " B";
 }
+function refusedInfo(){ return !!mz && !!mz.guard && mz.phase === "done" && usableLines() < mz.n; }
 function status(){
   const el = $("alloc-status"); if(!el || !mz) return;
   const u = usableLines();
@@ -450,7 +469,7 @@ const EX_META = [
     ctrl:"pair", a:{ label:"quantity", min:1, max:2000, def:120 }, b:{ label:"price (cents)", min:100, max:9999999, def:8000000 } },
   { id:"D2", title:"Exercise 2 — The ghost allocation", pts:2,
     text:"Find <b>(nmemb, itemsize)</b>, both non-zero, whose product <b>wraps back to 0</b> in uint32: malloc(0) receives a near-empty block that the loop will fill at the real volume.",
-    hint:"The product must be an exact multiple of 2^32 — think powers of two (65 536 × 65 536 = 2^32). Type exact values in the numeric fields.",
+    hint:"65 536 = 2^16. Multiplied by itself: 2^16 × 2^16 = <b>2^32</b> — but the register only has bits 0…31: <b>bit 32 does not exist</b>, everything collapses to 0. Type exact values in the numeric fields.",
     ctrl:"pair", a:{ label:"nmemb", min:100, max:200000, def:1200 }, b:{ label:"itemsize", min:100, max:200000, def:42000 } },
   { id:"D3", title:"Exercise 3 — The missing guard", pts:2,
     text:"quantity is capped at <b>100 000</b> by CSV validation. What is the <b>maximum</b> unitPriceCents value (signed int32) without overflow?",
@@ -458,11 +477,11 @@ const EX_META = [
     ctrl:"num" },
   { id:"D4", title:"Exercise 4 — The legitimate wrap", pts:2,
     text:"In which case is wraparound the <b>intended</b> behaviour, to close as FP with an intent comment?",
-    hint:"The modulo can be the design. Tell a counter that indexes nothing apart from an index that bounds an access.",
+    hint:"A ring buffer is a fixed-size array: head moves by modulo, and a <b>counter just counts</b> — it never addresses memory.",
     ctrl:"mcq", options:["An invoice amount in int32 that flips negative","A uint16 ring-buffer counter that wraps at 65 535 and indexes nothing","A file offset in uint32 that jumps to 0 past 4 GB"] },
   { id:"D5", title:"Exercise 5 — The overflow that kills crypto", pts:2,
-    text:"Why is <b>CVE-2021-3711</b> (OpenSSL, SM2) far worse than a simple crash?",
-    hint:"The overflow doesn't break the service: it breaks a property of decryption.",
+    text:"<b>📘 Context.</b> In OpenSSL's SM2 decryption (CVE-2021-3711), the buffer-size computation overflows: the heap grants a <b>too-short buffer</b> during the decryption. Why is this far worse than a simple crash?",
+    hint:"The overflow doesn't break the service: it breaks a property of the decrypted output.",
     ctrl:"mcq", options:["It leaks keys in plaintext into the logs","The too-short buffer during decryption yields a shorter session key → the search space collapses (easy brute force)","It allows writing into /etc/shadow"] }
 ];
 
@@ -602,9 +621,11 @@ function init(){
   initTheme();
 
   /* module 0 : story */
-  $("story-next").addEventListener("click", () => { if(storyIdx < STORY.length - 1){ storyIdx++; renderStoryStep(); } });
-  $("story-prev").addEventListener("click", () => { if(storyIdx > 0){ storyIdx--; renderStoryStep(); } });
-  document.addEventListener("click", e => { if(e.target.closest(".js-ref-open")) refOpen(e); });
+  $("m0").addEventListener("click", e => {
+    if(e.target.closest("#story-next")){ if(storyIdx < STORY.length - 1){ storyIdx++; } renderStoryStep(); }
+    else if(e.target.closest("#story-prev")){ if(storyIdx > 0){ storyIdx--; } renderStoryStep(); }
+    else if(e.target.closest(".js-ref-open")) refOpen(e);
+  });
   renderStoryStep();
 
   /* participant state */

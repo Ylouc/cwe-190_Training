@@ -12,7 +12,7 @@
 <header class="top">
   <div class="brand">
     <span class="logo">⬢</span>
-    <div class="brand-txt"><b>Ambassador Sprint</b><span>CWE-190 · Training · <span style="font-family:ui-monospace,Consolas,monospace">v0.2.7</span></span></div>
+    <div class="brand-txt"><b>Ambassador Sprint</b><span>CWE-190 · Training · <span style="font-family:ui-monospace,Consolas,monospace">v0.2.8</span></span></div>
   </div>
   <nav class="tabs">
     <button class="tab on" data-tab="a0"><span>0</span> Understand</button>
@@ -37,7 +37,7 @@
   <div class="sheet-meta" aria-hidden="true">
     <span>Training sheet · CWE-190</span>
     <span>Act 00 — Understand</span>
-    <span>Scale 1:1 · Rev 0.2.7</span>
+    <span>Scale 1:1 · Rev 0.2.8</span>
     <span>Sheet 01 / 06</span>
   </div>
   <div class="hero-l">
@@ -73,8 +73,8 @@
   <a href="#m0"><b>0</b> The incident</a>
   <a href="#m1"><b>1</b> The register</a>
   <a href="#m2"><b>2</b> The allocation</a>
-  <a href="#m3"><b>3</b> Exercises</a>
-  <a href="#m4"><b>4</b> Proof from the wild</a>
+  <a href="#m3"><b>3</b> Proof from the wild</a>
+  <a href="#m4"><b>4</b> Exercises</a>
   <a href="#parcours"><b>★</b> Learning path</a>
 </nav>
 
@@ -99,6 +99,7 @@
       <p style="margin:10px 0 0">The 32-bit register of this page is the <b>same machine</b>, scaled up: bit 31 is the sign bit, and any stored value ≥ 2 147 483 648 is read as <b>value − 2^32</b> — the wrap that flipped the invoice negative in the incident.</p>
     </div>
   </details>
+  <a class="cta" href="#m1">Next — the register →</a>
 </section>
 
 <!-- ================= M1 : THE REGISTER ================= -->
@@ -107,6 +108,7 @@
     <span class="mnum">1</span>
     <div><h2>The integer register</h2><p>The CPU computes the exact product. The type you pick, it <b>truncates</b>. Drag the sliders and watch the bits.</p></div>
   </header>
+  <div class="directive">① Play the two scenarios. ② Then drag the sliders past 2^31. ③ Watch bit 31 turn red — that's the sign flipping.</div>
   <div class="ctrls">
     <div class="crow">
       <label>quantity <span class="unit">units</span></label>
@@ -145,6 +147,7 @@
     <div class="rbox" id="rb-inv"><span>The invoice in €</span><b id="r-invoice">—</b></div>
   </div>
   <div id="calc-verdict" class="verdict"></div>
+  <a class="cta" href="#m2">Next — the allocation →</a>
 </section>
 
 <!-- ================= M2 : THE ALLOCATION ================= -->
@@ -154,6 +157,7 @@
     <div><h2>The <code>malloc(nmemb × itemsize)</code> allocation</h2><p>The heap grants what the <b>truncated register</b> says — not what you need. Resize, the simulation runs by itself; add the guard to stop the bleed.</p></div>
   </header>
   <div class="goal">🎯 <b>Goal:</b> make malloc() hand out a block <b>smaller</b> than the data written into it — sizes above 2^32 bytes wrap. Slide, watch, then add the guard.</div>
+  <div class="directive">① Watch one full simulation. ② Slide the sizes until the writes pass the edge. ③ Then add the guard and re-run — same sizes, different ending.</div>
   <div class="ctrls">
     <div class="crow">
       <label>nmemb <span class="unit">rows requested</span></label>
@@ -181,13 +185,13 @@
     <div class="chip c-oob"><span>Written out of block</span><b id="c-oob">—</b></div>
   </div>
 
-  <div class="heapcard">
+    <div class="heapcard">
     <div class="hannot">
-      <span>0 B</span>
+      <span>0</span>
       <span id="h-mid-lab">edge of the block</span>
-      <span id="h-need-lab">need : — B</span>
+      <span id="h-need-lab">need : —</span>
     </div>
-    <div class="heapbar2" id="heap2"></div>
+    <div class="heapgrid" id="heap2"></div>
     <div class="hlegend">
       <span class="lg1">allocated · written</span>
       <span class="lg2">written beyond the block</span>
@@ -205,23 +209,16 @@
   </div>
   <div class="narration" id="narration"></div>
   <div id="alloc-verdict" class="verdict"></div>
+  <a class="cta" href="#m3">Next — proof from the wild →</a>
 </section>
 
-<!-- ================= M3 : EXERCISES ================= -->
-<section id="m3" class="mod m-amber">
+<!-- ================= M3 : PROOF FROM THE WILD ================= -->
+<section id="m3" class="mod m-violet">
   <header class="mhead">
     <span class="mnum">3</span>
-    <div><h2>Exercises (5 challenges = +10 confidence)</h2><p>Validated by the server — your answers count, and nobody can read the solutions in the page source. Every success adds to your score.</p></div>
-  </header>
-  <div id="ex-list"></div>
-</section>
-
-<!-- ================= M4 : PROOF FROM THE WILD ================= -->
-<section id="m4" class="mod m-violet">
-  <header class="mhead">
-    <span class="mnum">4</span>
     <div><h2>Proof from the wild</h2><p>Two CVEs living exactly the mechanics you just played.</p></div>
   </header>
+  <div class="directive">Two real stories, one minute each — they will pay off directly in the exercises below.</div>
   <details class="incident">
     <summary><span class="itag">CVE-2021-3711</span> OpenSSL — the overflow that shortens the key</summary>
     <div class="ibody">
@@ -246,6 +243,18 @@
       <p><b>Consequence.</b> Most CWE-190 findings in a healthy queue are those 4 families of false positives: you are the one documenting the constraint the machine can't see.</p>
     </div>
   </details>
+  <a class="cta" href="#m4">Next — the exercises →</a>
+</section>
+
+<!-- ================= M4 : EXERCISES ================= -->
+<section id="m4" class="mod m-amber">
+  <header class="mhead">
+    <span class="mnum">4</span>
+    <div><h2>Exercises (5 challenges = +10 confidence)</h2><p>Validated by the server — your answers count, and nobody can read the solutions in the page source. Every success adds to your score.</p></div>
+  </header>
+  <div class="directive">Five challenges, +2 each, hints under every prompt — your answers are checked by the server.</div>
+  <div id="ex-list"></div>
+  <a class="cta" href="#parcours">Done — check your learning path →</a>
 </section>
 
 <!-- ================= LEARNING PATH ================= -->
