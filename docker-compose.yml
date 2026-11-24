@@ -1,0 +1,13 @@
+services:
+  sprint:
+    build: .
+    container_name: sprint-ambassadeur
+    ports:
+      - "8080:8080"
+    environment:
+      # Mot de passe plateforme (animateur). Surchargez via .env ou export shell.
+      - APP_PASS=${APP_PASS:-sprint190}
+    volumes:
+      - ./data:/app/data
+      - ./public:/app/public
+    restart: unless-stopped

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ambassador Sprint — Understanding CWE-190</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Ctext x='16' y='22' font-size='14' text-anchor='middle' fill='white' font-family='monospace'%3E190%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo">⬢</span>
+    <div class="brand-txt"><b>Ambassador Sprint</b><span>CWE-190 · Training · <span style="font-family:ui-monospace,Consolas,monospace">v0.2.4</span></span></div>
+  </div>
+  <nav class="tabs">
+    <button class="tab on" data-tab="a0"><span>0</span> Understand</button>
+    <button class="tab locked" disabled title="Next iteration">🔒 Triage</button>
+    <button class="tab locked" disabled title="Next iteration">🔒 FP</button>
+    <button class="tab locked" disabled title="Next iteration">🔒 Acceptances</button>
+    <button class="tab locked" disabled title="Next iteration">🔒 Fix sprint</button>
+  </nav>
+  <div class="hright">
+    <span class="api-dot" id="api-dot" title="Server connection"></span>
+    <div class="score" id="score-chip" title="Your confidence score — managed by the server">🎓<div class="sbar"><div id="conf-fill"></div></div><b id="conf-val">—</b></div>
+    <button id="btn-theme" class="ghost" title="Switch light/dark">☀</button>
+    <button id="btn-plat" class="ghost plat-btn" title="Unlock the platform (facilitator)">🔐 Platform</button>
+  </div>
+</header>
+
+<main>
+
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="hero-l">
+    <h1>Understand <span class="u">CWE-190</span></h1>
+    <p>A vulnerability is understood by <b>triggering it</b>. Start with the incident below — 2 minutes of story — then the tools become obvious.</p>
+    <div class="heroname">
+      <input id="inp-name" placeholder="Your team (e.g. Alpha / payments)" maxlength="40">
+      <button id="btn-name" class="solid">Save</button>
+    </div>
+  </div>
+  <div class="hero-r">
+    <div class="ring-card">
+      <svg class="ring" viewBox="0 0 96 96">
+        <circle cx="48" cy="48" r="40" fill="none" stroke="var(--ring-bg)" stroke-width="9"/>
+        <circle id="ring-arc" cx="48" cy="48" r="40" fill="none" stroke="var(--ring)" stroke-width="9"
+                stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3" transform="rotate(-90 48 48)"/>
+        <text x="48" y="45" text-anchor="middle" class="ring-n" id="ring-n">0</text>
+        <text x="48" y="61" text-anchor="middle" class="ring-d">/5 challenges</text>
+      </svg>
+      <span class="ring-lab">Progress</span>
+    </div>
+    <div class="confcard">
+      <span>Confidence</span>
+      <div class="cbar"><div id="conf-fill2" style="width:50%"></div></div>
+      <b id="hero-conf">—</b>
+      <button id="btn-reset" class="ghost2" style="font-size:11px;padding:4px 10px;margin-top:2px">↻ Reset my score</button>
+    </div>
+  </div>
+</section>
+
+<nav class="steppath">
+  <a href="#m0"><b>0</b> The incident</a>
+  <a href="#m1"><b>1</b> The register</a>
+  <a href="#m2"><b>2</b> The allocation</a>
+  <a href="#m3"><b>3</b> Exercises</a>
+  <a href="#m4"><b>4</b> Proof from the wild</a>
+  <a href="#parcours"><b>★</b> Learning path</a>
+</nav>
+
+<!-- ================= M0 : THE INCIDENT (STORY) ================= -->
+<section id="m0" class="mod m-incident" style="--acc:#e11d48">
+  <header class="mhead">
+    <span class="mnum">0</span>
+    <div><h2>Friday's incident</h2><p>Context first, mechanics second. Four screens, nothing to type.</p></div>
+  </header>
+  <div class="story">
+    <div class="story-frame" id="story-frame"></div>
+    <div class="story-nav">
+      <button id="story-prev" class="ghost2" disabled>← Back</button>
+      <div class="dots" id="story-dots"></div>
+      <button id="story-next" class="solid">Next →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= M1 : THE REGISTER ================= -->
+<section id="m1" class="mod m-blue" style="--acc:#2563eb">
+  <header class="mhead">
+    <span class="mnum">1</span>
+    <div><h2>The integer register</h2><p>The CPU computes the exact product. The type you pick, it <b>truncates</b>. Drag the sliders and watch the bits.</p></div>
+  </header>
+  <div class="ctrls">
+    <div class="crow">
+      <label>quantity <span class="unit">units</span></label>
+      <input type="range" id="s-q" min="1" max="2000" value="215">
+      <input type="text" id="n-q" class="mono small" value="215" inputmode="numeric">
+    </div>
+    <div class="crow">
+      <label>unit price <span class="unit">cents</span></label>
+      <input type="range" id="s-p" min="100" max="9999999" step="1" value="9999999">
+      <input type="text" id="n-p" class="mono small" value="9999999" inputmode="numeric">
+    </div>
+    <div class="crow typecrow">
+      <label>Register type</label>
+      <div class="seg" id="type-seg">
+        <button data-t="i32" class="on">int 32 <small>signed</small></button>
+        <button data-t="u32">uint32 <small>size_t</small></button>
+        <button data-t="i64">long 64 <small>signed</small></button>
+      </div>
+      <div class="scen">
+        <button class="chip-scen" data-scen="facture">▶ The negative invoice</button>
+        <button class="chip-scen" data-scen="prod64">▶ The type that protects</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bitswrap">
+    <div class="bcap" id="bits-cap">32-bit register — leftmost is the most significant bit, and <b>bit 31 is the sign bit</b> (in signed int).</div>
+    <div class="bits" id="bits"></div>
+    <div class="blegend"><span class="l1">bit set</span><span class="l2">bit 31 = sign</span><span class="l3">lost bits (mod 2³²)</span></div>
+    <details class="binary" open>
+      <summary>👉 New to binary? Click here for a 30-second refresher</summary>
+      <div class="bbody">
+        <div class="bin-fresh"></div>
+        <p style="margin:10px 0 0">The 32-bit register of module 1 is the <b>same machine</b>, scaled up: bit 31 is the sign bit, and any stored value ≥ 2 147 483 648 is read as <b>value − 2^32</b> — that wrap is exactly what flipped the invoice negative in the incident.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="rgrid">
+    <div class="rbox"><span>Exact mathematical product</span><b id="r-exact">—</b></div>
+    <div class="rbox" id="rb-stored"><span>What the machine stores</span><b id="r-stored">—</b></div>
+    <div class="rbox"><span>Register in hex</span><b id="r-hex" class="mono">—</b></div>
+    <div class="rbox" id="rb-inv"><span>The invoice in €</span><b id="r-invoice">—</b></div>
+  </div>
+  <div id="calc-verdict" class="verdict"></div>
+</section>
+
+<!-- ================= M2 : THE ALLOCATION ================= -->
+<section id="m2" class="mod m-green" style="--acc:#0f9257">
+  <header class="mhead">
+    <span class="mnum">2</span>
+    <div><h2>The <code>malloc(nmemb × itemsize)</code> allocation</h2><p>The heap grants what the <b>truncated register</b> says — not what you need. Resize, the simulation runs by itself; add the guard to stop the bleed.</p></div>
+  </header>
+  <div class="ctrls">
+    <div class="crow">
+      <label>nmemb <span class="unit">rows requested</span></label>
+      <input type="range" id="s-n" min="100" max="200000" step="100" value="42950">
+      <input type="text" id="n-n" class="mono small" value="42950" inputmode="numeric">
+    </div>
+    <div class="crow">
+      <label>itemsize <span class="unit">bytes / row</span></label>
+      <input type="range" id="s-s" min="100" max="200000" step="100" value="100000">
+      <input type="text" id="n-s" class="mono small" value="100000" inputmode="numeric">
+    </div>
+    <div class="crow">
+      <label class="guardlab"><input type="checkbox" id="guard-switch"> <span>Enable the guard <code>if (itemsize && nmemb > SIZE_MAX / itemsize)</code></span></label>
+      <div class="scen right">
+        <button class="chip-scen" data-mscen="fantome">▶ The malloc(0) ghost</button>
+        <button class="chip-scen" data-mscen="garde">▶ The guard that saves</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="mstats">
+    <div class="chip"><span>Exact product</span><b id="c-exact">—</b></div>
+    <div class="chip c-block"><span>Allocated block</span><b id="c-block">—</b></div>
+    <div class="chip c-written"><span>Rows written</span><b id="c-written">—</b></div>
+    <div class="chip c-oob"><span>Written out of block</span><b id="c-oob">—</b></div>
+  </div>
+
+  <div class="heapcard">
+    <div class="hlegend"><span class="lg1">inside the allocated block</span><span class="lg2">written out of block</span><span class="lg3">never allocated</span></div>
+    <div class="heap" id="heap"></div>
+    <div id="alloc-status" class="mono" style="white-space:pre-wrap;font-size:12px;color:var(--ink2);margin-top:10px"></div>
+  </div>
+
+  <div class="tctl">
+    <button id="btn-play" class="solid accent" title="The heap gets written row by row, slowed down">▶ Simulate</button>
+    <button id="btn-step" class="ghost2" title="Advance one iteration of the write loop">⏭ one iteration</button>
+    <button id="btn-mreset" class="ghost2">↻ replay</button>
+    <select id="sel-speed" title="Simulation speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
+    <span class="iter" id="iter-lab">iteration 0 / —</span>
+  </div>
+  <div class="narration" id="narration"></div>
+  <div id="alloc-verdict" class="verdict"></div>
+</section>
+
+<!-- ================= M3 : EXERCISES ================= -->
+<section id="m3" class="mod m-amber" style="--acc:#b45309">
+  <header class="mhead">
+    <span class="mnum">3</span>
+    <div><h2>Exercises (5 challenges = +10 confidence)</h2><p>Validated by the server — your answers count, and nobody can read the solutions in the page source. Every success adds to your score.</p></div>
+  </header>
+  <div id="ex-list"></div>
+</section>
+
+<!-- ================= M4 : PROOF FROM THE WILD ================= -->
+<section id="m4" class="mod m-violet" style="--acc:#7c3aed">
+  <header class="mhead">
+    <span class="mnum">4</span>
+    <div><h2>Proof from the wild</h2><p>Two CVEs living exactly the mechanics you just played.</p></div>
+  </header>
+  <details class="incident">
+    <summary><span class="itag">CVE-2021-3711</span> OpenSSL — the overflow that shortens the key</summary>
+    <div class="ibody">
+      <p><b>What overflows?</b> In <code>EVP_CipherUpdate</code>, the size computation of the decryption buffer (<code>inl + block</code>) overflows on SM2 curves: the allocated buffer comes out too short.</p>
+      <p><b>Why it's worse than a crash.</b> Decryption silently truncates — a "decrypted" SM2 pair can yield a <b>short session key</b>: the search space drops from ~2^384 to ~2^25, <b>brute-forceable in minutes</b>. No crash, no traces.</p>
+      <p><b>In your backlog.</b> OpenSSL 1.1.1k sits in your base images (AL-2101/2102): the fix is a Platform image rebuild, not your application code.</p>
+    </div>
+  </details>
+  <details class="incident">
+    <summary><span class="itag">CVE-2023-4863</span> libwebp — from wrap to out-of-bounds heap write, exploited at scale</summary>
+    <div class="ibody">
+      <p><b>What overflows?</b> The lossless decoder computes a buffer size from attacker-controlled data (a plain WebP file), without a strict bound → <b>heap overflow</b> (CWE-190 → CWE-787).</p>
+      <p><b>Why every ambassador must know it.</b> Actively exploited at scale in 2023, by simply uploading a hostile file. No authentication, no targeted crash.</p>
+      <p><b>In your backlog.</b> libwebp 1.2.1 is in pdf-service (AL-2107), which processes client uploads — <b>the</b> P1 of the next fix sprint.</p>
+    </div>
+  </details>
+  <details class="incident">
+    <summary><span class="itag">Scanner</span> What the scanner sees… and what it doesn't</summary>
+    <div class="ibody">
+      <p><b>The scanner follows the dataflow</b>: source → computation → sink, and flags arithmetic on inputs not trivially bounded.</p>
+      <p><b>It usually doesn't propagate:</b> canonical guards (<code>if (b && a > SIZE_MAX / b)</code>), masks (<code>&amp; 0x7FFFFFFF</code>), bounds set upstream (DTO validation <code>@Max(200)</code>, <code>bodyParser raw({limit:'1mb'})</code>), or dead code (0 remaining imports).</p>
+      <p><b>Consequence.</b> Most CWE-190 findings in a healthy queue are those 4 families of false positives: you are the one documenting the constraint the machine can't see.</p>
+    </div>
+  </details>
+</section>
+
+<!-- ================= LEARNING PATH ================= -->
+<section id="parcours" class="mod m-path" style="--acc:#2f6bff">
+  <header class="mhead">
+    <span class="mnum">🧭</span>
+    <div><h2>Ambassador path</h2><p>Every act is <b>played</b> — Act 0 is here; the following ones run in a facilitated workshop.</p></div>
+  </header>
+  <ol class="path">
+    <li><span class="stnum">0</span><div class="pt">Act 0 · Understand the flaw <span class="stag here" id="path0-state">in progress</span></div><div class="pd">This page: the incident, the register, the allocation, 5 server-validated challenges.</div></li>
+    <li><span class="stnum">1</span><div class="pt">Act 1 · Alert triage <span class="stag next">next iteration</span></div><div class="pd">Eight inbound alerts, a 12-hour budget, the SLA: decide, deduplicate, choose where to dig.</div></li>
+    <li><span class="stnum">2</span><div class="pt">Act 2 · The challenged false positive <span class="stag next">workshop</span></div><div class="pd">Code analysis, line-level proof, writing an FP ticket that holds.</div></li>
+    <li><span class="stnum">3</span><div class="pt">Act 3 · Acceptance review <span class="stag next">workshop</span></div><div class="pd">The contract: expiry, compensating control, named owner, review — or an argued refusal.</div></li>
+    <li><span class="stnum">4</span><div class="pt">Act 4 · Fix sprint <span class="stag next">workshop</span></div><div class="pd">8 dev-days: place the fixes that matter, set priorities, write the ticket.</div></li>
+  </ol>
+</section>
+
+<footer class="foot">
+  SafeCode Ambassador training · fictional context, real CVEs correctly described · your answers are validated server-side.
+</footer>
+
+</main>
+
+<!-- ================= Platform drawer ================= -->
+<aside id="plat-drawer" class="plat" hidden>
+  <header>
+    <h2>🔓 Platform mode</h2>
+    <button id="plat-close" class="ghost2">✕</button>
+  </header>
+  <div id="plat-body" class="pbody"></div>
+</aside>
+
+<!-- ================= Unlock modal ================= -->
+<div id="unlock-modal" class="modal" hidden>
+  <div class="mbox">
+    <h2>Unlock the platform</h2>
+    <p>Facilitator password (served by the backend, configurable via <code>APP_PASS</code>). Severities, risk scores and solutions are only visible here.</p>
+    <input id="unlock-pass" type="password" placeholder="Facilitator password…" autocomplete="off">
+    <div class="mrow">
+      <button id="btn-unlock" class="solid">Unlock</button>
+      <button id="unlock-close" class="ghost2">Cancel</button>
+    </div>
+    <div id="unlock-err" class="uerr"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
