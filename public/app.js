@@ -114,11 +114,7 @@ const STORY = [
     html:"<p>Two ints, one product, a <b>32-bit register</b>. Follow <b>bit 31</b> — the one that decides the sign:</p>"
     + "<div class='bits mini' id='story-bits'></div>"
     + "<p id='story-bits-cap' style='margin-top:10px'></p>"
-    + "<div class='binary' style='margin-top:16px'><div class='bbody'>"
-    + "<p style='margin-top:0'><b>🧠 New to binary? 30 seconds, right here:</b></p>"
-    + "<div class='bin-fresh'></div>"
-    + "<p class='hint' style='margin:8px 0 0'>The 32-bit register above is the same machine scaled up: stored ≥ 2 147 483 648 reads as <b>value − 2^32</b> — the wrap that created the negative credit note.</p>"
-    + "</div></div>" },
+    + "<p class='hint' style='margin-top:16px'>💡 Curious about binary? The <a href='#m0-refresher' class='js-ref-open'>optional refresher</a> is right below.</p>" },
   { k:"4:12:09 pm", title:"The write to the database",
     html:"<div class='invoice'><div class='t'>Credit note #4471 — written to the DB</div>"
     + "<div class='amt'>−€21 449 674.46</div>"
@@ -139,7 +135,7 @@ function renderStoryStep(){
   next.disabled = storyIdx === STORY.length - 1;
   next.textContent = storyIdx === STORY.length - 1 ? "End of the incident" : "Next →";
   if(s.mini) storyBits();
-  renderBinRefresher(); // rebind the refresher instances injected by the step
+  renderBinRefresher(); // keep the m0 refresher panel filled (collapsed by default)
 }
 function storyBits(){
   const exact = 215n * 9999999n;
@@ -256,7 +252,7 @@ function renderBinRefresher(){
     if(BIN8[i]){ unsigned += BigInt(POW[i]); parts.push(String(POW[i])); }
   }
   const signed = unsigned >= 128n ? unsigned - 256n : unsigned;
-  const sumTxt = parts.length ? unsigned.toString(10) + " = " + parts.join(" + ") : "0 — no bit lit";
+  const sumTxt = parts.length ? unsigned.toString(10) + " = " + parts.join(" + ") : "no bit lit — value 0";
   const signTxt = unsigned >= 128n
     ? "signed (int8) = " + unsigned + " − 256 = <b style='color:var(--bad)'>" + signed + "</b> — bit 7 lit means the value reads in the negative half (−128 … −1)"
     : "bit 7 off: the value reads positive (0 … 127) — unsigned and signed agree here";
@@ -281,6 +277,13 @@ function renderBinRefresher(){
       renderBinRefresher();
     }));
   });
+}
+/* --- open-and-scroll for the m0 refresher link on story page 3 --- */
+function refOpen(e){
+  if(e) e.preventDefault();
+  const d = $("m0-refresher"); if(!d) return;
+  d.open = true;
+  d.scrollIntoView({ behavior:"smooth", block:"center" });
 }
 
 /* =====================================================================
@@ -582,6 +585,7 @@ function init(){
   /* module 0 : story */
   $("story-next").addEventListener("click", () => { if(storyIdx < STORY.length - 1){ storyIdx++; renderStoryStep(); } });
   $("story-prev").addEventListener("click", () => { if(storyIdx > 0){ storyIdx--; renderStoryStep(); } });
+  document.addEventListener("click", e => { if(e.target.closest(".js-ref-open")) refOpen(e); });
   renderStoryStep();
 
   /* participant state */

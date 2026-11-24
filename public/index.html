@@ -12,7 +12,7 @@
 <header class="top">
   <div class="brand">
     <span class="logo">⬢</span>
-    <div class="brand-txt"><b>Ambassador Sprint</b><span>CWE-190 · Training · <span style="font-family:ui-monospace,Consolas,monospace">v0.2.4</span></span></div>
+    <div class="brand-txt"><b>Ambassador Sprint</b><span>CWE-190 · Training · <span style="font-family:ui-monospace,Consolas,monospace">v0.2.5</span></span></div>
   </div>
   <nav class="tabs">
     <button class="tab on" data-tab="a0"><span>0</span> Understand</button>
@@ -84,6 +84,13 @@
       <button id="story-next" class="solid">Next →</button>
     </div>
   </div>
+  <details class="binary m0-ref" id="m0-refresher">
+    <summary><span class="ref-tag">Refresher · optional</span> 📊 Binary &amp; the sign — 30 seconds</summary>
+    <div class="bbody">
+      <div class="bin-fresh"></div>
+      <p style="margin:10px 0 0">The 32-bit register of this page is the <b>same machine</b>, scaled up: bit 31 is the sign bit, and any stored value ≥ 2 147 483 648 is read as <b>value − 2^32</b> — the wrap that flipped the invoice negative in the incident.</p>
+    </div>
+  </details>
 </section>
 
 <!-- ================= M1 : THE REGISTER ================= -->
@@ -121,13 +128,6 @@
     <div class="bcap" id="bits-cap">32-bit register — leftmost is the most significant bit, and <b>bit 31 is the sign bit</b> (in signed int).</div>
     <div class="bits" id="bits"></div>
     <div class="blegend"><span class="l1">bit set</span><span class="l2">bit 31 = sign</span><span class="l3">lost bits (mod 2³²)</span></div>
-    <details class="binary" open>
-      <summary>👉 New to binary? Click here for a 30-second refresher</summary>
-      <div class="bbody">
-        <div class="bin-fresh"></div>
-        <p style="margin:10px 0 0">The 32-bit register of module 1 is the <b>same machine</b>, scaled up: bit 31 is the sign bit, and any stored value ≥ 2 147 483 648 is read as <b>value − 2^32</b> — that wrap is exactly what flipped the invoice negative in the incident.</p>
-      </div>
-    </details>
   </div>
 
   <div class="rgrid">
