@@ -6,6 +6,9 @@
    (facilitator-only, outside git).
    ===================================================================== */
 (function (root) {
+  /* shared wrap arithmetic (loaded before this file in the browser) */
+  const M = (typeof window !== "undefined" && window.SPRINT_MATH)
+    || (typeof require === "function" ? require("./math.js") : null);
 
   /* =================================================================
      Act 0 — M0 : the incident (4 screens)
@@ -550,6 +553,131 @@
     }
   ];
 
-  root.SPRINT_CONTENT = { STORY, CVES, EX_META, GUIDED, ALERTS };
+  /* =================================================================
+     Étape 0 — the data path (5 stations). Figures are SCHEMAS: one
+     drawing + one sentence each — the whole step runs on < 300 words.
+     Numbers (checked): 215 × 9 999 999 = 2 149 999 785 → stored
+     −2 144 967 511 · 65 536 × 65 536 = 2^32 → malloc receives 0.
+     ================================================================= */
+  const STATIONS = [
+    {
+      id: "csv", num: 1,
+      name: { en: "The CSV", fr: "Le CSV" },
+      tag: { en: "the data enters", fr: "la donnée entre" },
+      line: { en: "A row like any other.", fr: "Une ligne comme les autres." },
+      fig: {
+        en: "<div class='figtag'>credit-notes.csv · Friday 4:12 pm</div>"
+          + "<table class='csvt'><tr><th>Client</th><th>quantity</th><th>unitPriceCents</th></tr>"
+          + "<tr><td>ACME-11</td><td>84</td><td>2 450 000</td></tr>"
+          + "<tr><td>DELTA-7</td><td>12</td><td>1 500 000</td></tr>"
+          + "<tr><td>NORTE-3</td><td class='hotrow'>215</td><td class='hotrow'>9 999 999</td></tr></table>",
+        fr: "<div class='figtag'>credit-notes.csv · vendredi 16 h 12</div>"
+          + "<table class='csvt'><tr><th>Client</th><th>quantité</th><th>prixUnitCent</th></tr>"
+          + "<tr><td>ACME-11</td><td>84</td><td>2 450 000</td></tr>"
+          + "<tr><td>DELTA-7</td><td>12</td><td>1 500 000</td></tr>"
+          + "<tr><td>NORTE-3</td><td class='hotrow'>215</td><td class='hotrow'>9 999 999</td></tr></table>"
+      }
+    },
+    {
+      id: "calc", num: 2,
+      name: { en: "The calculation", fr: "Le calcul" },
+      tag: { en: "the exact product", fr: "le produit exact" },
+      line: { en: "The CPU computes the exact product.", fr: "Le CPU calcule le produit exact." },
+      fig: {
+        en: "<div class='figtag'>CreditNoteBatcher.java · line 142</div>"
+          + "<div class='snip'>int totalCents = quantity * unitPriceCents;</div>"
+          + "<div class='figrow'><span class='figlbl'>215 × 9 999 999</span><b class='figbig'>2 149 999 785</b><span class='figok'>exact</span></div>",
+        fr: "<div class='figtag'>CreditNoteBatcher.java · ligne 142</div>"
+          + "<div class='snip'>int totalCents = quantity * unitPriceCents;</div>"
+          + "<div class='figrow'><span class='figlbl'>215 × 9 999 999</span><b class='figbig'>2 149 999 785</b><span class='figok'>exact</span></div>"
+      }
+    },
+    {
+      id: "reg", num: 3,
+      name: { en: "The register", fr: "Le registre" },
+      tag: { en: "32 bits", fr: "32 bits" },
+      line: { en: "32 bits: what fits stays, the rest is thrown away.", fr: "32 bits : ce qui tient reste, le reste est jeté." },
+      fig: {
+        en: "<div class='figtag'>int32 — the register</div>"
+          + "<div class='bits' id='dp-bits'></div>"
+          + "<div class='figrow figkey'><span class='k31'>bit 31 = the sign</span><span class='figlbl'>kept ↑ · thrown away ↓ (mod 2³²)</span></div>"
+          + "<div class='figtag spark-t'>stored amount vs quantity — the wrap sawtooth</div>"
+          + "<div class='sparkwrap'><svg class='spark' id='dp-spark'></svg></div>"
+          + "<div class='blvl'><span>205</span><span class='sp-drop'>215 → it drops</span><span>230</span></div>",
+        fr: "<div class='figtag'>int32 — le registre</div>"
+          + "<div class='bits' id='dp-bits'></div>"
+          + "<div class='figrow figkey'><span class='k31'>bit 31 = le signe</span><span class='figlbl'>tenu ↑ · jeté ↓ (mod 2³²)</span></div>"
+          + "<div class='figtag spark-t'>montant stocké selon la quantité — la dent de scie</div>"
+          + "<div class='sparkwrap'><svg class='spark' id='dp-spark'></svg></div>"
+          + "<div class='blvl'><span>205</span><span class='sp-drop'>215 → ça chute</span><span>230</span></div>"
+      },
+      /* bits + sawtooth are computed, not typed */
+      after: (panel, st) => {
+        drawBits($("dp-bits"));
+        const ys = [];
+        for (let q = 205; q <= 230; q++) ys.push(Number(M.wrapI32(BigInt(q) * 9999999n) / 100n));
+        st.sparkline($("dp-spark"), ys, {});
+      }
+    },
+    {
+      id: "block", num: 4,
+      name: { en: "The block", fr: "Le bloc" },
+      tag: { en: "malloc", fr: "malloc" },
+      line: { en: "malloc grants what the truncated register says.", fr: "malloc accorde ce que dit le registre tronqué." },
+      fig: {
+        en: "<div class='figtag'>upload.c · the allocation</div>"
+          + "<div class='figrow'><span class='figlbl'>asked</span><b>4 294 967 296 O</b><span class='figlbl'>granted</span><b class='figbad'>0 O</b></div>"
+          + "<div class='dblock'><span>the block</span></div>"
+          + "<p class='fignote'>→ the loop writes <b>65 536</b> rows anyway (nmemb)</p>",
+        fr: "<div class='figtag'>upload.c · l'allocation</div>"
+          + "<div class='figrow'><span class='figlbl'>demandé</span><b>4 294 967 296 O</b><span class='figlbl'>accordé</span><b class='figbad'>0 O</b></div>"
+          + "<div class='dblock'><span>le bloc</span></div>"
+          + "<p class='fignote'>→ la boucle écrit <b>65 536</b> lignes quand même (nmemb)</p>"
+      }
+    },
+    {
+      id: "neigh", num: 5,
+      name: { en: "The neighbour", fr: "Le voisin" },
+      tag: { en: "someone else's data", fr: "la donnée d'autrui" },
+      line: { en: "Right after the block: someone else's data.", fr: "Juste après le bloc : la donnée de quelqu'un d'autre." },
+      fig: {
+        en: "<div class='figtag'>heap — right after our block</div>"
+          + "<div class='dneigh'><span>bloc voisin · session keys</span><b id='dp-vic'>intact</b></div>"
+          + "<div class='hgrid' id='dp-vicgrid'></div>"
+          + "<p class='fignote'>nothing crashes — the corruption is <b>silent</b>.</p>",
+        fr: "<div class='figtag'>heap — juste après notre bloc</div>"
+          + "<div class='dneigh'><span>bloc voisin · clés de session</span><b id='dp-vic'>intact</b></div>"
+          + "<div class='hgrid' id='dp-vicgrid'></div>"
+          + "<p class='fignote'>aucun crash — la corruption est <b>silencieuse</b>.</p>"
+      },
+      after: () => {
+        const g = $("dp-vicgrid"); if (!g) return;
+        let h = "";
+        for (let k = 0; k < 32; k++) h += "<span class='vcell clean'></span>";
+        g.innerHTML = h;
+      }
+    }
+  ];
+
+  /* every station: its figure + ONE sentence underneath (+ optional hook) */
+  function drawBits(host) {
+    if (!host) return;
+    const u = 2149999785n;              // the incident product (fits 32 bits, bit 31 lit)
+    let h = "<div class='bit ghost' title='thrown away'>?</div><span class='gap'>←</span>";
+    for (let i = 31; i >= 0; i--) {
+      const on = ((u >> BigInt(i)) & 1n) === 1n;
+      h += "<div class='bit" + (on ? (i === 31 ? " sign" : "") + " on" : "") + "'>" + (on ? "1" : "0") + "</div>";
+      if (i === 16) h += "<span class='gap'>·</span>";
+    }
+    host.innerHTML = h;
+  }
+  STATIONS.forEach(s => {
+    s.build = (panel, st) => {
+      panel.innerHTML = "<div class='fig fig-" + s.id + "'>" + pick(s.fig) + "</div><p class='figline'>" + pick(s.line) + "</p>";
+      if (s.after) s.after(panel, st);
+    };
+  });
+
+  root.SPRINT_CONTENT = { STORY, CVES, EX_META, GUIDED, ALERTS, STATIONS };
   if (typeof module !== "undefined" && module.exports) module.exports = root.SPRINT_CONTENT;
 })(typeof self !== "undefined" ? self : this);

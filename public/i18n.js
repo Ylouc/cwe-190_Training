@@ -38,6 +38,10 @@
     "hero.meta3":           { en: "Scale 1:1 · Rev {v}", fr: "Échelle 1:1 · Rév {v}" },
     "hero.meta4":           { en: "Sheet 01 / 06", fr: "Fiche 01 / 06" },
 
+    /* ---------- act 0 : the data path scene ---------- */
+    "a0.h":                 { en: "The data path", fr: "La ligne de données" },
+    "a0.p":                 { en: "Follow the number: from the CSV… to the neighbour's block. Click a station (or use ← →).", fr: "Suivez le nombre : du CSV… jusqu'à chez le voisin. Cliquez une station (ou ← →)." },
+
     /* ---------- steppath ---------- */
     "step.incident":        { en: "The incident", fr: "L'incident" },
     "step.register":        { en: "The register", fr: "Le registre" },

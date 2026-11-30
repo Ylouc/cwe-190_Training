@@ -132,7 +132,7 @@
       root: "#story-car",
       labelPrev: t("m0.prev"),
       labelNext: t("m0.next"),
-      isActive: () => !$("act-a0").hidden,
+      isActive: () => !$("a0-legacy").hidden,   // inert while the legacy block is set aside
       screens: C.STORY.map((s, k) => ({
         id: "story-" + k, short: k + 1,
         label: () => pick(s.k),

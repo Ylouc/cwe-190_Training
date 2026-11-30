@@ -73,6 +73,19 @@
 <!-- ================= ACT 0 ================= -->
 <div id="act-a0">
 
+<section id="a0" class="mod m-blue">
+  <header class="mhead">
+    <span class="mnum">0</span>
+    <div><h2 data-i18n="a0.h">The data path</h2><p data-i18n="a0.p"></p></div>
+  </header>
+  <div id="a0-scene">
+    <div id="a0-path"></div>
+  </div>
+</section>
+
+<!-- legacy Act 0 modules — set aside (hidden), demolished at lot 7 -->
+<div id="a0-legacy" hidden>
+
 <nav class="steppath">
   <a href="#m0"><b>0</b> <span data-i18n="step.incident">The incident</span></a>
   <a href="#m1"><b>1</b> <span data-i18n="step.register">The register</span></a>
@@ -301,6 +314,8 @@
   </ol>
 </section>
 
+</div><!-- /a0-legacy -->
+
 </div><!-- /act-a0 -->
 
 <!-- ================= ACT 1 : triage ================= -->
@@ -369,8 +384,10 @@
 <script src="/i18n.js"></script>
 <script src="/content.js"></script>
 <script src="/carousel.js"></script>
+<script src="/datapath.js"></script>
 <script src="/app.js"></script>
 <script src="/act0.js"></script>
+<script src="/act0scene.js"></script>
 <script src="/act1.js"></script>
 <script src="/ui.js"></script>
 </body>

@@ -284,6 +284,7 @@ function initCore() {
 
 document.addEventListener("DOMContentLoaded", () => {
   initCore();
+  if (window.ACT0SCENE && window.ACT0SCENE.init) window.ACT0SCENE.init();
   if (window.ACT0 && window.ACT0.init) window.ACT0.init();
   if (window.ACT1 && window.ACT1.init) window.ACT1.init();
   refreshState();
