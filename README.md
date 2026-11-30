@@ -1,70 +1,111 @@
-# Ambassador Sprint — Act 0 app (containerized)
+# Ambassador Sprint — CWE-190 🇫🇷 / 🇬🇧
 
-Act 0 **"Understanding CWE-190"**: interactive integer register, animated `malloc()` allocation, 5 exercises **validated server-side**, persistent confidence score, and a **platform mode** unlocked by password (facilitator) — severity, risk **/1000** and solutions never leave the backend.
+Interactive training app for **SafeCode Ambassadors** (dev leads who handle SAST/SCA alerts).
+Two acts are playable, **FR/EN switchable**, guided step-by-step. Zero npm dependency, one Docker container.
 
-Zero npm dependencies: the build takes 2 seconds, no downloads.
+> **FR** — Application de formation interactive pour les SafeCode Ambassadors (leads dev qui gèrent
+> les alertes SAST/SCA). Deux actes jouables, **FR/EN commutables**, micro-étapes guidées **bloquantes**
+> (on ne passe pas tant que la question de compréhension n'est pas juste). Zéro dépendance npm.
 
-## Run it
+| Act | Status | What it trains — *FR : ce qu'il entraîne* |
+|---|---|---|
+| **Act 0 · Understand CWE-190** | ✅ | the flaw, hands-on: incident story → integer register → `malloc(nmemb × itemsize)` → real CVEs → 5 graded challenges — *la faille par la manipulation : incident → registre → allocation → CVE réelles → 5 défis notés* |
+| **Act 1 · Alert triage** | ✅ | prioritization: 12 alerts, verdicts (fix P1/P2/P3, FP, acceptance, duplicate, close), written justifications, priority ranking vs a 12 dev-hour budget — *la priorisation : verdicts, justifications écrites, classement sous budget* |
+| Act 2 · Challenged false positive | 🔒 next | line-level proof, an FP ticket that holds — *preuve ligne à ligne, un ticket FP qui tient* |
+| Act 3 · Acceptance review | 🔒 next | expiry, compensating control, named owner, review — *contrat de risque complet* |
+| Act 4 · Fix sprint | 🔒 next | placing the fixes under a dev-day budget — *placer les correctifs sous budget* |
+
+## Run it — *le lancer*
 
 ```bash
 cd sprint-app
-docker compose up --build          # default platform password: sprint190
+docker compose up --build          # → http://localhost:8080
 ```
 
-Without Docker (Node ≥ 18 required):
+Without Docker (Node ≥ 18): `node server.js` — `APP_PASS="mypass" node server.js`
 
-```bash
-node server.js                     # APP_PASS="mypass" node server.js
-```
+**Mode practice / graded** — the answer key is **not in the repository** (see below).
+With `answers.json` next to `server.js` (or in `data/`, or `ANSWERS_FILE=…`): everything is graded.
+Without it: *practice mode* — everything is playable, nothing is graded, nothing is revealed.
 
-→ http://localhost:8080
+> If `data/` is owned by root (created by the Docker container), local runs can't persist scores:
+> `sudo chown -R $USER data/` — or just run the app in Docker.
+
+## The answer key — *la clé de réponses* ⚠️
+
+`answers.json` (git-ignored) holds **exercise rules + solutions, alert verdicts + risk /1000 + rationale**.
+`answers.sample.json` (committed) documents the format.
+
+- Participants clone the repo **without** the key → nothing to spoil by accident.
+- The facilitator distributes `answers.json` at session start (honor system: *don't open it before the debrief*),
+  or ships it in `data/` on the shared run.
+- **Honest limit**: with a local clone, a motivated participant can run their own server and grade
+  themselves. Validation stays server-side for hygiene, but this is a *training*, not an exam —
+  the debrief is where the value is.
+
+*FR — la clé contient les règles/solutions des exercices et verdicts/risques/justifications des alertes.
+Elle n'est jamais commitée : les participants clonent sans elle (rien à spoiler), l'animateur la distribue
+au lancement. Limite honnête : en clone local, un participant motivé peut se noter lui-même.*
 
 ## Configuration
 
-| Variable | Default | Role |
+| Variable | Default | Role — *rôle* |
 |---|---|---|
-| `PORT` | `8080` | server listen port |
-| `APP_PASS` | `sprint190` | "Platform" password (facilitator) |
-| `DATA_DIR` | `./data` | state persistence folder |
+| `PORT` | `8080` | listen port |
+| `APP_PASS` | `sprint190` | facilitator password (platform drawer) — *mdp animateur* |
+| `DATA_DIR` | `./data` | state persistence + optional `answers.json` |
+| `ANSWERS_FILE` | — | explicit path to the answer key |
 
-Persistence: `./data/state.json` (sessions: name, confidence, solved challenges). Mounted as a volume — survives restarts. A "Reset my score" button is on the Confidence card (per participant).
+Persistence: `./data/state.json` (name, confidence, solved challenges, act results), sessions purged after 48 h.
 
-## What you will see
+## Guided micro-steps — *les micro-étapes bloquantes*
 
-0. **Friday's incident** — the story first: CSV, the production code, the register, the corrupted DB write. Nothing to type.
-1. **The register** — quantity/price sliders + int32 / uint32 / long types: the 32-bit register lights up live (bit 31 = sign in red, lost bits hatched), corrupted invoice included. Plus a clickable 8-bit binary refresher.
-2. **The allocation** — full-width heap: the request (nmemb × itemsize) vs the actually granted block (product truncated modulo 2³²), **auto-played simulation** of out-of-bounds writes in red, and the **SIZE_MAX guard** switch that refuses the allocation.
-3. **Exercises (5)** — each success = +2 confidence; answers are validated by the API (`POST /api/check`), the solutions are **not in any public file**.
-4. **Proof from the wild** — CVE-2021-3711 (OpenSSL), CVE-2023-4863 (libwebp), the scanner's blind spots.
+Modules 1 and 2 are **hand-held**: one instruction, one action, immediate visual feedback, then a
+**blocking comprehension question** — the next step unlocks only on a correct answer. A **“▶ Show me”**
+button demos each step. Once the 4 (register) or 6 (allocation) steps are done: **free play**.
 
-## Platform mode (facilitator)
+The allocation tour rebuilds `malloc()` from scratch: *block granted → size is a product → the register
+truncates → the loop writes past the edge → the neighbour's data is corrupted → the guard refuses before
+allocating* (each term of the guard explained on hover).
 
-**🔐 Platform** button → password → token cookie (12 h). The drawer shows:
-- the 12 backlog alerts: severity, risk /1000, EPSS, expected verdict, rationale,
-- the 5 Act-0 exercise solutions.
+*FR — modules 1 et 2 sont guidés : une consigne, une action, un retour visuel, puis une **question de
+compréhension bloquante**. Bouton **« Montre-moi »** à chaque étape, puis **mode libre**.*
 
-`POST /api/lock` (or the button) re-locks.
+## Result card — *la fiche résultat*
+
+Local-first model (each participant runs their own instance): no central scoreboard. Instead, an
+**exportable result card** (copy Markdown / download) to drop in the team chat for the collective debrief.
 
 ## API (summary)
 
 | Route | Access | Role |
 |---|---|---|
-| `GET /api/state` | auto session (cookie) | name, confidence, solved challenges, platform status |
-| `POST /api/name` | session | save the team name |
-| `POST /api/check` | session | validate an exercise → points + explanation on success |
-| `POST /api/unlock` | — | platform password → 12 h cookie |
+| `GET /api/state` | auto session (cookie) | name, confidence, solved, act results, graded?, version |
+| `POST /api/name` | session | save the name |
+| `POST /api/check` | session | grade one Act 0 challenge → points + bilingual explanation |
+| `POST /api/triage/submit` | session | grade the 12-card Act 1 triage → full debrief payload |
+| `GET /api/triage/result` | session | stored Act 1 result |
+| `POST /api/unlock` | — | facilitator password → 12 h cookie (rate-limited: 10/min) |
 | `POST /api/lock` | — | re-lock |
-| `GET /api/platform` | platform cookie | severities/risks/EPSS + solutions |
-| `POST /api/reset` | session | reset ONE'S own progress |
+| `GET /api/platform` | platform cookie | verdicts, risk /1000, rationale, solutions |
+| `POST /api/reset` | session | reset one's own progress |
 
-## Roadmap
+## Dev notes — *notes de dev*
 
-- **Acts 1-4** (alert triage, challenged FP, acceptances, fix sprint): locked tabs in the app — the logic exists in the standalone kit and will migrate to this backend next (server-scored triage, "your priority vs platform score" comparison).
-- Manual tests: `curl -s localhost:8080/api/state`, `curl -s -X POST localhost:8080/api/unlock -d '{"pass":"sprint190"}' -H 'Content-Type: application/json' -i`.
+- **Front-end (`public/`) is live immediately** (mounted volume). A `server.js` change needs a restart
+  (`docker compose up -d --build`), also after a `Dockerfile` edit.
+- Shared arithmetic lives in `public/math.js` (browser **and** server): one definition of the wrap rules.
+  Grading engine: `public/grade.js`. Tests: `node --test test/` (7 specs, no framework).
+- `answers.json` is **never** published next to the static site — it is read at startup only.
+- Sessions are browser-bound (HttpOnly cookie): for a shared machine, use private profiles or the reset button.
+- The training context is fictional, the CVEs (CVE-2021-3711, CVE-2023-4863) are real and correctly
+  described. Risk /1000 scores are plausible but **illustrative**.
 
-## Do not forget
+---
 
-- **Front-end changes (`public/`) are live immediately** (mounted volume). A **server** change (`server.js`) requires a container restart (`docker compose up -d --build` also works, and is needed after a `Dockerfile` edit).
-- The **solutions and risk scores live in `server.js`** — do not publish this file next to the static site.
-- Sessions are bound to the browser (HttpOnly cookie): for a cohort sharing one machine, use incognito profiles or the reset button.
-- The training context is fictional, the CVEs are real. Risk /1000 scores are plausible but **illustrative**.
+### FR — En bref
+
+Deux actes jouables (**Comprendre CWE-190** + **Triage des alertes**), bilingue FR/EN, parcours guidé
+bloquant puis mode libre, notation serveur via une clé hors dépôt, fiche résultat exportable pour le
+débrief collectif. Suite : Actes 2 (ticket FP), 3 (acceptation), 4 (sprint fix) — voir `answers.sample.json`
+pour le format des données déjà en place.

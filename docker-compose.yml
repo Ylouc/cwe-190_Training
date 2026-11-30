@@ -8,6 +8,7 @@ services:
       # Mot de passe plateforme (animateur). Surchargez via .env ou export shell.
       - APP_PASS=${APP_PASS:-sprint190}
     volumes:
+      # state + éventuellement la clé de notation : copiez answers.json dans ./data/
       - ./data:/app/data
       - ./public:/app/public
     restart: unless-stopped
