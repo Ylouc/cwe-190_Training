@@ -1,129 +1,123 @@
 "use strict";
 /* =====================================================================
-   test/dom-smoke.js — DOM smoke for the whole app (recreatable, in repo).
-   Shims live in test/dom-shim.js; the assertions run against the REAL
-   public/index.html + public/*.js (same order as the browser).
+   test/dom-smoke.js — DOM smoke for the whole app, against the REAL
+   public/index.html + public/*.js (browser order). The shim lives in
+   test/dom-shim.js. Focus: LAB 01 (Étape 0) boot, the three beats,
+   the write animation, the chain, replay and language switch.
    Run by `node --test test/` (node ≥ 18).
    ===================================================================== */
 
 const test = require("node:test");
 const assert = require("node:assert");
 const path = require("node:path");
-const { GLOBALS, boot, fireDCL, tick, sleep } = require("./dom-shim.js");
+const { GLOBALS, boot, fireDCL, tick, sleep, killTimers } = require("./dom-shim.js");
+
 const $ = (id) => GLOBALS.document.getElementById(id);
+const q = (sel) => GLOBALS.document.querySelector(sel);
+const text = (el) => (el && el.textContent ? el.textContent : "").replace(/\s+/g, " ").trim();
+
 let booted = false;
-const appSrc = path.join(__dirname, "..", "public", "app.js");
-const sceneSrc = path.join(__dirname, "..", "public", "act0scene.js");
-/* smoke boot: the real index.html + the real scripts, browser order */
 function bootAll() {
   if (booted) return;
-  /* catch degenerate timers (Infinity → node clamps to 1 ms and hangs) */
-  const origST = global.setTimeout, origSI = global.setInterval;
-  global.setTimeout = (fn, ms, ...a) => { if (!(ms >= 1 && ms <= 2147483647)) console.log("⚠ setTimeout", ms, new Error().stack.split("\n").slice(2, 5).join(" | ")); return origST(fn, Math.min(ms || 1, 2147480000), ...a); };
-  global.setInterval = (fn, ms, ...a) => { if (!(ms >= 1 && ms <= 214748367)) console.log("⚠ setInterval", ms, new Error().stack.split("\n").slice(2, 5).join(" | ")); if (!(ms >= 1)) return { fake: true }; return origSI(fn, ms, ...a); };
   boot();
-  require(appSrc);
-  require(sceneSrc);
+  require(path.join(__dirname, "..", "public", "app.js"));
+  require(path.join(__dirname, "..", "public", "act0scene.js"));
   require(path.join(__dirname, "..", "public", "act0.js"));
   require(path.join(__dirname, "..", "public", "act1.js"));
   fireDCL();
   booted = true;
 }
-const w = () => GLOBALS.window;
 
-test("smoke — the app boots from the real index.html and mounts the scene", () => {
+test("smoke — the app boots and mounts LAB 01 with one memory band", () => {
   bootAll();
   const scene = $("a0-scene");
   assert.ok(scene, "scene container exists");
-  assert.strictEqual(scene.querySelectorAll(".dstation").length, 5, "5 machine stations");
-  assert.ok($("a0-card"), "chapter card exists");
-  assert.ok($("a0-quest"), "pinned question bar exists");
+  assert.ok($("a0-lab"), "lab root exists");
+  assert.ok(($("a0") || {}).className.indexOf("lab-mode") >= 0, "Act 0 is full-bleed");
+  assert.strictEqual(scene.querySelectorAll(".lab-step").length, 3, "three beats in the top bar");
+  assert.strictEqual(scene.querySelectorAll(".lab-opt").length, 3, "three count options");
+  assert.ok(scene.querySelector(".mem-band"), "memory band rendered");
+  assert.ok(scene.querySelector(".mem-buffer"), "buffer segment rendered");
+  assert.strictEqual(text(q("[data-size='buffer']")), "?", "buffer size hidden before the answer");
+  assert.ok(scene.querySelector(".lab-row-token") === null, "the row appears only in beat 2");
   const a1 = $("a1-board");
-  assert.strictEqual((a1 ? a1.querySelectorAll(".acard") : []).length, 12, "12 triage cards");
+  assert.strictEqual((a1 ? a1.querySelectorAll(".acard") : []).length, 12, "12 triage cards still mount");
 });
 
-test("smoke — demo: skip → final card, pinned question, and the A0Q2 check", async () => {
-  const S = w().ACT0SCENE._test;
-  S.skip();
-  const zoom = $("a0-zoom");
-  assert.ok(zoom.querySelector(".fig-final") || zoom.querySelector(".final-line"), "final card rendered");
-  assert.strictEqual($("a0-quest").hidden, false, "driving question pinned");
-  assert.ok(zoom.textContent.indexOf("Nobody hacked anything") >= 0 || zoom.textContent.indexOf("piraté") >= 0, "final line present");
-  /* A0Q2 wrong option first: the first answer counts, the gate opens anyway */
-  const begin = $("a0-begin");
-  begin._click = () => begin.dispatch("click", {});
-  assert.ok(begin, "begin CTA rendered");
-  w().ACT0SCENE._test.state;
-  const opts = cardOptions("A0Q2");
-  assert.ok(opts.length === 3, "three options");
-  const bad = opts.find(o => o.dataset.choice && o.dataset.choice !== "nmemb");
-  bad.querySelector("input").checked = true;
-  await w().ACT0SCENE._test.submitQcm("A0Q2");
-  assert.strictEqual($("a1-board") != null, true, "board still there");
-  /* first answer counted — the gate must open */
-  w().ACT0SCENE._test.goto(1);
-  assert.strictEqual(w().ACT0SCENE._test.state().ch, 1, "moved to the bet chapter");
+test("smoke — beat 1: a wrong answer retries, the wrapped 32,704 reveals the buffer", () => {
+  const S = window.ACT0SCENE._test;
+  S.answer1("exact");
+  assert.strictEqual(S.state().a1ok, false, "wrong answer does not unlock");
+  assert.strictEqual($("a0-lab").querySelectorAll(".lab-opt").length, 3, "the three options stay");
+  assert.ok(text($("lab-rail")).indexOf("Not yet") >= 0, "wrong feedback shown");
+  assert.strictEqual(text(q("[data-size='buffer']")), "?", "buffer still unknown");
+
+  S.answer1("wrapped");
+  assert.strictEqual(S.state().a1ok, true, "wrapped answer unlocks the buffer");
+  assert.strictEqual(text(q("[data-size='buffer']")), "32 704 o", "buffer size is 32,704 bytes");
+  const next = $("lab-rail").querySelector("[data-next]");
+  assert.ok(next, "continue CTA rendered");
+  next.dispatch("click", {});
+  assert.strictEqual(S.state().step, 1, "moved to the wall");
 });
 
-function cardOptions(id) {
-  return Array.prototype.slice.call($("a0-card").querySelectorAll("label.qopt"))
-    .filter(l => l.textContent.length >= 0)
-    ? Array.prototype.slice.call($("a0-card").querySelectorAll("label.qopt")) : [];
-}
+test("smoke — beat 2: the 100,000-byte row spills 67,296 bytes into the neighbour", async () => {
+  const S = window.ACT0SCENE._test;
+  const row = q(".lab-row-token");
+  assert.ok(row, "the draggable row is on stage");
+  assert.strictEqual(row.getAttribute("draggable"), "true", "the row is draggable");
+  const write = q("[data-write]");
+  assert.ok(write, "the accessible write button exists");
+  assert.ok(q("[data-drop]"), "the buffer is a drop zone");
 
-test("smoke — bet 215: exact verdict, register replay, A0Q1 graded", async () => {
-  const S = w().ACT0SCENE._test;
-  S.betSlider(215);
-  S.verify();
-  assert.strictEqual(S.state().bet.pts, 3, "exact bet = 3 pts");
-  const cons = $("a0-zoom");
-  assert.ok(cons.textContent.indexOf("2 144 967 511") >= 0 || cons.textContent.indexOf("2 144 967 511") >= 0, "stored loss shown");
-  /* answer A0Q1 with the right option */
-  const opts = Array.prototype.slice.call($("a0-card").querySelectorAll("label.qopt"));
-  const good = opts.find(o => o.dataset.choice === "lost-32bits");
-  assert.ok(good, "A0Q1 presents the register option");
-  good.querySelector("input").checked = true;
-  await w().ACT0SCENE._test.submitQcm("A0Q1");
-  S.nextStep || null;
-  w().ACT0SCENE._test.goto(2);
-  assert.strictEqual(w().ACT0SCENE._test.state().ch, 2, "moved to the guard chapter");
+  write.dispatch("click", {});
+  assert.strictEqual(S.state().writing, true, "write started");
+  assert.strictEqual(q(".lab-stage").querySelectorAll(".mem-cell.bad").length, 16, "all neighbour cells turn red");
+
+  await sleep(1350);                       // DUR = 1200 ms + margin
+  assert.strictEqual(S.state().written, true, "write finished");
+  assert.ok(q(".lab-stats"), "buffer/neighbour stats shown");
+  assert.ok(/67[, ]296/.test(text(q(".lab-stats"))), "67,296 bytes land in the neighbour");
+  const next = q("[data-next]");
+  assert.ok(next, "see-the-chain CTA rendered");
+  next.dispatch("click", {});
+  assert.strictEqual(S.state().step, 2, "moved to the chain");
 });
 
-test("smoke — guard: wrong slot corrupts, right slot protects; then the relevé", async () => {
-  const S = w().ACT0SCENE._test;
-  S.place("after");                    // wrong slot: visible corruption
-  await sleep(500);                    // the consequence runs after the placement
-  assert.strictEqual(S.state().guard.run, true, "consequence ran");
-  /* answer A0Q3 (correct option id, content.js SCENE.qcm) */
-  assert.ok(w().ACT0SCENE._test.pickQcmOpt("A0Q3", "no-overflow"), "A0Q3 options rendered");
-  await w().ACT0SCENE._test.submitQcm("A0Q3");
-  const opts = cardOptions("A0Q3");
-  assert.strictEqual(opts.length, 3, "three options");
-  S.goto(3);
-  const cardTxt = $("a0-card").textContent;
-  assert.ok(cardTxt.indexOf("9 / 15") >= 0, "scene total displayed (9/15 — exact bet, wrong guard slot, checks correct)");
+test("smoke — beat 3: the loop follows count, not the allocated size; replay resets", () => {
+  const S = window.ACT0SCENE._test;
+  assert.ok(q(".lab-chain"), "the chain is drawn");
+  assert.ok(q(".lab-chain-item.pending"), "the written chip is still unknown");
+
+  S.answer3("alloc");
+  assert.strictEqual(S.state().a3ok, false, "the allocated size is not the loop bound");
+  assert.ok(text($("lab-rail")).indexOf("No.") >= 0, "wrong feedback shown");
+
+  S.answer3("rows");
+  assert.strictEqual(S.state().a3ok, true, "count is the loop bound");
+  assert.ok(q(".lab-chain-item.bad"), "the written chip is filled");
+  assert.ok(q(".lab-chain-gap"), "the exact 2^32 gap is shown");
+  assert.ok($("lab-rail").querySelector("[data-replay]"), "replay CTA rendered");
+
+  $("lab-rail").querySelector("[data-replay]").dispatch("click", {});
+  assert.strictEqual(S.state().step, 0, "back to the count");
+  assert.strictEqual(S.state().a1ok, false, "answers reset");
+  assert.strictEqual(S.state().written, false, "write reset");
+  assert.strictEqual(text(q("[data-size='buffer']")), "?", "buffer unknown again");
+  assert.strictEqual($("a0-lab").querySelectorAll(".lab-opt").length, 3, "three count options again");
 });
 
-test("smoke — gates: completed chapters advance, un-verified chapters block", () => {
-  /* completed chapter 0: → advances to the bet chapter */
-  w().ACT0SCENE._test.goto(0);
-  GLOBALS.document.dispatchEvent("keydown", { key: "ArrowRight", target: null, preventDefault() {} });
-  assert.strictEqual(w().ACT0SCENE._test.state().ch, 1, "completed chapter releases");
-
-  /* un-verify the bet in memory: the gate must now block with a reason */
-  const keep = w().ACT0SCENE._test.state().bet.verified;
-  w().ACT0SCENE._test.state().bet.verified = false;
-  GLOBALS.document.dispatchEvent("keydown", { key: "ArrowRight", target: null, preventDefault() {} });
-  assert.strictEqual(w().ACT0SCENE._test.state().ch, 1, "un-verified chapter blocks");
-  assert.ok($("a0-card").textContent.indexOf("Verify") >= 0 || $("a0-card").textContent.indexOf("vérifiez") >= 0 || $("a0-card").textContent.indexOf("cursor") >= 0 || $("a0-card").textContent.indexOf("curseur") >= 0, "blocked reason shown");
-  w().ACT0SCENE._test.state().bet.verified = keep;
-
-  /* back and forth on completed chapters */
-  w().ACT0SCENE._test.goto(2);
-  GLOBALS.document.dispatchEvent("keydown", { key: "ArrowRight", target: null, preventDefault() {} });
-  assert.strictEqual(w().ACT0SCENE._test.state().ch, 3, "end reached");
-  GLOBALS.document.dispatchEvent("keydown", { key: "ArrowLeft", target: null, preventDefault() {} });
-  assert.strictEqual(w().ACT0SCENE._test.state().ch, 2, "back to the guard chapter");
-  /* stop the app's 20 s poll so the runner can exit */
-  require("./dom-shim.js").killTimers();
+test("smoke — language switch relabels the lab without losing its state", () => {
+  const I = window.SPRINT_I18N;
+  const before = I.langIs("fr") ? "fr" : "en";
+  $("btn-lang").dispatch("click", {});
+  const after = I.langIs("fr") ? "fr" : "en";
+  assert.notStrictEqual(after, before, "language toggled");
+  assert.ok($("a0-lab"), "lab still mounted");
+  assert.strictEqual($("a0-lab").querySelectorAll(".lab-opt").length, 3, "lab state kept");
+  assert.ok(
+    text($("lab-top")).indexOf(after === "fr" ? "La ligne de trop" : "One row too many") >= 0,
+    "lab title translated"
+  );
+  killTimers();                            // stop the app's 20 s poll
 });

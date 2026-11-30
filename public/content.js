@@ -679,123 +679,136 @@
   });
 
   /* =================================================================
-     Étape 0 v4 — the immersive scene (« Friday's incident, live »)
-     Chapters: watch (auto demo) → bet the bound → protect the neighbour.
-     Numbers verified (checked with public/math.js):
-       215 × 9 999 999 = 2 149 999 785 cents
-         → int32 stores −2 144 967 511 (−21 449 675,11 € / −€21 449 675.11)
-         expected +21 499 997,85 € · gap = exactly 2^32 cents
-       65 536 × 65 536 = 2^32 → malloc grants 0 B, the loop writes 65 536 rows
+     Étape 0 v5 — LAB 01 « La ligne de trop »
+     One bug, one chain, one object: the buffer and its wall.
+     Numbers verified with public/math.js (test/lab.test.js):
+       42 949 × 100 000 = 4 294 900 000   (< 2^32: fits)
+       42 950 × 100 000 = 4 295 000 000   (2^32 + 32 704)
+       → uint32 keeps 32 704; one row = 100 000 > 32 704
+       → overflow per row = 67 296; gap wanted/allocated = 2^32
      ================================================================= */
-  const SCENE = {
-    /* the machine: 5 stations, ids match STATIONS above */
-    machine: [
-      { id: "csv",   num: 1, name: { en: "The CSV",       fr: "Le CSV" } },
-      { id: "calc",  num: 2, name: { en: "The calculation", fr: "Le calcul" } },
-      { id: "reg",   num: 3, name: { en: "The register",  fr: "Le registre" } },
-      { id: "block", num: 4, name: { en: "The block",     fr: "Le bloc" } },
-      { id: "neigh", num: 5, name: { en: "The neighbour", fr: "Le voisin" } }
+  const LAB = {
+    kicker: { en: "LAB 01 · CWE-190", fr: "LAB 01 · CWE-190" },
+    title: { en: "One row too many", fr: "La ligne de trop" },
+    lead: { en: "One calculation. One buffer. One neighbour.", fr: "Un calcul. Un buffer. Un voisin." },
+    stepsAria: { en: "Lab steps", fr: "Étapes du lab" },
+    steps: [
+      { n: 1, name: { en: "The count", fr: "Le compte" } },
+      { n: 2, name: { en: "The wall", fr: "Le mur" } },
+      { n: 3, name: { en: "The chain", fr: "La chaîne" } }
     ],
 
-    /* chapter A — the auto-played demo (4 captions, one line each) */
-    demo: {
-      captions: [
-        { st: "csv", en: "4:12 pm — NORTE-3 row: 215 × 9 999 999",
-                     fr: "16 h 12 — ligne NORTE-3 : 215 × 9 999 999" },
-        { st: "calc", en: "…one multiplication.",
-                      fr: "…une multiplication." },
-        { st: "reg", en: "The register keeps 32 bits. The rest is thrown away.",
-                     fr: "Le registre garde 32 bits. Le reste est jeté." },
-        { st: "neigh", en: "4:12:09 pm — invoice #4471: −21 449 675.11 €",
-                       fr: "16 h 12 min 09 — avoir #4471 : −21 449 675,11 €" }
+    scenario: {
+      count: 42950,
+      rowSize: 100000,
+      exact: 4295000000,
+      capacity: 4294967296,
+      wrapped: 32704,
+      overflowPerRow: 67296,
+      maxRows: 42949,
+      gap: 4294967296
+    },
+
+    mem: {
+      title: { en: "MEMORY · TO SCALE", fr: "MÉMOIRE · VUE À L'ÉCHELLE" },
+      scale: { en: "scale: 1 row = 100 000 bytes", fr: "échelle : 1 ligne = 100 000 octets" },
+      buffer: { en: "ALLOCATED BUFFER", fr: "BUFFER ALLOUÉ" },
+      neighbour: { en: "NEIGHBOUR · SESSION KEYS", fr: "VOISIN · CLÉS DE SESSION" },
+      intact: { en: "intact", fr: "intact" },
+      corrupt: { en: "corrupted", fr: "corrompu" },
+      overwriting: { en: "overwriting…", fr: "écrasement…" },
+      rows: { en: "rows", fr: "lignes" },
+      bytes: { en: "bytes", fr: "octets" },
+      unknown: "?"
+    },
+
+    count: {
+      kicker: { en: "01 · THE COUNT", fr: "01 · LE COMPTE" },
+      title: { en: "What does malloc receive?", fr: "Que reçoit malloc ?" },
+      lead: { en: "42 950 rows × 100 000 bytes. The exact total is 4 295 000 000. The register has 32 bits.",
+              fr: "42 950 lignes × 100 000 octets. Le total exact fait 4 295 000 000. Le registre a 32 bits." },
+      exact: { en: "exact total", fr: "total exact" },
+      capacity: { en: "32-bit capacity", fr: "capacité 32 bits" },
+      outside: { en: "outside the register", fr: "hors registre" },
+      threshold: { en: "42 949 rows fit · 42 950 is one too many", fr: "42 949 lignes tiennent · 42 950, une de trop" },
+      hint: { en: "A 32-bit register holds 4 294 967 296 values (0 → 4 294 967 295). The exact total goes past.",
+              fr: "Un registre 32 bits contient 4 294 967 296 valeurs (0 → 4 294 967 295). Le total exact dépasse." },
+      wrong: { en: "Not yet. 4 295 000 000 is the exact product, but it exceeds 4 294 967 296. The register only keeps what fits in 32 bits.",
+               fr: "Pas encore. 4 295 000 000 est le produit exact, mais il dépasse 4 294 967 296. Le registre ne garde que ce qui tient dans 32 bits." },
+      right: { en: "Exactly. 4 295 000 000 − 4 294 967 296 = 32 704. That is the number malloc receives.",
+               fr: "Exact. 4 295 000 000 − 4 294 967 296 = 32 704. C'est le nombre que malloc reçoit." },
+      cta: { en: "Continue →", fr: "Continuer →" },
+      bufferHint: { en: "The buffer size appears once you answer.", fr: "La taille du buffer apparaîtra quand tu auras répondu." },
+      bufferReady: { en: "The buffer holds 32 704 bytes. One row is 100 000: it does not fit.",
+                     fr: "Le buffer contient 32 704 o. Une ligne en fait 100 000 : elle ne rentre pas." },
+      options: [
+        { v: "exact", value: 4295000000, label: { en: "the exact product", fr: "le produit exact" } },
+        { v: "wrapped", value: 32704, label: { en: "the truncated result", fr: "le résultat tronqué" } },
+        { v: "zero", value: 0, label: { en: "zero", fr: "zéro" } }
+      ]
+    },
+
+    wall: {
+      kicker: { en: "02 · THE WALL", fr: "02 · LE MUR" },
+      title: { en: "Put the row in the buffer", fr: "Pose la ligne dans le buffer" },
+      lead: { en: "Drag the 100 000-byte row into the buffer — or click to write it.",
+              fr: "Glisse la ligne de 100 000 octets dans le buffer — ou clique pour l'écrire." },
+      rowLabel: { en: "ROW 1 · 100 000 bytes", fr: "LIGNE 1 · 100 000 octets" },
+      dragHint: { en: "drag into the buffer", fr: "glisse dans le buffer" },
+      drop: { en: "drop here", fr: "dépose ici" },
+      writeBtn: { en: "Write row 1", fr: "Écrire la ligne 1" },
+      writing: { en: "Writing…", fr: "Écriture…" },
+      writingSub: { en: "32 704 bytes allocated · 100 000 to write", fr: "32 704 o alloués · 100 000 o à écrire" },
+      after: { en: "The row does not fit: 67 296 bytes land in the neighbour.",
+               fr: "La ligne ne rentre pas : 67 296 octets atterrissent chez le voisin." },
+      why: { en: "The buffer does not know its size. memcpy writes at the address it is given. There is no wall.",
+             fr: "Le buffer ne connaît pas sa taille. memcpy écrit à l'adresse qu'on lui donne. Il n'y a pas de mur." },
+      cta: { en: "See the chain →", fr: "Voir la chaîne →" },
+      replayWrite: { en: "↻ replay the write", fr: "↻ rejouer l'écriture" },
+      stageHint: { en: "Drag the row into the buffer zone — or use the button on the left.",
+                   fr: "Glisse la ligne dans la zone du buffer — ou utilise le bouton à gauche." },
+      statsBuffer: { en: "32 704 bytes in the buffer", fr: "32 704 o dans le buffer" },
+      statsNeigh: { en: "67 296 bytes in the neighbour", fr: "67 296 o chez le voisin" },
+      varsBuffer: { en: "buffer", fr: "buffer" },
+      varsRow: { en: "row", fr: "ligne" },
+      dropAria: { en: "Allocated buffer zone: drop the row here", fr: "Zone du buffer alloué : dépose la ligne ici" }
+    },
+
+    chain: {
+      kicker: { en: "03 · THE CHAIN", fr: "03 · LA CHAÎNE" },
+      title: { en: "Which number stops the loop?", fr: "Quel nombre arrête la boucle ?" },
+      lead: { en: "The buffer is small. The loop keeps going.", fr: "Le buffer est petit. La boucle, elle, continue." },
+      wanted: { en: "wanted", fr: "voulu" },
+      allocated: { en: "allocated", fr: "alloué" },
+      written: { en: "written", fr: "écrit" },
+      rows: { en: "rows", fr: "lignes" },
+      gap: { en: "gap", fr: "écart" },
+      gapValue: { en: "exactly 2³² bytes", fr: "exactement 2³² octets" },
+      codeTitle: { en: "THE CODE", fr: "LE CODE" },
+      takeawayTitle: { en: "REMEMBER", fr: "À RETENIR" },
+      takeaway: { en: "The calculation was done in 32 bits. malloc received the truncated result. The loop wrote the planned number. Between the two, there is no wall.",
+                  fr: "Le calcul a été fait en 32 bits. malloc a reçu le résultat tronqué. La boucle a écrit le nombre prévu. Entre les deux, il n'y a pas de mur." },
+      options: [
+        { v: "alloc", label: { en: "32 704 — the allocated size", fr: "32 704 — la taille allouée" } },
+        { v: "rows", label: { en: "42 950 — the number of rows", fr: "42 950 — le nombre de lignes" } }
       ],
-      finalCard: {
-        en: "Nobody hacked anything.<br>One multiplication simply went wrong.",
-        fr: "Personne n'a rien piraté.<br>Une simple multiplication est devenue fausse."
-      },
-      invoice: { expected: { en: "€21 499 997.85", fr: "+21 499 997,85 €" },
-                 written:  { en: "−21 449 675.11 €", fr: "−21 449 675,11 €" } }
+      wrong: { en: "No. 32 704 is the buffer size. The loop iterates on count, the number of rows: 42 950.",
+               fr: "Non. 32 704 est la taille du buffer. La boucle itère sur count, le nombre de lignes : 42 950." },
+      right: { en: "Exactly. The loop never reads the allocated size. It writes 42 950 rows — the number that was planned.",
+               fr: "Exact. La boucle ne lit jamais la taille allouée. Elle écrit 42 950 lignes — le nombre prévu." },
+      replay: { en: "↻ Replay the lab", fr: "↻ Rejouer le lab" },
+      done: { en: "3/3 · lab complete", fr: "3/3 · lab terminé" },
+      nextLab: { en: "The guard? That is Lab 02.", fr: "La garde ? C'est le Lab 02." }
     },
 
-    /* the driving question — pinned after the demo, answered by chapter B */
-    driveQ: { en: "🔎 Where did the number get lost?",
-              fr: "🔎 Où le nombre s'est-il perdu ?" },
-
-    /* chapter B — bet the bound (the wrap sawtooth, the register replays) */
-    bet: {
-      ask: { en: "Drag until the invoice becomes negative — then verify.",
-             fr: "Glissez jusqu'à ce que l'avoir devienne négatif — puis vérifiez." },
-      label: { en: "quantity (price: 9 999 999¢)", fr: "quantité (prix : 9 999 999 ¢)" },
-      first: 205, last: 230, threshold: 215,
-      outcome: {
-        exact: { en: "✓ Exact. Bit 31 flips at 215 — NORTE-3 was sitting right above.",
-                 fr: "✓ Exact. Bit 31 bascule à 215 — NORTE-3 était pile au-dessus." },
-        near:  { en: "Close: the wrap starts at 215.", fr: "Presque : le wrap démarre à 215." },
-        miss:  { en: "The wrap starts at 215 — watch the register replay your line.",
-                 fr: "Le wrap démarre à 215 — regardez le registre rejouer votre ligne." }
-      }
-    },
-
-    /* chapter C — place the guard (drag + click, accessible) */
-    guard: {
-      line: "if (itemsize && nmemb > SIZE_MAX / itemsize) return NULL;",
-      ask: { en: "Where must this guard live to protect the neighbour?",
-             fr: "Où cette garde doit-elle vivre pour protéger le voisin ?" },
-      zones: [
-        { id: "before",   label: { en: "after the calculation, before malloc", fr: "après le calcul, avant malloc" } },
-        { id: "after",    label: { en: "right after malloc", fr: "juste après malloc" } },
-        { id: "end",      label: { en: "at the end of the processing", fr: "à la fin du traitement" } }
-      ],
-      good: "before",
-      outcome: {
-        before: { en: "malloc → NULL. The loop fails cleanly: the neighbour survives.",
-                  fr: "malloc → NULL. La boucle échoue proprement : le voisin survit." },
-        late:   { en: "The guard runs too late — the loop already corrupted the heap.",
-
-                  fr: "La garde court trop tard — la boucle a déjà corrompu le tas." }
-      }
-    },
-
-    /* the three checks (1 after every interactive chapter — first answer counts) */
-    qcm: [
-      { id: "A0Q2", ch: "demo",
-        q: { en: "malloc received 0 bytes — why did the loop keep writing?",
-             fr: "malloc a reçu 0 octet — pourquoi la boucle a-t-elle écrit quand même ?" },
-        options: [
-          { v: "nmemb",    en: "The loop iterates on nmemb (the row count), not on the size it received",
-                           fr: "La boucle itère sur nmemb (le nombre de lignes), pas sur la taille reçue" },
-          { v: "realloc",  en: "malloc silently reallocates a bigger block", fr: "malloc réallouse silencieusement un bloc plus grand" },
-          { v: "cpu",      en: "The CPU waits until the table fits", fr: "Le CPU attend que la table tienne" }
-        ] },
-      { id: "A0Q1", ch: "bet",
-        q: { en: "The exact product was 2 149 999 785. Where did it go?",
-             fr: "Le produit exact valait 2 149 999 785. Où est-il passé ?" },
-        options: [
-          { v: "lost-32bits", en: "Lost: the register keeps 32 bits, the rest is thrown away",
-                              fr: "Perdu : le registre garde 32 bits, le reste est jeté" },
-          { v: "second-reg",  en: "The CPU copies it into a second 32-bit register", fr: "Le CPU le copie dans un second registre 32 bits" },
-          { v: "rounding",    en: "The database rounds it", fr: "La base de données l'arrondit" }
-        ] },
-      { id: "A0Q3", ch: "guard",
-        q: { en: "Why “SIZE_MAX / itemsize” (division) rather than “nmemb × itemsize > SIZE_MAX”?",
-             fr: "Pourquoi « SIZE_MAX / itemsize » (division) plutôt que « nmemb × itemsize > SIZE_MAX » ?" },
-        options: [
-          { v: "no-overflow", en: "The division cannot overflow itself: it tests the overflow without producing it",
-                              fr: "La division ne déborde pas elle-même : elle teste le dépassement sans le produire" },
-          { v: "faster",      en: "It is a speed choice — the compiler makes one faster", fr: "C'est un choix de vitesse — le compilateur rend l'un plus rapide" },
-          { v: "readability", en: "Only for readability", fr: "Seulement pour la lisibilité" }
-        ] }
-    ],
-
-    /* end of the scene (server statement at the debrief — lot 6) */
-    end: {
-      title: { en: "Your incident, annotated", fr: "Votre incident, annoté" },
-      note:  { en: "Statement & screen-share walkthrough happen at the debrief.",
-               fr: "Relevé détaillé et restitution écran partagé au débrief." }
-    }
+    code: [
+      "<span class='ck'>uint32_t</span> total = count * row_size; <i>// 32 704</i>",
+      "<span class='ck'>char</span> *buf = malloc(total); <i>// 32 704</i>",
+      "<span class='ck'>for</span> (uint32_t i = 0; i &lt; count; i++) <i>// 42 950</i>",
+      "    memcpy(buf + i * row_size, row, row_size); <i>// 100 000</i>"
+    ]
   };
 
-
-  root.SPRINT_CONTENT = { STORY, CVES, EX_META, GUIDED, ALERTS, STATIONS, SCENE };
+  root.SPRINT_CONTENT = { STORY, CVES, EX_META, GUIDED, ALERTS, STATIONS, LAB };
   if (typeof module !== "undefined" && module.exports) module.exports = root.SPRINT_CONTENT;
 })(typeof self !== "undefined" ? self : this);

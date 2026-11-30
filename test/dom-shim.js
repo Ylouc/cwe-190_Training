@@ -224,7 +224,11 @@ function matchesSel(el, selRaw) {
     }
   }
   if (sel.startsWith("#")) return el.id === sel.slice(1);
-  if (sel.startsWith(".")) return el.className.split(/\s+/).indexOf(sel.slice(1)) >= 0;
+  if (!sel || sel === "*") return true;
+  if (sel.startsWith(".")) {
+    const classes = sel.slice(1).split(".");
+    return classes.every(c => el.className.split(/\s+/).indexOf(c) >= 0);
+  }
   const cm = /^([a-zA-Z][a-zA-Z0-9-]*)((?:\.[a-zA-Z0-9_-]+)*)$/.exec(sel);
   if (cm) {
     if (el.tagName.toLowerCase() !== cm[1].toLowerCase()) return false;

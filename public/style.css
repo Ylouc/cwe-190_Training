@@ -1567,3 +1567,352 @@ td.risk{font-weight:800;color:var(--warn)}
 .rlist .rtotal td{border-top:2px solid var(--ink);border-bottom:none;font-weight:800}
 [data-theme="dark"] .dcap{color:#111827}
 [data-theme="dark"] .gslot.filled{background:var(--card)}
+
+/* =====================================================================
+   v0.3.2 — Étape 0 · LAB 01 « La ligne de trop »
+   Full-bleed training stage: one protocol rail + one memory band.
+   The object of study owns the screen; the rail only asks, one beat
+   at a time. Everything is drawn at the scale of ONE row.
+   ===================================================================== */
+
+/* break out of main's 1240px column — --vw is set on init (scrollbar-safe) */
+#a0.lab-mode{
+  width:100%;width:var(--vw,100%);
+  margin-left:calc(50% - var(--vw,100%)/2);
+  margin-bottom:56px;
+  border-left:0;border-right:0;box-shadow:none;
+  background:var(--paper);
+}
+#a0.lab-mode > #a0-scene{margin:0}
+
+.a0lab{background:var(--paper);color:var(--ink)}
+
+/* ---------- top bar: the lab identity + the three beats ---------- */
+.lab-top{
+  display:flex;align-items:center;justify-content:space-between;gap:24px;
+  min-height:78px;padding:12px clamp(18px,3.2vw,52px);
+  background:var(--chrome);color:var(--chrome-ink);
+  border-bottom:2px solid var(--ink);
+}
+.lab-brand{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lab-kicker{font:700 8.5px var(--mono);text-transform:uppercase;letter-spacing:.2em;color:var(--yellow)}
+.lab-title-wrap{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+.lab-title-wrap h2{
+  margin:0;font:900 clamp(22px,3vw,38px)/.95 var(--display);
+  text-transform:uppercase;letter-spacing:-.03em;color:var(--chrome-ink);
+}
+.lab-sub{font:700 9px var(--mono);text-transform:uppercase;letter-spacing:.13em;color:var(--chrome-muted)}
+.lab-steps{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+.lab-step{
+  display:flex;align-items:center;gap:7px;padding:6px 9px;
+  color:var(--chrome-muted);
+  font:700 8.5px var(--mono);text-transform:uppercase;letter-spacing:.1em;
+}
+.lab-step i{
+  width:22px;height:22px;display:grid;place-items:center;
+  border:1.5px solid currentColor;border-radius:50%;
+  font-style:normal;font-size:9px;
+}
+.lab-step em{font-style:normal;white-space:nowrap}
+.lab-step.on{background:var(--yellow);color:#111827}
+.lab-step.on i{border-color:#111827;background:#111827;color:var(--yellow)}
+.lab-step.done i{background:var(--good);border-color:var(--good);color:#fff}
+.lab-step + .lab-step{border-left:1px solid var(--chrome-line)}
+
+/* ---------- the two columns ---------- */
+.lab-grid{
+  display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);
+  min-height:calc(100vh - 69px - 78px);
+}
+.lab-rail{
+  border-right:2px solid var(--ink);background:var(--card);
+  padding:clamp(20px,2.4vw,34px);
+  overflow-y:auto;display:flex;flex-direction:column;
+}
+.lab-rail-in{margin:auto 0;width:100%}
+.lab-kicker2{font:700 8px var(--mono);text-transform:uppercase;letter-spacing:.18em;color:var(--muted)}
+.lab-h3{margin:8px 0 10px;font:900 clamp(19px,2vw,27px)/1.05 var(--sans);letter-spacing:-.03em}
+.lab-lead{margin:0 0 16px;font-size:13.5px;line-height:1.5;color:var(--ink2)}
+.lab-lead b{color:var(--ink)}
+
+/* ---------- the calculation table ---------- */
+.lab-calc{border:1.5px solid var(--ink);background:var(--paper-2);margin-bottom:12px}
+.lab-calc-row{
+  display:flex;justify-content:space-between;gap:10px;align-items:baseline;
+  padding:7px 10px;border-bottom:1px solid var(--line2);
+  font:700 9px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+}
+.lab-calc-row:last-child{border-bottom:0}
+.lab-calc-row b{font:800 13px var(--mono);color:var(--ink);white-space:nowrap}
+.lab-calc-row.over{background:var(--red-soft)}
+.lab-calc-row.over span,.lab-calc-row.over b{color:var(--bad)}
+.lab-threshold{
+  margin:0 0 14px;padding:7px 9px;border-left:3px solid var(--yellow);
+  background:var(--yellow-soft);font:700 8.5px/1.5 var(--mono);color:var(--ink2);
+}
+
+/* ---------- answers: big numbers, one gesture ---------- */
+.lab-opts{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+.lab-opt{
+  display:flex;align-items:center;gap:10px;width:100%;
+  border:1.5px solid var(--ink);background:var(--card);color:var(--ink);
+  padding:10px 12px;text-align:left;cursor:pointer;
+  box-shadow:3px 3px 0 rgba(17,24,39,.14);
+  transition:transform .12s, background .12s;
+}
+.lab-opt:hover{background:var(--yellow-soft);transform:translate(-1px,-1px)}
+.lab-opt b{font:800 clamp(15px,1.5vw,19px)/1 var(--mono);letter-spacing:-.02em}
+.lab-letter{
+  width:18px;height:18px;display:grid;place-items:center;flex:0 0 auto;
+  border:1.5px solid var(--ink);font:800 8px var(--mono);
+}
+.lab-opt.tall b{font:800 12.5px/1.35 var(--mono);letter-spacing:0}
+.lab-opt.good{border-color:var(--good);background:var(--teal-soft)}
+.lab-opt.good .lab-letter{border-color:var(--good);background:var(--good);color:#fff}
+.lab-opt.bad{border-color:var(--bad);background:var(--red-soft)}
+.lab-opt.dim{opacity:.42}
+.lab-opt:disabled{cursor:default;transform:none}
+
+.lab-cta{
+  display:block;width:100%;margin-top:12px;
+  border:2px solid var(--ink);background:var(--yellow);color:#111827;
+  padding:12px 14px;text-align:center;cursor:pointer;
+  font:800 11px var(--mono);text-transform:uppercase;letter-spacing:.12em;
+  box-shadow:4px 4px 0 var(--hard);
+  transition:transform .12s;
+}
+.lab-cta:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--hard)}
+.lab-cta.ghost-cta{background:transparent;color:var(--ink);box-shadow:none;border-width:1.5px}
+.lab-cta.ghost-cta:hover{background:var(--yellow)}
+
+.lab-fb{
+  margin-top:12px;padding:10px 12px;
+  font-size:12.5px;line-height:1.5;
+  border-left:4px solid var(--line2);background:var(--paper-2);
+}
+.lab-fb.good{border-left-color:var(--good);background:var(--teal-soft);color:var(--ink)}
+.lab-fb.bad{border-left-color:var(--bad);background:var(--red-soft);color:var(--ink)}
+.lab-fb.hint{border-left-color:var(--yellow);background:var(--yellow-soft);color:var(--ink2);font-size:12px}
+.lab-why{margin-top:9px;font-size:11.5px;line-height:1.55;color:var(--muted)}
+.lab-hint{
+  margin:9px 0 0;font:700 8.5px var(--mono);text-transform:uppercase;
+  letter-spacing:.1em;color:var(--muted);text-align:center;
+}
+
+/* ---------- the two values in play ---------- */
+.lab-vars{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.lab-vars span{
+  border:1.5px solid var(--ink);padding:8px 10px;background:var(--paper-2);
+  display:flex;flex-direction:column;gap:3px;
+}
+.lab-vars i{font:700 8px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-style:normal}
+.lab-vars b{font:800 14px var(--mono)}
+.lab-vars .buf{border-color:var(--teal-solid);background:var(--teal-soft)}
+.lab-vars .row{border-color:var(--yellow);background:var(--yellow-soft)}
+
+/* ---------- writing state ---------- */
+.lab-writing{margin-top:4px;padding:12px;border:1.5px solid var(--ink);background:var(--paper-2)}
+.lab-writing-bar{height:10px;border:1px solid var(--ink);background:var(--card);overflow:hidden;margin-bottom:9px}
+.lab-writing-bar span{display:block;height:100%;width:40%;background:var(--teal-solid);animation:labwrite 1s linear infinite}
+@keyframes labwrite{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+.lab-writing b{display:block;font:800 11px var(--mono);text-transform:uppercase;letter-spacing:.1em}
+.lab-writing small{display:block;margin-top:4px;font:700 8.5px var(--mono);color:var(--muted)}
+
+/* ---------- the takeaway ---------- */
+.lab-takeaway{
+  margin-top:12px;padding:12px 13px;border:1.5px solid var(--ink);
+  border-left:5px solid var(--yellow);background:var(--yellow-soft);
+}
+.lab-takeaway span{font:700 8px var(--mono);text-transform:uppercase;letter-spacing:.16em;color:var(--muted)}
+.lab-takeaway p{margin:6px 0 0;font-size:12.5px;line-height:1.55;color:var(--ink)}
+.lab-done{margin-top:10px;font:800 9px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--good)}
+.lab-nextlab{margin:8px 0 0;font:700 8.5px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+
+/* ---------- the stage (the object of study) ---------- */
+.lab-stage{
+  position:relative;min-width:0;
+  padding:clamp(18px,2.6vw,40px) clamp(16px,3.4vw,56px);
+  background-color:var(--paper-2);
+  background-image:radial-gradient(color-mix(in srgb,var(--ink) 8%,transparent) 1px,transparent 1px);
+  background-size:18px 18px;
+  display:flex;flex-direction:column;overflow-y:auto;
+}
+.lab-stage-in{margin:auto 0;width:100%;align-self:stretch}
+.lab-stage-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  margin-bottom:14px;font:700 8px var(--mono);text-transform:uppercase;
+  letter-spacing:.16em;color:var(--muted);
+}
+.lab-scale{text-align:right;letter-spacing:.08em}
+
+/* ---------- the memory band, drawn at the scale of ONE row ---------- */
+.mem{width:100%}
+.mem-labels{
+  display:flex;align-items:flex-end;min-height:28px;
+  font:700 8px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--muted);
+}
+.mem-lab{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-bottom:5px}
+.mem-lab.buf{width:32.704%;flex:0 0 32.704%;border-bottom:2px solid var(--red-solid)}
+.mem-lab.neigh{flex:1;padding-left:12px;border-bottom:2px solid var(--line2)}
+.mem-lab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mem-lab b{font:800 9px var(--mono);color:var(--ink);white-space:nowrap}
+.mem-lab b.ok{color:var(--good)}
+.mem-lab b.bad{color:var(--bad)}
+.mem-band{
+  position:relative;display:flex;width:100%;
+  height:clamp(150px,19vh,220px);
+  border:2px solid var(--ink);background:var(--card);
+  overflow:hidden;box-shadow:var(--soft-shadow);
+}
+.mem-buffer{
+  position:relative;flex:0 0 32.704%;width:32.704%;
+  border-right:3px solid var(--red-solid);
+  background:var(--teal-soft);cursor:pointer;
+}
+.mem-buffer.unknown{border-right:3px dashed var(--muted);background:var(--paper-2)}
+.mem-buffer.unknown,.mem-buffer.unknown *{cursor:default}
+.mem-buffer.over{outline:3px solid var(--yellow);outline-offset:-3px}
+.mem-fill{
+  position:absolute;inset:0;width:0;z-index:1;
+  background:var(--teal-solid);opacity:.9;
+  transition:width .9s cubic-bezier(.2,.8,.2,1);
+}
+.mem.writing .mem-fill,.mem.written .mem-fill{width:100%}
+.mem-hatch{
+  position:absolute;inset:0;z-index:0;
+  background:repeating-linear-gradient(135deg,transparent 0 7px,color-mix(in srgb,var(--ink) 12%,transparent) 7px 8px);
+}
+.mem-drop{
+  position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);
+  font:800 8px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--ink);
+  background:var(--yellow);border:1px solid var(--ink);padding:3px 6px;white-space:nowrap;
+}
+.mem-neigh{flex:1;display:grid;grid-template-columns:repeat(16,1fr);min-width:0}
+.mem-cell{
+  border-right:1px solid var(--line2);
+  background:color-mix(in srgb,var(--teal-solid) 10%,var(--card));
+  transition:background .25s;
+}
+.mem-cell:last-child{border-right:0}
+.mem-cell.bad{background:var(--red-solid)}
+.mem-ruler{position:relative;height:26px;margin-top:7px;font:700 8px var(--mono);color:var(--muted);letter-spacing:.04em}
+.mem-ruler span{position:absolute;top:7px}
+.mem-ruler .r0{left:0}
+.mem-ruler .r1{left:32.704%;transform:translateX(-50%);color:var(--bad)}
+.mem-ruler .r2{right:0}
+.mem-ruler .r0::before,.mem-ruler .r1::before,.mem-ruler .r2::before{
+  content:"";position:absolute;top:-7px;left:0;width:1px;height:5px;background:var(--line2);
+}
+.mem-ruler .r1::before{background:var(--bad)}
+.mem-ruler .r2::before{left:auto;right:0}
+
+/* ---------- the draggable row (one full row = the whole band) ---------- */
+.lab-row-wrap{position:relative;margin-bottom:30px}
+.lab-row-token{
+  display:flex;align-items:center;gap:12px;width:100%;height:54px;
+  border:2px solid var(--ink);background:var(--yellow);color:#111827;
+  padding:0 14px;cursor:grab;box-shadow:4px 4px 0 var(--hard);
+  font:800 10px var(--mono);text-transform:uppercase;letter-spacing:.1em;
+  transition:transform .15s, opacity .2s;user-select:none;
+}
+.lab-row-token:hover{transform:translateY(-1px)}
+.lab-row-token.dragging{opacity:.55;cursor:grabbing}
+.lab-row-token.dropped{opacity:0;transform:translateY(16px);pointer-events:none}
+.lab-grip{font-size:18px;line-height:1;color:#111827}
+.lab-row-token b{font:800 10px var(--mono)}
+.lab-row-size{margin-left:auto;font:800 11px var(--mono)}
+.lab-row-hint{
+  position:absolute;left:50%;bottom:-19px;transform:translateX(-50%);
+  font:700 8px var(--mono);text-transform:uppercase;letter-spacing:.1em;
+  color:var(--muted);white-space:nowrap;
+}
+
+/* ---------- stage foot ---------- */
+.lab-stage-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;min-height:22px}
+.lab-foot-hint{font:700 8.5px var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.lab-stats .ok{font:800 9px var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--good)}
+.lab-stats .bad{font:800 9px var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--bad)}
+.lab-link{
+  margin-left:auto;border:0;background:none;color:var(--muted);
+  font:700 8.5px var(--mono);text-transform:uppercase;letter-spacing:.09em;
+  cursor:pointer;text-decoration:underline;text-underline-offset:3px;
+}
+.lab-link:hover{color:var(--ink)}
+
+/* ---------- the chain (wanted → allocated → written) ---------- */
+.lab-chain{display:flex;align-items:stretch;gap:10px;margin-top:20px}
+.lab-chain-item{
+  flex:1;min-width:0;border:1.5px solid var(--ink);background:var(--card);
+  padding:10px 12px;display:flex;flex-direction:column;gap:5px;
+  box-shadow:3px 3px 0 rgba(17,24,39,.12);
+}
+.lab-chain-item.pending{border-style:dashed;background:var(--paper-2)}
+.lab-chain-item.bad{border-color:var(--bad);background:var(--red-soft)}
+.lab-chain-k{font:700 8px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+.lab-chain-n{font:800 clamp(12px,1.5vw,16px)/1.15 var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.lab-chain-u{font-style:normal;font:700 8.5px var(--mono);color:var(--muted)}
+.lab-chain-item.bad .lab-chain-u{color:var(--bad)}
+.lab-chain-arrow{display:grid;place-items:center;font:800 18px var(--mono);color:var(--muted);flex:0 0 auto}
+.lab-chain-gap{
+  margin-top:10px;padding:9px 12px;border-top:2px dashed var(--red-solid);
+  display:flex;justify-content:space-between;gap:12px;
+  font:700 8.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--bad);
+}
+.lab-chain-gap b{font:800 9px var(--mono)}
+
+/* ---------- the code (the proof for developers) ---------- */
+.lab-code{
+  margin-top:18px;border:1.5px solid var(--ink);background:var(--chrome);
+  color:var(--chrome-ink);box-shadow:var(--soft-shadow);
+}
+.lab-code-head{
+  padding:7px 12px;border-bottom:1px solid var(--chrome-line);
+  font:700 8px var(--mono);text-transform:uppercase;letter-spacing:.18em;color:var(--yellow);
+}
+.lab-code pre{margin:0;padding:12px 14px;overflow-x:auto;font:700 10.5px/1.7 var(--mono)}
+.lab-code code{background:none;border:0;padding:0;color:inherit;font:inherit}
+.lab-code .cl{display:block;white-space:pre}
+.lab-code i{font-style:normal;color:var(--chrome-muted)}
+.lab-code .ck{color:var(--yellow)}
+
+/* ---------- responsive: the rail stacks above the stage ---------- */
+@media (max-width:1100px){
+  .lab-grid{grid-template-columns:300px minmax(0,1fr)}
+  .lab-step em{display:none}
+  .lab-step{padding:6px}
+}
+@media (max-width:900px){
+  .lab-top{align-items:flex-start;flex-direction:column;gap:8px;padding:14px 18px}
+  .lab-steps{width:100%;justify-content:flex-start;border-top:1px solid var(--chrome-line);padding-top:8px}
+  .lab-grid{grid-template-columns:1fr;min-height:0}
+  .lab-rail{border-right:0;border-bottom:2px solid var(--ink);overflow:visible;order:1}
+  .lab-rail-in{margin:0}
+  .lab-stage{order:2;min-height:520px;overflow:visible}
+  .lab-stage-in{margin:0;max-width:none}
+  .lab-chain{flex-direction:column}
+  .lab-chain-arrow{transform:rotate(90deg);height:18px}
+}
+@media (max-width:620px){
+  .lab-top{padding:12px 14px}
+  .lab-title-wrap h2{font-size:24px}
+  .lab-sub{display:none}
+  .lab-step i{width:20px;height:20px}
+  .lab-stage{padding:16px 12px;min-height:0}
+  .lab-stage-head{font-size:7px;flex-direction:column;align-items:flex-start;gap:3px}
+  .lab-scale{text-align:left}
+  .mem-band{height:130px}
+  .mem-lab{font-size:6.5px}
+  .mem-lab b{font-size:7.5px}
+  .mem-lab.neigh{padding-left:6px}
+  .mem-lab.neigh span{max-width:100px}
+  .mem-ruler{font-size:7px}
+  .lab-row-token{height:48px;font-size:8.5px}
+  .lab-row-size{font-size:9px}
+  .lab-chain-n{font-size:12px}
+  .lab-code pre{font-size:9px}
+}
+@media (prefers-reduced-motion:reduce){
+  .mem-fill,.mem-cell,.lab-row-token,.lab-cta{transition:none!important}
+  .lab-writing-bar span{animation:none;width:100%}
+}
+.mem.writing .mem-drop,.mem.written .mem-drop{display:none}
