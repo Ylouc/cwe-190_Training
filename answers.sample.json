@@ -21,6 +21,31 @@
     "alerts.<ID>.why:     {en, fr} — rationale, revealed at the debrief"
   ],
   "exercises": {
+    "A0Q1": {
+      "points": 2,
+      "rule": { "type": "choice", "value": "<optionId from content.js SCENE.qcm[1] — copy the id of the good option>" },
+      "explain": {
+        "en": "(facilitator text) the register keeps 32 bits, the rest is thrown away…",
+        "fr": "(texte animateur) le registre garde 32 bits, le reste est jeté…"
+      }
+    },
+    "A0Q2": {
+      "points": 2,
+      "rule": { "type": "choice", "value": "<optionId from content.js SCENE.qcm[0] — copy the id of the good option>" },
+      "explain": {
+        "en": "(facilitator text) the loop iterates on nmemb, not on the granted size…",
+        "fr": "(texte animateur) la boucle itère sur nmemb, pas sur la taille accordée…"
+      }
+    },
+    "A0Q3": {
+      "points": 2,
+      "rule": { "type": "choice", "value": "<optionId from content.js SCENE.qcm[2] — copy the id of the good option>" },
+      "explain": {
+        "en": "(facilitator text) the division tests the overflow without producing it…",
+        "fr": "(texte animateur) la division teste le dépassement sans le produire…"
+      }
+    },
+
     "D1": {
       "points": 2,
       "rule": { "type": "wrapNegative" },

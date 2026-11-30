@@ -375,7 +375,7 @@
       const wrapMsg = mz.wrap !== mz.prod ? t("narr.wrapMsg") : "";
       narrate("🏦", t("narr.alloc", { wrap: nfmt(mz.wrap), prod: nfmt(mz.prod), n: nfmt(mz.n), wrapMsg }));
       verdict("alloc-verdict", "v-neutre", t("narr.allocVerdict", { wrap: nfmt(mz.wrap), prod: nfmt(mz.prod) }));
-      setTimeout(() => { if (mz && mz.phase === "write" && !playTimer) togglePlay(); }, 800);
+      setTimeout(() => { const lg = $("a0-legacy"); if (lg && lg.hidden) return; if (mz && mz.phase === "write" && !playTimer) togglePlay(); }, 800);
       return false;
     }
     if (mz.phase === "write") {
@@ -542,7 +542,7 @@
     if (playTimer) { stopPlay(); $("btn-play").textContent = t("m2.resume"); return; }
     if (mz.phase === "done") { mStart(true); }
     if (mz.phase === "cpu") mStep();
-    const base = 340 / Number($("sel-speed").value);
+    const base = 340 / (Number($("sel-speed").value) || 2);
     playTimer = setInterval(() => { if (mStep()) { stopPlay(); $("btn-play").textContent = t("m2.play"); } }, base);
     $("btn-play").textContent = t("m2.pause");
   }

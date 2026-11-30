@@ -678,6 +678,124 @@
     };
   });
 
-  root.SPRINT_CONTENT = { STORY, CVES, EX_META, GUIDED, ALERTS, STATIONS };
+  /* =================================================================
+     Étape 0 v4 — the immersive scene (« Friday's incident, live »)
+     Chapters: watch (auto demo) → bet the bound → protect the neighbour.
+     Numbers verified (checked with public/math.js):
+       215 × 9 999 999 = 2 149 999 785 cents
+         → int32 stores −2 144 967 511 (−21 449 675,11 € / −€21 449 675.11)
+         expected +21 499 997,85 € · gap = exactly 2^32 cents
+       65 536 × 65 536 = 2^32 → malloc grants 0 B, the loop writes 65 536 rows
+     ================================================================= */
+  const SCENE = {
+    /* the machine: 5 stations, ids match STATIONS above */
+    machine: [
+      { id: "csv",   num: 1, name: { en: "The CSV",       fr: "Le CSV" } },
+      { id: "calc",  num: 2, name: { en: "The calculation", fr: "Le calcul" } },
+      { id: "reg",   num: 3, name: { en: "The register",  fr: "Le registre" } },
+      { id: "block", num: 4, name: { en: "The block",     fr: "Le bloc" } },
+      { id: "neigh", num: 5, name: { en: "The neighbour", fr: "Le voisin" } }
+    ],
+
+    /* chapter A — the auto-played demo (4 captions, one line each) */
+    demo: {
+      captions: [
+        { st: "csv", en: "4:12 pm — NORTE-3 row: 215 × 9 999 999",
+                     fr: "16 h 12 — ligne NORTE-3 : 215 × 9 999 999" },
+        { st: "calc", en: "…one multiplication.",
+                      fr: "…une multiplication." },
+        { st: "reg", en: "The register keeps 32 bits. The rest is thrown away.",
+                     fr: "Le registre garde 32 bits. Le reste est jeté." },
+        { st: "neigh", en: "4:12:09 pm — invoice #4471: −21 449 675.11 €",
+                       fr: "16 h 12 min 09 — avoir #4471 : −21 449 675,11 €" }
+      ],
+      finalCard: {
+        en: "Nobody hacked anything.<br>One multiplication simply went wrong.",
+        fr: "Personne n'a rien piraté.<br>Une simple multiplication est devenue fausse."
+      },
+      invoice: { expected: { en: "€21 499 997.85", fr: "+21 499 997,85 €" },
+                 written:  { en: "−21 449 675.11 €", fr: "−21 449 675,11 €" } }
+    },
+
+    /* the driving question — pinned after the demo, answered by chapter B */
+    driveQ: { en: "🔎 Where did the number get lost?",
+              fr: "🔎 Où le nombre s'est-il perdu ?" },
+
+    /* chapter B — bet the bound (the wrap sawtooth, the register replays) */
+    bet: {
+      ask: { en: "Drag until the invoice becomes negative — then verify.",
+             fr: "Glissez jusqu'à ce que l'avoir devienne négatif — puis vérifiez." },
+      label: { en: "quantity (price: 9 999 999¢)", fr: "quantité (prix : 9 999 999 ¢)" },
+      first: 205, last: 230, threshold: 215,
+      outcome: {
+        exact: { en: "✓ Exact. Bit 31 flips at 215 — NORTE-3 was sitting right above.",
+                 fr: "✓ Exact. Bit 31 bascule à 215 — NORTE-3 était pile au-dessus." },
+        near:  { en: "Close: the wrap starts at 215.", fr: "Presque : le wrap démarre à 215." },
+        miss:  { en: "The wrap starts at 215 — watch the register replay your line.",
+                 fr: "Le wrap démarre à 215 — regardez le registre rejouer votre ligne." }
+      }
+    },
+
+    /* chapter C — place the guard (drag + click, accessible) */
+    guard: {
+      line: "if (itemsize && nmemb > SIZE_MAX / itemsize) return NULL;",
+      ask: { en: "Where must this guard live to protect the neighbour?",
+             fr: "Où cette garde doit-elle vivre pour protéger le voisin ?" },
+      zones: [
+        { id: "before",   label: { en: "after the calculation, before malloc", fr: "après le calcul, avant malloc" } },
+        { id: "after",    label: { en: "right after malloc", fr: "juste après malloc" } },
+        { id: "end",      label: { en: "at the end of the processing", fr: "à la fin du traitement" } }
+      ],
+      good: "before",
+      outcome: {
+        before: { en: "malloc → NULL. The loop fails cleanly: the neighbour survives.",
+                  fr: "malloc → NULL. La boucle échoue proprement : le voisin survit." },
+        late:   { en: "The guard runs too late — the loop already corrupted the heap.",
+
+                  fr: "La garde court trop tard — la boucle a déjà corrompu le tas." }
+      }
+    },
+
+    /* the three checks (1 after every interactive chapter — first answer counts) */
+    qcm: [
+      { id: "A0Q2", ch: "demo",
+        q: { en: "malloc received 0 bytes — why did the loop keep writing?",
+             fr: "malloc a reçu 0 octet — pourquoi la boucle a-t-elle écrit quand même ?" },
+        options: [
+          { v: "nmemb",    en: "The loop iterates on nmemb (the row count), not on the size it received",
+                           fr: "La boucle itère sur nmemb (le nombre de lignes), pas sur la taille reçue" },
+          { v: "realloc",  en: "malloc silently reallocates a bigger block", fr: "malloc réallouse silencieusement un bloc plus grand" },
+          { v: "cpu",      en: "The CPU waits until the table fits", fr: "Le CPU attend que la table tienne" }
+        ] },
+      { id: "A0Q1", ch: "bet",
+        q: { en: "The exact product was 2 149 999 785. Where did it go?",
+             fr: "Le produit exact valait 2 149 999 785. Où est-il passé ?" },
+        options: [
+          { v: "lost-32bits", en: "Lost: the register keeps 32 bits, the rest is thrown away",
+                              fr: "Perdu : le registre garde 32 bits, le reste est jeté" },
+          { v: "second-reg",  en: "The CPU copies it into a second 32-bit register", fr: "Le CPU le copie dans un second registre 32 bits" },
+          { v: "rounding",    en: "The database rounds it", fr: "La base de données l'arrondit" }
+        ] },
+      { id: "A0Q3", ch: "guard",
+        q: { en: "Why “SIZE_MAX / itemsize” (division) rather than “nmemb × itemsize > SIZE_MAX”?",
+             fr: "Pourquoi « SIZE_MAX / itemsize » (division) plutôt que « nmemb × itemsize > SIZE_MAX » ?" },
+        options: [
+          { v: "no-overflow", en: "The division cannot overflow itself: it tests the overflow without producing it",
+                              fr: "La division ne déborde pas elle-même : elle teste le dépassement sans le produire" },
+          { v: "faster",      en: "It is a speed choice — the compiler makes one faster", fr: "C'est un choix de vitesse — le compilateur rend l'un plus rapide" },
+          { v: "readability", en: "Only for readability", fr: "Seulement pour la lisibilité" }
+        ] }
+    ],
+
+    /* end of the scene (server statement at the debrief — lot 6) */
+    end: {
+      title: { en: "Your incident, annotated", fr: "Votre incident, annoté" },
+      note:  { en: "Statement & screen-share walkthrough happen at the debrief.",
+               fr: "Relevé détaillé et restitution écran partagé au débrief." }
+    }
+  };
+
+
+  root.SPRINT_CONTENT = { STORY, CVES, EX_META, GUIDED, ALERTS, STATIONS, SCENE };
   if (typeof module !== "undefined" && module.exports) module.exports = root.SPRINT_CONTENT;
 })(typeof self !== "undefined" ? self : this);
