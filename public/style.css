@@ -1343,6 +1343,56 @@ td.risk{font-weight:800;color:var(--warn)}
 /* ---------- result card ---------- */
 .rescard{background:var(--chrome);color:#dbe5f2;border:1.5px solid var(--ink);padding:16px 18px;font:12.5px/1.7 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:12px}
 
+/* ---------- screen carousel (lot 1) : ONE screen at a time ---------- */
+.car{position:relative;display:flex;flex-direction:column;background:var(--paper-2);border:1.5px solid var(--ink);min-height:400px}
+.car.full{height:calc(100vh - 220px);min-height:420px}
+.car-bar{display:flex;border-bottom:1.5px solid var(--ink);background:var(--card)}
+.car-seg{
+  flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;
+  border:0;border-right:1px solid var(--line2);background:transparent;color:var(--muted);
+  font:700 8.5px var(--mono);text-transform:uppercase;letter-spacing:.09em;
+}
+.car-seg:last-child{border-right:0}
+.car-seg i{
+  width:18px;height:18px;flex:0 0 auto;display:grid;place-items:center;
+  border:1px solid currentColor;font-style:normal;font-size:8.5px;
+}
+.car-seg em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+.car-seg:hover{background:var(--paper-2);color:var(--ink)}
+.car-seg.on{background:var(--chrome);color:var(--yellow)}
+.car-seg.on i{border-color:var(--yellow)}
+.car-seg.done{color:var(--good)}
+.car-seg[disabled]{opacity:.42;cursor:not-allowed}
+.car-stage{flex:1 1 auto;overflow:auto;padding:22px 24px;scroll-behavior:smooth}
+.car-screen{min-height:100%}
+.car-nav{display:flex;align-items:center;gap:12px;border-top:1.5px solid var(--ink);padding:10px 14px;background:var(--card)}
+.car-pos{flex:1;text-align:center;font:700 9px var(--mono);letter-spacing:.12em;color:var(--muted)}
+.car-btn{width:44px;height:38px;border:1.5px solid var(--ink);background:var(--card);font:800 15px/1 var(--mono);box-shadow:3px 3px 0 var(--hard)}
+.car-btn:hover{background:var(--yellow)}
+.car-btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.car-btn.shake{animation:shake .35s}
+
+/* story (incident) variant of the carousel */
+.car-story{border:0;min-height:330px}
+.car-story .car-bar{background:var(--chrome);border-bottom:1.5px solid var(--ink)}
+.car-story .car-seg{color:var(--chrome-muted)}
+.car-story .car-seg:hover{background:rgba(255,255,255,.05);color:var(--chrome-ink)}
+.car-story .car-seg.on{background:var(--yellow);color:#111827}
+.car-story .car-stage{background:var(--paper-2);position:relative;padding-top:34px}
+.car-story .car-stage::before{
+  content:"Case file / incident log";position:absolute;top:0;right:0;z-index:1;
+  background:var(--ink);color:var(--paper);padding:5px 10px;
+  font:700 8px var(--mono);text-transform:uppercase;letter-spacing:.16em;
+}
+[data-theme="dark"] .car-story .car-stage::before{background:var(--chrome);color:var(--chrome-ink)}
+.car-story .car-nav{border-top:1.5px dashed var(--line2);background:transparent}
+
+@media (max-width:680px){
+  .car-seg em{display:none}
+  .car-stage{padding:16px 14px}
+  .car.full{height:calc(100vh - 180px)}
+}
+
 /* ---------- responsive additions ---------- */
 @media (max-width:980px){
   .aboard{grid-template-columns:1fr}

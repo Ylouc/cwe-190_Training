@@ -10,6 +10,7 @@
   const A = window.APP, $ = A.$, t = A.t, pick = A.pick;
   const M = window.SPRINT_MATH;
   const C = window.SPRINT_CONTENT;
+  const Carousel = window.SPRINT_CAROUSEL;
   const M32 = M.M32, M64 = M.M64, I32MAX = M.I32MAX, U32MAX = M.U32MAX, I64MAX = M.I64MAX;
 
   /* ---------- number formatting (exact for BigInt) ---------- */
@@ -108,39 +109,39 @@
   }
 
   /* =================================================================
-     M0 — the incident story
+     M0 — the incident story (carousel: one screen at a time)
      ================================================================= */
-  let storyIdx = 0;
-  function renderStoryStep() {
-    const s = C.STORY[storyIdx];
+  let storyCar = null, storyName = null;
+
+  function storyHTML(s) {
     const my = A.state();
-    try {
-      let html = pick(s.html);
-      if (my.name) {
-        html = html.replace("{{BACKLOG}}", L() === "fr"
-          ? " — <b>le vôtre, " + esc(my.name) + "</b>"
-          : " — <b>yours, " + esc(my.name) + "</b>")
-          .replace("{{LIVED}}", ", <b>" + esc(my.name) + "</b>");
-      } else {
-        html = html.split("{{BACKLOG}}").join("").split("{{LIVED}}").join("");
-      }
-      $("story-frame").innerHTML = "<div class='story-step'><h3><span class='stamp'>" + pick(s.k) + "</span>" + pick(s.title) + "</h3>" + html + "</div>";
-      const dots = $("story-dots"); dots.innerHTML = "";
-      C.STORY.forEach((_, i) => {
-        const d = document.createElement("span");
-        d.className = "sdot" + (i === storyIdx ? " on" : "");
-        dots.appendChild(d);
-      });
-      $("story-prev").disabled = storyIdx === 0;
-      const next = $("story-next");
-      next.disabled = storyIdx === C.STORY.length - 1;
-      next.textContent = storyIdx === C.STORY.length - 1 ? t("m0.end") : t("m0.next");
-      if (s.mini) storyBits();
-    } catch (err) {
-      console.error("[story]", err);
-      $("story-frame").innerHTML = "<div class='story-step'><h3>" + t("m0.error") + "</h3><p>" + esc(err && err.message || "") + "</p><p class='hint'>" + t("m0.errorHint") + "</p></div>";
-      A.toast(t("toast.storyErr"));
+    let html = pick(s.html);
+    if (my.name) {
+      html = html.replace("{{BACKLOG}}", L() === "fr"
+        ? " — <b>le vôtre, " + esc(my.name) + "</b>"
+        : " — <b>yours, " + esc(my.name) + "</b>")
+        .replace("{{LIVED}}", ", <b>" + esc(my.name) + "</b>");
+    } else {
+      html = html.split("{{BACKLOG}}").join("").split("{{LIVED}}").join("");
     }
+    return "<div class='story-step'><h3><span class='stamp'>" + pick(s.k) + "</span>" + pick(s.title) + "</h3>" + html + "</div>";
+  }
+
+  function buildStory() {
+    storyCar = Carousel.create({
+      root: "#story-car",
+      labelPrev: t("m0.prev"),
+      labelNext: t("m0.next"),
+      isActive: () => !$("act-a0").hidden,
+      screens: C.STORY.map((s, k) => ({
+        id: "story-" + k, short: k + 1,
+        label: () => pick(s.k),
+        build: (panel) => {
+          panel.innerHTML = storyHTML(s);
+          if (s.mini) storyBits();
+        }
+      }))
+    });
   }
   function L() { return A.L(); }
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
@@ -742,16 +743,19 @@
      Init
      ================================================================= */
   function init() {
-    /* M0 */
+    /* M0 — story carousel (the js-ref-open link lives inside screen 3) */
     $("m0").addEventListener("click", e => {
-      if (e.target.closest("#story-next")) { if (storyIdx < C.STORY.length - 1) storyIdx++; renderStoryStep(); }
-      else if (e.target.closest("#story-prev")) { if (storyIdx > 0) storyIdx--; renderStoryStep(); }
-      else if (e.target.closest(".js-ref-open")) {
+      if (e.target.closest(".js-ref-open")) {
         e.preventDefault();
         const d = $("m0-refresher"); d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" });
       }
     });
-    renderStoryStep();
+    buildStory();
+    /* personalization: rebuild the current screen ONLY when the name changes */
+    A.onState(() => {
+      const n = A.state().name || "";
+      if (n !== storyName) { storyName = n; if (storyCar) storyCar.rebuild(); }
+    });
 
     /* M1 */
     syncPair("s-q", "n-q", () => { m1Touched = true; calcUpdate(); });
@@ -800,12 +804,15 @@
     /* M4 */
     renderExercises();
     A.onState(paintExercises);
-    A.onLang(() => { renderStoryStep(); renderBinRefresher(); g1.render(); g2.render(); renderExercises(); renderCode(); });
+    A.onLang(() => {
+      if (storyCar) { storyCar.rebuild(); storyCar.setLabels(t("m0.prev"), t("m0.next")); }
+      renderBinRefresher(); g1.render(); g2.render(); renderExercises(); renderCode();
+    });
 
     /* practice-mode banner */
     const note = $("practice-note");
     if (note) A.onState(() => { note.hidden = !!A.state().graded; });
   }
 
-  window.ACT0 = { init };
+  window.ACT0 = { init, story: () => storyCar };
 })();
