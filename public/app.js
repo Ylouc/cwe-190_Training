@@ -22,8 +22,14 @@ async function api(path, opts) {
 
 /* =====================================================================
    i18n — static markup + dynamic re-render registry
+
+   applyStatic() = LIGHT refresh (strings + state chips): safe at every
+   state poll (every 20 s) — it must never rebuild user-filled DOM.
+   rebuildAll()  = HEAVY re-render of the dynamic parts (story, guided
+   steps, exercises…): only on a language change. Blurring the two used
+   to wipe exercise inputs, feedback and solutions every 20 s.
    ===================================================================== */
-const RENDERERS = [];          // fns called on language change
+const RENDERERS = [];          // fns called on language change ONLY
 function onLang(fn) { RENDERERS.push(fn); }
 
 function applyStatic() {
@@ -35,6 +41,8 @@ function applyStatic() {
   if (sub) sub.textContent = t("brand.sub", { v: MY.version || "—" });
   const meta3 = $("meta3");
   if (meta3) meta3.textContent = t("hero.meta3", { v: MY.version || "—" });
+  const ringD = $("ring-d");
+  if (ringD) ringD.textContent = t("hero.ringDen");
   const langBtn = $("btn-lang");
   if (langBtn) {
     langBtn.textContent = I.langIs("fr") ? "🇬🇧" : "🇫🇷";
@@ -47,6 +55,10 @@ function applyStatic() {
     platBtn.classList.toggle("ok", !!MY.platform);
   }
   paintState();
+}
+
+function rebuildAll() {
+  applyStatic();
   RENDERERS.forEach(fn => { try { fn(); } catch (e) { console.error("[render]", e); } });
 }
 
@@ -197,10 +209,10 @@ async function loadPlatform() {
 function initCore() {
   I.initLang();
 
-  /* language toggle */
+  /* language toggle — the ONLY place that triggers the heavy re-render */
   $("btn-lang").addEventListener("click", () => {
     I.setLang(I.langIs("fr") ? "en" : "fr");
-    applyStatic();
+    rebuildAll();
   });
 
   /* theme */
@@ -285,6 +297,7 @@ window.APP = {
   state: () => MY,
   refresh: refreshState,
   applyStatic,
+  rebuildAll,
   verdictLabel
 };
 window.APP_RES_MD = resultCard;

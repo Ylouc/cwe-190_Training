@@ -650,13 +650,24 @@
     return a;
   }
   function paintExercises() {
+    /* LIGHT state update: pills, buttons, solved state. Never rebuilds the
+       cards (that would wipe typed answers and the revealed solution). */
     const my = A.state();
     document.querySelectorAll(".ex").forEach(card => {
       const id = card.dataset.ex;
       const solved = (my.lab || []).indexOf(id) >= 0;
+      const wasSolved = card.classList.contains("solved");
       card.classList.toggle("solved", solved);
       const btn = card.querySelector(".exbtn");
-      if (solved && btn) { btn.disabled = true; btn.textContent = t("ex.solved"); }
+      if (btn) {
+        if (solved) { btn.disabled = true; btn.textContent = t("ex.solved"); }
+        else if (wasSolved) { /* score reset → give the challenge back */
+          btn.disabled = false; btn.textContent = t("ex.submit");
+          const sol = card.querySelector(".solut"); if (sol) sol.textContent = "";
+          const f = card.querySelector(".feedback"); if (f) { f.className = "feedback"; f.textContent = ""; }
+          const w = card.querySelector(".why"); if (w) w.innerHTML = "";
+        }
+      }
       const pill = card.querySelector(".pill.state");
       if (pill) { pill.textContent = solved ? t("ex.okPill") : t("ex.todo"); pill.className = "pill state " + (solved ? "ok" : "ko"); }
     });
