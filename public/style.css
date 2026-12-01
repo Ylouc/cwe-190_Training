@@ -2381,7 +2381,8 @@ main{padding-bottom:0}
 }
 .fixopt.sel .fixletter{background:var(--yellow);color:#101827}
 .fixopt .tsnip.mini{
-  flex:1;min-width:0;margin:0;padding:0;background:none;color:var(--ink);
+  flex:1;min-width:0;margin:0;padding:11px 14px;border-radius:2px;
+  background:var(--chrome);color:var(--chrome-ink);          /* the terminal look, readable code */
   font:400 13.5px/1.65 var(--mono);
   white-space:pre-wrap;overflow-x:visible;overflow-wrap:anywhere   /* never a scrollbar */
 }
@@ -2398,7 +2399,8 @@ main{padding-bottom:0}
 .fixres.bad .fixres-k{color:#b91c1c}
 .fixres-body{flex:1;min-width:0}
 .fixres .tsnip.mini{
-  margin:0;padding:0;background:none;color:var(--ink);
+  margin:0;padding:11px 14px;border-radius:2px;
+  background:var(--chrome);color:var(--chrome-ink);
   font:400 13.5px/1.65 var(--mono);white-space:pre-wrap;overflow-x:visible;overflow-wrap:anywhere
 }
 .fixres-why{margin:8px 0 0;font:italic 400 12.5px/1.55 var(--sans);color:var(--ink2);overflow-wrap:anywhere}
