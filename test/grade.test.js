@@ -93,3 +93,33 @@ test("priority order — platform order is risk DESC and tolerates an unknown id
   assert.deepEqual(r.yourOrder, ["A", "B", "C"]);   // unknown dropped, missing appended
   assert.equal(r.max, 6);
 });
+test("Act 2 validity — verdict scoring (fp/tp), 2 pts per correct verdict", () => {
+  const key = {
+    A: { verdict: "tp", points: 2, why: { en: "e", fr: "f" } },
+    B: { verdict: "fp", points: 2 },
+    C: { verdict: "fp", points: 1 }
+  };
+  const all = G.gradeValidity(key, { A: "tp", B: "fp", C: "fp" });
+  assert.equal(all.total, 5);
+  assert.equal(all.max, 5);
+  assert.equal(all.percent, 100);
+  assert.equal(all.per.map(p => p.ok ? 1 : 0).join(","), "1,1,1");
+
+  const mixed = G.gradeValidity(key, { A: "fp", B: "fp", C: "fp" });
+  assert.equal(mixed.per.map(p => p.ok ? 1 : 0).join(","), "0,1,1");
+  assert.equal(mixed.total, 3);
+  assert.equal(mixed.percent, 60);
+  assert.equal(mixed.per[0].truth, "tp", "the truth is carried for the correction");
+
+  const none = G.gradeValidity(key, { A: "fp", B: "tp", C: "tp" });
+  assert.equal(none.total, 0);
+  assert.equal(none.percent, 0);
+
+  /* case/format tolerance, missing verdict = wrong, never a crash */
+  const loose = G.gradeValidity(key, { A: " TP ", B: undefined, C: "fp" });
+  assert.equal(loose.per[0].ok, true);
+  assert.equal(loose.per[1].ok, false);
+  assert.equal(loose.total, 3);
+  assert.equal(G.gradeValidity(key, {}).max, 5);
+  assert.equal(G.gradeValidity(null, {}).max, 0);
+});

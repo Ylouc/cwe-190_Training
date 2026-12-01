@@ -22,12 +22,23 @@
     "                          CORRECTION view (why this alert sits at this position).",
     "                          Never shipped to the client.",
     "The five Act 1 alerts and their priority scores (revealed at the debrief):",
+    "",
+    "tickets.<ID>.verdict: 'fp' | 'tp'  — THE validity answer for Act 2 (dev tickets).",
+    "                          Never in content.js and never sent before the",
+    "                          POST /api/validity/correction reveal.",
+    "tickets.<ID>.points:    points for a correct verdict (default 2).",
+    "tickets.<ID>.why:       {en, fr} — the proof that decides (guard, mask,",
+    "                          upstream bound, reachability…), revealed in the",
+    "                          correction. Never shipped to the client.",
+    "The six Act 2 tickets (ids TCK-201…TCK-206, see content.js TICKETS).",
     "  AL-1082 918 · AL-1042 715 · AL-2101 640 · AL-1063 420 · AL-1055 55"
   ],
   "exercises": {
     "D1": {
       "points": 2,
-      "rule": { "type": "wrapNegative" },
+      "rule": {
+        "type": "wrapNegative"
+      },
       "explain": {
         "en": "(facilitator text) why a positive product can be stored negative…",
         "fr": "(texte animateur) pourquoi un produit positif peut être stocké négatif…"
@@ -35,7 +46,9 @@
     },
     "D2": {
       "points": 2,
-      "rule": { "type": "wrapZero" },
+      "rule": {
+        "type": "wrapZero"
+      },
       "explain": {
         "en": "(facilitator text) why the product can wrap to exactly 0…",
         "fr": "(texte animateur) pourquoi le produit peut retomber sur 0…"
@@ -43,7 +56,11 @@
     },
     "D3": {
       "points": 2,
-      "rule": { "type": "number", "value": 0, "mode": "floor" },
+      "rule": {
+        "type": "number",
+        "value": 0,
+        "mode": "floor"
+      },
       "explain": {
         "en": "(facilitator text) the largest price before overflow…",
         "fr": "(texte animateur) le plus gros prix avant overflow…"
@@ -51,7 +68,10 @@
     },
     "D4": {
       "points": 2,
-      "rule": { "type": "choice", "value": "<optionId>" },
+      "rule": {
+        "type": "choice",
+        "value": "<optionId>"
+      },
       "explain": {
         "en": "(facilitator text) which wraparound is intentional…",
         "fr": "(texte animateur) quel dépassement est intentionnel…"
@@ -59,7 +79,10 @@
     },
     "D5": {
       "points": 2,
-      "rule": { "type": "choice", "value": "<optionId>" },
+      "rule": {
+        "type": "choice",
+        "value": "<optionId>"
+      },
       "explain": {
         "en": "(facilitator text) why a short buffer kills the crypto…",
         "fr": "(texte animateur) pourquoi un buffer trop court tue la crypto…"
@@ -70,14 +93,31 @@
     "AL-1042": {
       "risk": 0,
       "verdict": "fix-p1",
-      "why": { "en": "(facilitator text)", "fr": "(texte animateur)" }
+      "why": {
+        "en": "(facilitator text)",
+        "fr": "(texte animateur)"
+      }
     },
     "AL-2102": {
       "risk": 0,
       "verdict": "dup",
       "dupOf": "AL-2101",
-      "why": { "en": "(facilitator text)", "fr": "(texte animateur)" }
+      "why": {
+        "en": "(facilitator text)",
+        "fr": "(texte animateur)"
+      }
     },
     "_doc_ids": "…one entry per alert id defined in content.js ALERTS…"
+  },
+  "tickets": {
+    "TCK-201": {
+      "verdict": "<fp|tp>",
+      "points": 2,
+      "why": {
+        "en": "(facilitator text) the line of code that decides…",
+        "fr": "(texte animateur) la ligne de code qui tranche…"
+      }
+    },
+    "_doc_ids": "…one entry per ticket id defined in content.js TICKETS…"
   }
 }

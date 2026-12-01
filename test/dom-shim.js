@@ -195,7 +195,8 @@ class Element {
   querySelector(sel) { return queryAll(this, sel)[0] || null; }
   querySelectorAll(sel) { return queryAll(this, sel); }
   dispatch(type, ev) {
-    (this.handlers[type] || []).forEach(fn => fn(ev || {}));
+    const e = Object.assign({ stopPropagation() {}, preventDefault() {} }, ev || {});
+    (this.handlers[type] || []).forEach(fn => fn(e));
   }
   get lastChild() { return this.childNodes[this.childNodes.length - 1] || null; }
   get firstChild() { return this.childNodes[0] || null; }
@@ -335,6 +336,7 @@ function boot() {
   global.document.documentElement.lang = "en";
 
   /* canned API responses (the facilitator answer key lives outside git) */
+  const lastValidity = {};   // the participant's Act 2 verdicts (stub correction echoes them)
   const CHECK = {
     A0Q1: { graded: true, solved: true, first: true, points: 2, conf: 54, explain: { en: "32 bits kept, the rest thrown away.", fr: "32 bits tenus, le reste jeté." } },
     A0Q2: { graded: true, solved: true, first: true, points: 2, conf: 56, explain: { en: "The loop iterates on nmemb.", fr: "La boucle itère sur nmemb." } },
@@ -366,7 +368,24 @@ function boot() {
       const per = plat.map((id, i) => ({ id, you: i + 1, platform: i + 1, delta: 0, pts: 2, risk: risks[id], why: whys[id] }));
       data = { ok: true, graded: true, result: {
         per, yourOrder: plat, platformOrder: plat, total: 10, max: 10, percent: 100
-      } };    }
+      } };    } else if (u.indexOf("/api/validity/submit") >= 0) {
+      try {
+        const b = JSON.parse(opts.body);
+        Object.assign(lastValidity, (b && b.verdicts) || {});
+      } catch (e) {}
+      data = { ok: true, graded: true, submitted: true };   // no answer in the response
+    } else if (u.indexOf("/api/validity/correction") >= 0) {
+      /* FAKE key (uniform truths) — the real answers.json never enters git */
+      const ids = ["TCK-201", "TCK-202", "TCK-203", "TCK-204", "TCK-205", "TCK-206"];
+      const per = ids.map(id => {
+        const you = lastValidity[id] || "";
+        const ok = you === "tp";
+        return { id, you, truth: "tp", ok, pts: ok ? 2 : 0,
+                 why: { en: "FAKE KEY — smoke stub.", fr: "CLÉ FACTICE — stub smoke." } };
+      });
+      const total = per.reduce((s, p) => s + p.pts, 0);
+      data = { ok: true, graded: true, result: { per, total, max: 12, percent: Math.round(100 * total / 12) } };
+    }
     return makeResponse(data);
   };
   global.fetch = stubFetch;

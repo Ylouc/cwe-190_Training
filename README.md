@@ -11,7 +11,7 @@ Two acts are playable, **FR/EN switchable**, guided step-by-step. Zero npm depen
 |---|---|---|
 | **Act 0 · Understand CWE-190** | ✅ | the flaw, hands-on: incident story → integer register → `malloc(nmemb × itemsize)` → real CVEs → 5 graded challenges — *la faille par la manipulation : incident → registre → allocation → CVE réelles → 5 défis notés* |
 | **Act 1 · Prioritise** | ✅ | 5 Snyk-style alerts (severity square · CVSS · EPSS+percentile · data flow · code — the priority score stays hidden), submit → server debrief with the platform order and its reasons — *la priorisation : 5 alertes, carte Snyk, flèches, débrief serveur* |
-| Act 2 · Challenged false positive | 🔒 next | line-level proof, an FP ticket that holds — *preuve ligne à ligne, un ticket FP qui tient* |
+| **Act 2 · FP or TP?** | ✅ | 6 dev tickets cut from Snyk issues (scanner claim · data flow · code · context): two buttons (Faux positif / Vrai positif) + one line of proof, silent submit → debrief of YOUR verdicts → correction reveals the truth once and locks — *6 tickets dev : FP ou TP, une ligne de preuve, la vérité révélée une fois* |
 | Act 3 · Acceptance review | 🔒 next | expiry, compensating control, named owner, review — *contrat de risque complet* |
 | Act 4 · Fix sprint | 🔒 next | placing the fixes under a dev-day budget — *placer les correctifs sous budget* |
 
@@ -30,13 +30,14 @@ Without Docker (Node ≥ 18): `node server.js`
 **Mode practice / graded** — the answer key is **not in the repository** (see below).
 With `answers.json` next to `server.js` (or in `data/`, or `ANSWERS_FILE=…`): everything is graded.
 Without it: *practice mode* — everything is playable, nothing is graded, nothing is revealed.
+`PRACTICE=1` forces that mode even with a key (rehearsal instance).
 
 > If `data/` is owned by root (created by the Docker container), local runs can't persist scores:
 > `sudo chown -R $USER data/` — or just run the app in Docker.
 
 ## The answer key — *la clé de réponses* ⚠️
 
-`answers.json` (git-ignored) holds **exercise rules + solutions, alert verdicts + risk /1000 + rationale**.
+`answers.json` (git-ignored) holds **exercise rules + solutions, alert risk /1000 + rationale (Act 1), ticket verdicts FP/TP + the proof that decides (Act 2)**.
 `answers.sample.json` (committed) documents the format.
 
 - Participants clone the repo **without** the key → nothing to spoil by accident.
@@ -85,8 +86,11 @@ Local-first model (each participant runs their own instance): no central scorebo
 | `GET /api/state` | auto session (cookie) | name, confidence, solved, act results, graded?, version |
 | `POST /api/name` | session | save the name |
 | `POST /api/check` | session | grade one Act 0 challenge → points + bilingual explanation |
-| `POST /api/triage/submit` | session | grade the Act 1 priority order (5 alerts) → debrief payload (per-position + why) |
+| `POST /api/triage/submit` | session | grade the Act 1 priority order (5 alerts) — answers NOTHING (silent submit) |
+| `POST /api/triage/correction` | session | THE Act 1 reveal (once): platform order, risks, whys + score — then locked |
 | `GET /api/triage/result` | session | stored Act 1 result |
+| `POST /api/validity/submit` | session | grade the Act 2 verdicts (6 tickets, fp/tp) — answers NOTHING |
+| `POST /api/validity/correction` | session | THE Act 2 reveal (once): real verdict + the proof that decides + score — then locked |
 | `POST /api/reset` | session | reset one's own progress |
 
 ## Dev notes — *notes de dev*
@@ -94,7 +98,7 @@ Local-first model (each participant runs their own instance): no central scorebo
 - **Front-end (`public/`) is live immediately** (mounted volume). A `server.js` change needs a restart
   (`docker compose up -d --build`), also after a `Dockerfile` edit.
 - Shared arithmetic lives in `public/math.js` (browser **and** server): one definition of the wrap rules.
-  Grading engine: `public/grade.js`. Tests: `node --test test/` (7 specs, no framework).
+  Grading engine: `public/grade.js`. Tests: `node --test test/*.js` (unit + DOM smoke + server contract, no framework).
 - `answers.json` is **never** published next to the static site — it is read at startup only.
 - Sessions are browser-bound (HttpOnly cookie): for a shared machine, use private profiles or the reset button.
 - The training context is fictional, the CVEs (CVE-2021-3711, CVE-2023-4863) are real and correctly
@@ -104,7 +108,9 @@ Local-first model (each participant runs their own instance): no central scorebo
 
 ### FR — En bref
 
-Deux actes jouables (**Comprendre CWE-190** + **Triage des alertes**), bilingue FR/EN, parcours guidé
-bloquant puis mode libre, notation serveur via une clé hors dépôt, fiche résultat exportable pour le
-débrief collectif. Suite : Actes 2 (ticket FP), 3 (acceptation), 4 (sprint fix) — voir `answers.sample.json`
+Trois actes jouables (**Comprendre CWE-190** + **Priorisation** + **FP ou TP ?**), bilingue FR/EN,
+parcours guidé bloquant puis mode libre, notation serveur via une clé hors dépôt, fiche résultat
+exportable pour le débrief collectif. Chaque acte noté suit le même contrat : soumission muette →
+débrief = tes réponses → « Voir la correction » révèle la vérité UNE fois et verrouille.
+Suite : ticket FP rédigé, acceptation, sprint fix — voir `answers.sample.json`
 pour le format des données déjà en place.

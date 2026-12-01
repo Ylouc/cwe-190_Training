@@ -2,7 +2,7 @@
 /* =====================================================================
    Sprint de l'Ambassadeur — serveur (Node natif, zéro dépendance)
    - Fichiers statiques : public/  (version injectée dans index.html)
-   - API d'état + notation des exercices et du triage (Act 1)
+   - API d'état + notation : exercices (Act 0), triage (Act 1), validité FP/TP (Act 2)
    - La clé de réponses vit dans answers.json (HORS git) — sans elle,
      l'app tourne en mode "practice" : tout est jouable, rien n'est noté.
    ===================================================================== */
@@ -18,7 +18,7 @@ const PORT = Number(process.env.PORT || 8080);
 const PUB = path.join(__dirname, "public");
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const STATE_FILE = path.join(DATA_DIR, "state.json");
-const VERSION = "0.8.1";
+const VERSION = "0.9.0";
 const CONF_START = 50, CONF_CAP = 100;
 const SESSION_TTL_MS = 48 * 3600 * 1000; // anonymous leftovers are purged after 48 h
 
@@ -26,6 +26,7 @@ const SESSION_TTL_MS = 48 * 3600 * 1000; // anonymous leftovers are purged after
 /* Clé de réponses (answers.json) — distribute at session start         */
 /* ------------------------------------------------------------------ */
 function loadAnswers() {
+  if (process.env.PRACTICE === "1") return { data: null, file: null };  // forced practice (rehearsal)
   const candidates = [
     process.env.ANSWERS_FILE,
     path.join(DATA_DIR, "answers.json"),
@@ -41,6 +42,7 @@ function loadAnswers() {
 }
 let ANSWERS = loadAnswers();
 const GRADED = () => !!(ANSWERS.data && ANSWERS.data.exercises && ANSWERS.data.alerts);
+const GRADED_A2 = () => !!(ANSWERS.data && ANSWERS.data.tickets);
 
 /* ------------------------------------------------------------------ */
 /* État persistant                                                     */
@@ -141,6 +143,30 @@ function normReasons(order, justifs) {
   return ids.map(id => ({ id: String(id), why: String(src[id] == null ? "" : src[id]).trim().slice(0, 240) }));
 }
 
+/* Act 2 — reasons carry the participant's verdict + their proof line */
+function normVerdictReasons(verdicts, proofs) {
+  const V = (verdicts && typeof verdicts === "object") ? verdicts : {};
+  const P = (proofs && typeof proofs === "object") ? proofs : {};
+  return Object.keys(V).map(id => ({
+    id: String(id),
+    verdict: String(V[id] === "tp" ? "tp" : "fp"),
+    why: String(P[id] == null ? "" : P[id]).trim().slice(0, 240)
+  }));
+}
+
+/* the score travels only after the correction is opened */
+function sanitizeAct(a) {
+  if (!a) return null;
+  const r = a.result || null;
+  return {
+    at: a.at, submitted: true, revealed: !!a.revealed, practice: !!a.practice,
+    reasons: a.reasons || [],
+    total: (a.revealed && r) ? r.total : undefined,
+    max: (a.revealed && r) ? r.max : undefined,
+    percent: (a.revealed && r) ? r.percent : undefined
+  };
+}
+
 async function api(req, res, route) {
   const method = req.method;
   const cookies = parseCookies(req);
@@ -155,18 +181,8 @@ async function api(req, res, route) {
       extra.headers = { "Set-Cookie": cookieHeader(SID_COOKIE, nsid, 60 * 60 * 24 * 30) };
     }
     const actsOut = Object.assign({}, s.acts || {});
-    const a1s = actsOut.a1;
-    if (a1s) {
-      const res1 = a1s.result || null;
-      actsOut.a1 = {
-        at: a1s.at, submitted: true, revealed: !!a1s.revealed, practice: !!a1s.practice,
-        reasons: a1s.reasons || [],
-        /* the score travels only after the correction is opened */
-        total: (a1s.revealed && res1) ? res1.total : undefined,
-        max: (a1s.revealed && res1) ? res1.max : undefined,
-        percent: (a1s.revealed && res1) ? res1.percent : undefined
-      };
-    }
+    if (actsOut.a1) actsOut.a1 = sanitizeAct(actsOut.a1);
+    if (actsOut.a2) actsOut.a2 = sanitizeAct(actsOut.a2);
     return send(res, 200, {
       ok: true, name: s.name, conf: s.conf,
       lab: Object.keys(s.lab), acts: actsOut,
@@ -257,6 +273,48 @@ async function api(req, res, route) {
   if (method === "GET" && route === "/api/triage/result") {
     if (!session) return send(res, 400, { ok: false, messageKey: "err.noSession" });
     return send(res, 200, { ok: true, graded: GRADED(), result: (session.acts && session.acts.a1) || null });
+  }
+
+  /* ----- POST /api/validity/submit : Act 2 — soumission, AUCUNE réponse renvoyée ----- */
+  if (method === "POST" && route === "/api/validity/submit") {
+    const body = await readBody(req);
+    if (!session) return send(res, 400, { ok: false, messageKey: "err.noSession" });
+    const reasons = normVerdictReasons(body.verdicts, body.proofs);
+    if (!GRADED_A2()) {
+      session.acts.a2 = { at: Date.now(), submitted: true, revealed: true, practice: true, reasons };
+      scheduleSave();
+      return send(res, 200, { ok: true, graded: false, practice: true, submitted: true });
+    }
+    const answersTickets = ANSWERS.data.tickets;
+    const ids = Object.keys(answersTickets);
+    const verdicts = (body.verdicts && typeof body.verdicts === "object") ? body.verdicts : {};
+    const valid = (v) => v === "fp" || v === "tp";
+    if (ids.length === 0 || ids.some(id => !valid(verdicts[id]))) {
+      return send(res, 400, { ok: false, messageKey: "err.validityIncomplete" });
+    }
+    if (session.acts.a2 && session.acts.a2.revealed) {
+      return send(res, 400, { ok: false, messageKey: "err.locked" });   // correction ouverte = verdicts finaux
+    }
+    const graded = G.gradeValidity(answersTickets, verdicts);
+    session.acts.a2 = {
+      at: Date.now(), submitted: true, revealed: false, reasons,
+      result: {
+        per: graded.per,
+        total: graded.total, max: graded.max, percent: graded.percent
+      }
+    };
+    scheduleSave();
+    return send(res, 200, { ok: true, graded: true, submitted: true });
+  }
+
+  /* ----- POST /api/validity/correction : LA révélation (une fois, puis verrouillée) ----- */
+  if (method === "POST" && route === "/api/validity/correction") {
+    if (!session) return send(res, 400, { ok: false, messageKey: "err.noSession" });
+    if (!GRADED_A2()) return send(res, 200, { ok: true, graded: false, practice: true });
+    const a2 = (session.acts || {}).a2;
+    if (!a2 || !a2.result) return send(res, 400, { ok: false, messageKey: "err.validityIncomplete" });
+    if (!a2.revealed) { a2.revealed = true; scheduleSave(); }
+    return send(res, 200, { ok: true, graded: true, result: a2.result });
   }
 
   /* ----- POST /api/reset : réinit. du progrès de la session courante ----- */

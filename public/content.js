@@ -899,6 +899,212 @@
     ]
   };
 
-  root.SPRINT_CONTENT = { STORY, CVES, EX_META, GUIDED, ALERTS, TRIAGE, STATIONS, LAB };
+  /* =================================================================
+     Act 2 — the dev ticket queue: SIX tickets cut from Snyk issues.
+     Each one is a REAL dev ticket on a CWE-190: some are true positives,
+     some are false positives. The verdict lives ONLY in answers.json —
+     nothing here says fp or tp: the proof is in the code, the judgment
+     is the participant's. Evidence is fair game, the answer is not.
+     ================================================================= */
+  const TICKETS = [
+    {
+      id: "TCK-201", kind: "SAST", source: "SNYK CODE", sev: "High",
+      cwe: "CWE-190", cvss: "7.5", epss: "6 %", epssPct: 0.91,
+      service: "billing-core", where: "RefundCalculator.java:96",
+      title: {
+        en: "Integer Overflow in RefundCalculator.java",
+        fr: "Dépassement d'entier dans RefundCalculator.java"
+      },
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the refund request</i> flows into <i class='fsink'>an int multiplication</i>, where it can wrap past 2³¹. The wrapped amount is then written to the ledger.",
+        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>la demande de remboursement</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui peut dépasser 2³¹ et repasser en négatif. Le montant tronqué est ensuite écrit dans le grand livre."
+      },
+      flowLabel: "data", flowSteps: 3, flowFiles: 1,
+      flow: [
+        { file: "RefundCalculator.java", line: "94:18", text: "req.getQuantity() ← POST /refunds", tag: "SOURCE", step: "1" },
+        { file: "RefundCalculator.java", line: "96:26", text: "qty * unit", step: "2" },
+        { file: "RefundCalculator.java", line: "98:5", text: "ledger.write(refundFor(req, refundCents))", tag: "SINK", step: "3" }
+      ],
+      codeFile: "billing-core/RefundCalculator.java", codeFirst: 94, codeHot: 96,
+      code: [
+        "int qty = req.getQuantity();            // POST /refunds (client)",
+        "int unit = req.getUnitPriceCents();",
+        "int refundCents = qty * unit;",
+        "if (refundCents < 0) log.warn(\"negative: \" + refundCents);",
+        "ledger.write(refundFor(req, refundCents));"
+      ],
+      context: {
+        en: "Refund endpoint exposed to the client portal: support agents bulk-refund from CSV uploads. The ledger is written as computed, and the nightly job closes the accounting day on those amounts.",
+        fr: "Endpoint de remboursement exposé au portail client : le support fait des remboursements en lot depuis des CSV. Le grand livre est écrit tel quel, et le job nocturne clôture la journée comptable sur ces montants."
+      }
+    },
+    {
+      id: "TCK-202", kind: "SAST", source: "SNYK CODE", sev: "High",
+      cwe: "CWE-190", cvss: "8.1", epss: "2 %", epssPct: 0.87,
+      service: "media-core", where: "decode.c:76",
+      title: {
+        en: "Heap-based Buffer Overflow in decode.c",
+        fr: "Débordement de tampon (heap) dans decode.c"
+      },
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the image header</i> flows into <i class='fsink'>a size computation</i> used by malloc. This may result in a Heap-based Buffer Overflow.",
+        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>l'en-tête d'image</i>, arrive dans <i class='fsink'>un calcul de taille</i> utilisé par malloc. Résultat possible : un débordement de tampon (heap)."
+      },
+      flowLabel: "data", flowSteps: 3, flowFiles: 1,
+      flow: [
+        { file: "decode.c", line: "69:22", text: "hdr.frames, hdr.stride ← the upload header", tag: "SOURCE", step: "1" },
+        { file: "decode.c", line: "76:18", text: "nmemb * itemsize", step: "2" },
+        { file: "decode.c", line: "77:15", text: "malloc(need)", tag: "SINK", step: "3" }
+      ],
+      codeFile: "media-core/decode.c", codeFirst: 72, codeHot: 76,
+      code: [
+        "if (nmemb != 0 && itemsize > SIZE_MAX / nmemb) {",
+        "    return NULL;",
+        "}",
+        "",
+        "size_t need = nmemb * itemsize;",
+        "uint8_t *buf = malloc(need);"
+      ],
+      context: {
+        en: "Thumbnail decoder for the media service. nmemb and itemsize come from the upload header — client-controlled. The file is vendored but maintained (upstream 2.3).",
+        fr: "Décodeur de vignettes du service média. nmemb et itemsize viennent de l'en-tête du téléversement — contrôlé par le client. Le fichier est vendorisé mais maintenu (upstream 2.3)."
+      }
+    },
+    {
+      id: "TCK-203", kind: "SAST", source: "SNYK CODE", sev: "Medium",
+      cwe: "CWE-190", cvss: "5.3", epss: "0,4 %", epssPct: 0.62,
+      service: "render", where: "thumb.c:214",
+      title: {
+        en: "Integer Overflow in thumb.c",
+        fr: "Dépassement d'entier dans thumb.c"
+      },
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the PNG width</i> flows into <i class='fsink'>a multiplication in int</i> that sizes the thumbnail buffer. This may wrap past 2³¹.",
+        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>la largeur PNG</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui dimensionne le buffer de vignette. Elle peut dépasser 2³¹."
+      },
+      flowLabel: "data", flowSteps: 3, flowFiles: 1,
+      flow: [
+        { file: "thumb.c", line: "213:22", text: "hdr.width ← the PNG header", tag: "SOURCE", step: "1" },
+        { file: "thumb.c", line: "214:17", text: "w * 4", step: "2" },
+        { file: "thumb.c", line: "215:15", text: "malloc(bytes)", tag: "SINK", step: "3" }
+      ],
+      codeFile: "render/thumb.c", codeFirst: 213, codeHot: 214,
+      code: [
+        "unsigned w = hdr.width & 0x0000ffffu;   // width from the PNG header",
+        "int bytes = w * 4;                      // RGBA",
+        "uint8_t *thumb = malloc(bytes);"
+      ],
+      context: {
+        en: "Catalogue preview thumbnails. The header is client-controlled (sellers upload their own PNGs). About 3 000 images a day.",
+        fr: "Vignettes d'aperçu du catalogue. L'en-tête est contrôlé par le client (les vendeurs téléversent leurs propres PNG). Environ 3 000 images par jour."
+      }
+    },
+    {
+      id: "TCK-204", kind: "SAST", source: "SNYK CODE", sev: "Critical",
+      cwe: "CWE-190", cvss: "9.0", epss: "11 %", epssPct: 0.97,
+      service: "pdf-service", where: "preview.c:39",
+      title: {
+        en: "Heap-based Buffer Overflow in preview.c",
+        fr: "Débordement de tampon (heap) dans preview.c"
+      },
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the PDF page descriptor</i> flows into <i class='fsink'>malloc</i>, where it sizes the buffer. The fill loop then runs at the announced volume.",
+        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>descripteur de page PDF</i>, est transmise à <i class='fsink'>malloc</i> pour dimensionner le tampon. La boucle de remplissage tourne ensuite au volume annoncé."
+      },
+      flowLabel: "data", flowSteps: 3, flowFiles: 1,
+      flow: [
+        { file: "preview.c", line: "38:22", text: "hdr.frames, hdr.stride ← the uploaded PDF", tag: "SOURCE", step: "1" },
+        { file: "preview.c", line: "39:21", text: "nmemb * itemsize", step: "2" },
+        { file: "preview.c", line: "42:5", text: "write_row(buf, i) × nmemb", tag: "SINK", step: "3" }
+      ],
+      codeFile: "pdf-service/preview.c", codeFirst: 38, codeHot: 39,
+      code: [
+        "uint32_t nmemb = hdr.frames, itemsize = hdr.stride;",
+        "uint32_t need = nmemb * itemsize;",
+        "uint8_t *buf = malloc(need);",
+        "if (!buf) return ERR_NOMEM;",
+        "for (uint32_t i = 0; i < nmemb; i++) write_row(buf, i);"
+      ],
+      context: {
+        en: "PDF preview generation for client uploads (internet-facing). Frames and stride come from the file itself. Allocation failures are handled — line 41.",
+        fr: "Génération d'aperçus PDF pour les téléversements clients (exposé à Internet). Frames et stride viennent du fichier lui-même. Les échecs d'allocation sont gérés — ligne 41."
+      }
+    },
+    {
+      id: "TCK-205", kind: "SAST", source: "SNYK CODE", sev: "High",
+      cwe: "CWE-190", cvss: "7.5", epss: "1 %", epssPct: 0.79,
+      service: "shop-api", where: "CartTotal.java:70",
+      title: {
+        en: "Integer Overflow in CartTotal.java",
+        fr: "Dépassement d'entier dans CartTotal.java"
+      },
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the cart payload</i> flows into <i class='fsink'>an int multiplication</i> that computes the cart total. This may wrap past 2³¹.",
+        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>panier</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui calcule le total du panier. Elle peut dépasser 2³¹."
+      },
+      flowLabel: "through", flowSteps: 3, flowFiles: 2,
+      flow: [
+        { file: "ItemDto.java", line: "14:3", text: "@Max(200) quantity — enforced by @Valid at the controller", tag: "SOURCE", step: "1" },
+        { file: "CartTotal.java", line: "70:22", text: "qty * unitPriceCents", step: "2" },
+        { file: "CartTotal.java", line: "71:5", text: "cart.setTotal(total)", tag: "SINK", step: "3" }
+      ],
+      codeFile: "shop-api/CartTotal.java", codeFirst: 68, codeHot: 70,
+      code: [
+        "int qty = item.getQuantity();                 // ItemDto — @Valid at the controller",
+        "int unitPriceCents = item.getUnitPriceCents(); // catalogue: max 9 999 999",
+        "int total = qty * unitPriceCents;",
+        "cart.setTotal(total);"
+      ],
+      context: {
+        en: "Cart endpoint of the shop API. Quantities are typed in by the client and validated at the controller. Unit prices come from the catalogue service (price list capped at €99 999.99).",
+        fr: "Endpoint panier de la shop API. Les quantités sont saisies par le client et validées au contrôleur. Les prix unitaires viennent du service catalogue (barème plafonné à 99 999,99 €)."
+      }
+    },
+    {
+      id: "TCK-206", kind: "SAST", source: "SNYK CODE", sev: "Medium",
+      cwe: "CWE-190", cvss: "6.0", epss: "0,2 %", epssPct: 0.41,
+      service: "export-legacy", where: "csvdump.c:179",
+      title: {
+        en: "Integer Overflow in csvdump.c",
+        fr: "Dépassement d'entier dans csvdump.c"
+      },
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the row counter</i> flows into <i class='fsink'>a 32-bit size computation</i> written into the footer of the export. This may wrap past 4 GB.",
+        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>compteur de lignes</i>, arrive dans <i class='fsink'>un calcul de taille 32 bits</i> écrit dans le pied de l'export. Il peut dépasser 4 Go."
+      },
+      flowLabel: "data", flowSteps: 3, flowFiles: 1,
+      flow: [
+        { file: "csvdump.c", line: "178:35", text: "rows, rowlen — build_footer()", tag: "SOURCE", step: "1" },
+        { file: "csvdump.c", line: "179:22", text: "rows * rowlen", step: "2" },
+        { file: "csvdump.c", line: "180:5", text: "fprintf(f, …, total)", tag: "SINK", step: "3" }
+      ],
+      reach: {
+        en: "REACHABILITY · build_footer() · callers: none found (0 imports of export-legacy)",
+        fr: "ATTEIGNABILITÉ · build_footer() · appelants : aucun trouvé (0 import d'export-legacy)"
+      },
+      codeFile: "export-legacy/csvdump.c", codeFirst: 177, codeHot: 179,
+      code: [
+        "/* csvdump — legacy footer for the flat-file exporter */",
+        "static void build_footer(FILE *f, uint32_t rows, uint32_t rowlen) {",
+        "    uint32_t total = rows * rowlen;",
+        "    fprintf(f, \"rows=%u bytes=%u\\n\", rows, total);",
+        "}"
+      ],
+      context: {
+        en: "Flat-file exports moved to the v4.2 rewrite (EXP-900). The module still compiles in the tree. Who calls this today? Check reachability before you spend dev-hours.",
+        fr: "Les exports fichiers plats sont partis sur la réécriture v4.2 (EXP-900). Le module compile encore dans l'arbre. Qui l'appelle aujourd'hui ? Vérifie l'atteignabilité avant d'engager des h-dev."
+      }
+    }
+  ];
+
+  /* the one sentence Act 2 must leave in the room (debrief) */
+  const VALIDITY = {
+    takeaway: {
+      en: "An alert is not a verdict: the proof is always a line of code — read it before you spend dev-hours.",
+      fr: "Une alerte n'est pas un verdict : la preuve est toujours une ligne de code — lis-la avant d'engager des h-dev."
+    }
+  };
+
+  root.SPRINT_CONTENT = { STORY, CVES, EX_META, GUIDED, ALERTS, TRIAGE, STATIONS, LAB, TICKETS, VALIDITY };
   if (typeof module !== "undefined" && module.exports) module.exports = root.SPRINT_CONTENT;
 })(typeof self !== "undefined" ? self : this);

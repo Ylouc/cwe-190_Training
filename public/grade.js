@@ -111,6 +111,36 @@
     };
   }
 
-  return { evaluateExercise, gradePriorityOrder };
+  /* ------------------------------------------------------------------
+     Act 2 — validity grading (6 dev tickets, FP or TP).
+     verdicts: { "TCK-xxx": "fp" | "tp" }
+     answersTickets: { "TCK-xxx": { verdict:"fp"|"tp", points, why } }
+     Scoring per ticket: correct verdict = its points (default 2), else 0.
+     The proof line is stored and shown, never auto-graded.
+     ------------------------------------------------------------------ */
+  function gradeValidity(answersTickets, verdicts) {
+    const keys = answersTickets || {};
+    const ids = Object.keys(keys);
+    const V = (v) => String(v == null ? "" : v).trim().toLowerCase();
+    const per = ids.map(id => {
+      const key = keys[id] || {};
+      const truth = V(key.verdict);
+      const you = V((verdicts || {})[id]);
+      const ok = !!truth && you === truth;
+      return {
+        id,
+        you,
+        truth,
+        ok,
+        pts: ok ? (Number(key.points) || 2) : 0,
+        why: key.why || { en: "", fr: "" }
+      };
+    });
+    const total = per.reduce((s, r) => s + r.pts, 0);
+    const max = ids.reduce((s, id) => s + (Number((keys[id] || {}).points) || 2), 0);
+    return { per, total, max, percent: max ? Math.round(100 * total / max) : 0 };
+  }
+
+  return { evaluateExercise, gradePriorityOrder, gradeValidity };
 
 });

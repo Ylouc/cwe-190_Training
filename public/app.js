@@ -61,12 +61,16 @@ function onState(fn) { STATE_HOOKS.push(fn); }
 
 function paintState() {
   const solved = (MY.lab || []).length;
-  const a1 = (MY.acts || {}).a1;
+  const acts = MY.acts || {};
   const cv = $("conf-val");
   const cf = $("conf-fill");
-  if (a1 && typeof a1.total === "number") {
-    if (cv) cv.textContent = a1.total + "/" + a1.max;
-    if (cf) cf.style.width = (a1.max ? Math.round(100 * a1.total / a1.max) : 0) + "%";
+  /* the header score = the acts whose score has been REVEALED (correction opened) */
+  const revealed = ["a1", "a2"].map(k => acts[k]).filter(a => a && typeof a.total === "number");
+  if (revealed.length) {
+    const tot = revealed.reduce((s, a) => s + a.total, 0);
+    const max = revealed.reduce((s, a) => s + (a.max || 0), 0);
+    if (cv) cv.textContent = tot + "/" + max;
+    if (cf) cf.style.width = (max ? Math.round(100 * tot / max) : 0) + "%";
   } else {
     if (cv) cv.textContent = "—";
     if (cf) cf.style.width = "0%";
@@ -118,7 +122,7 @@ async function resetScore() {
    Tabs — Act 0 / Act 1 playable, the rest is next iteration
    ===================================================================== */
 function showAct(act) {
-  ["a0", "a1"].forEach(a => {
+  ["a0", "a1", "a2"].forEach(a => {
     const pane = $("act-" + a);
     if (pane) pane.hidden = a !== act;
   });
@@ -149,6 +153,19 @@ function resultCard() {
     lines.push("", t("res.act1why"));
     withWhy.forEach(p => lines.push("- " + p.id + " — " + p.why));
   }
+  const a2 = (MY.acts || {}).a2;
+  if (a2 && typeof a2.total === "number") {
+    lines.push(t("res.act2", { total: a2.total, max: a2.max, pct: a2.percent }));
+  } else if (a2 && a2.submitted) {
+    lines.push(t("res.act2pending"));        // the score is revealed in the correction
+  } else {
+    lines.push(t("res.act2none"));
+  }
+  const vWhy = ((a2 && a2.reasons) || []).filter(p => p && p.why);
+  if (vWhy.length) {
+    lines.push("", t("res.act2why"));
+    vWhy.forEach(p => lines.push("- " + p.id + " [" + (p.verdict === "tp" ? "TP" : "FP") + "] — " + p.why));
+  }
   lines.push("", t("res.date", { date: new Date().toLocaleDateString(L() === "fr" ? "fr-FR" : "en-GB") }));
   return lines.join("\n");
 }
@@ -156,7 +173,7 @@ function paintResultCard() {
   const out = $("res-text");
   if (out) out.textContent = resultCard();
   const sec = $("res");
-  if (sec) sec.hidden = !(((MY.lab || []).length > 0) || !!((MY.acts || {}).a1));
+  if (sec) sec.hidden = !(((MY.lab || []).length > 0) || !!((MY.acts || {}).a1) || !!((MY.acts || {}).a2));
 }
 
 /* =====================================================================
@@ -230,6 +247,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (window.ACT0SCENE && window.ACT0SCENE.init) window.ACT0SCENE.init();
   if (window.ACT0 && window.ACT0.init) window.ACT0.init();
   if (window.ACT1 && window.ACT1.init) window.ACT1.init();
+  if (window.ACT2 && window.ACT2.init) window.ACT2.init();
   refreshState();
   setInterval(refreshState, 20000);
   applyStatic();
