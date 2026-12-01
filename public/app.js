@@ -39,10 +39,6 @@ function applyStatic() {
   document.querySelectorAll("[data-i18n-title]").forEach(el => { el.setAttribute("title", t(el.dataset.i18nTitle)); });
   const sub = $("brand-sub");
   if (sub) sub.textContent = t("brand.sub", { v: MY.version || "—" });
-  const meta3 = $("meta3");
-  if (meta3) meta3.textContent = t("hero.meta3", { v: MY.version || "—" });
-  const ringD = $("ring-d");
-  if (ringD) ringD.textContent = t("hero.ringDen");
   const langBtn = $("btn-lang");
   if (langBtn) {
     langBtn.textContent = I.langIs("fr") ? "🇬🇧" : "🇫🇷";
@@ -71,19 +67,20 @@ function onState(fn) { STATE_HOOKS.push(fn); }
 
 function paintState() {
   const solved = (MY.lab || []).length;
-  if (MY.conf !== null && MY.conf !== undefined) {
-    $("conf-val").textContent = MY.conf;
-    $("hero-conf").textContent = MY.conf;
-    $("conf-fill").style.width = MY.conf + "%";
-    $("conf-fill2").style.width = MY.conf + "%";
+  const a1 = (MY.acts || {}).a1;
+  const cv = $("conf-val");
+  const cf = $("conf-fill");
+  if (a1 && typeof a1.total === "number") {
+    if (cv) cv.textContent = a1.total + "/" + a1.max;
+    if (cf) cf.style.width = (a1.max ? Math.round(100 * a1.total / a1.max) : 0) + "%";
+  } else {
+    if (cv) cv.textContent = "—";
+    if (cf) cf.style.width = "0%";
   }
-  $("ring-n").textContent = String(solved);
-  const arc = $("ring-arc");
-  if (arc) arc.style.strokeDashoffset = String(251.3 * (1 - Math.min(1, solved / 5)));
-  $("name-val").textContent = MY.name || "—";
-  if (MY.name) $("inp-name").value = MY.name;
-  const g = $("hero-greet");
-  if (g) g.textContent = MY.name ? t("hero.greet", { name: MY.name }) : "";
+  const nv = $("name-val");
+  if (nv) nv.textContent = MY.name || "—";
+  const ni = $("inp-name");
+  if (ni) ni.value = MY.name || "";
   const p0 = $("path0-state");
   if (p0) p0.textContent = solved >= 5 ? t("path.doneA0") : t("path.hereN", { n: solved });
   const p1 = $("path1-state");
@@ -107,13 +104,20 @@ async function saveName() {
   const name = $("inp-name").value.trim();
   if (name.length < 2) { toast(t("toast.nameShort")); return; }
   const r = await api("/api/name", { method: "POST", body: JSON.stringify({ name }) });
-  if (r.data && r.data.ok) { MY.name = r.data.name; paintState(); toast(t("toast.saved", { name: MY.name })); }
+  if (r.data && r.data.ok) {
+    MY.name = r.data.name; paintState();
+    const m = $("name-modal"); if (m) m.hidden = true;
+    toast(t("toast.saved", { name: MY.name }));
+  }
   else toast((r.data && t(r.data.messageKey)) || t("toast.saveFail"));
 }
 async function resetScore() {
   if (!confirm(t("toast.confirmReset"))) return;
   const r = await api("/api/reset", { method: "POST" });
-  if (r.data && r.data.ok) { toast(t("toast.reset")); await refreshState(); STATE_HOOKS.forEach(fn => fn()); }
+  if (r.data && r.data.ok) {
+    const m = $("name-modal"); if (m) m.hidden = true;
+    toast(t("toast.reset")); await refreshState(); STATE_HOOKS.forEach(fn => fn());
+  }
 }
 
 /* =====================================================================
@@ -132,14 +136,11 @@ function showAct(act) {
    Result card — exportable (copy Markdown / download)
    ===================================================================== */
 function resultCard() {
-  const solved = (MY.lab || []).length;
   const name = MY.name || (L() === "fr" ? "anonyme" : "anonymous");
   const lines = [
     t("res.title", { name }),
     "",
-    solved >= 5
-      ? t("res.act0", { n: solved, conf: MY.conf })
-      : t("res.act0none", { n: solved })
+    t("res.act0lab")
   ];
   const a1 = (MY.acts || {}).a1;
   if (a1 && typeof a1.total === "number") {
@@ -153,6 +154,8 @@ function resultCard() {
 function paintResultCard() {
   const out = $("res-text");
   if (out) out.textContent = resultCard();
+  const sec = $("res");
+  if (sec) sec.hidden = !(((MY.lab || []).length > 0) || !!((MY.acts || {}).a1));
 }
 
 /* =====================================================================
@@ -222,7 +225,14 @@ function initCore() {
   $("btn-name").addEventListener("click", saveName);
   $("inp-name").addEventListener("change", saveName);
   $("inp-name").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
-  $("name-chip").addEventListener("click", () => { $("inp-name").scrollIntoView({ behavior: "smooth", block: "center" }); $("inp-name").focus(); });
+  $("name-chip").addEventListener("click", () => {
+    const m = $("name-modal"); if (!m) return;
+    m.hidden = false;
+    const i = $("inp-name");
+    if (i) { i.value = MY.name || ""; i.focus(); }
+  });
+  const nameClose = $("name-close");
+  if (nameClose) nameClose.addEventListener("click", () => { $("name-modal").hidden = true; });
   $("btn-reset").addEventListener("click", resetScore);
 
   /* tabs */

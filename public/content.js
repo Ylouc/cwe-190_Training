@@ -657,7 +657,7 @@
        → overflow per row = 67 296; gap wanted/allocated = 2^32
      ================================================================= */
   const LAB = {
-    kicker: { en: "LAB 01 · CWE-190", fr: "LAB 01 · CWE-190" },
+    kicker: { en: "STEP 0 · UNDERSTAND · CWE-190", fr: "ÉTAPE 0 · COMPRENDRE · CWE-190" },
     title: { en: "One row too many", fr: "La ligne de trop" },
     lead: { en: "One calculation. One buffer. One neighbour.", fr: "Un calcul. Un buffer. Un voisin." },
     stepsAria: { en: "Lab steps", fr: "Étapes du lab" },

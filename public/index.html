@@ -33,43 +33,6 @@
 
 <main>
 
-<!-- ================= HERO (identity + score) ================= -->
-<section class="hero">
-  <div class="sheet-meta" aria-hidden="true">
-    <span data-i18n="hero.meta1">Training sheet · CWE-190</span>
-    <span data-i18n="hero.meta2">Act 00 — Understand</span>
-    <span id="meta3">Scale 1:1 · Rev __APP_VERSION__</span>
-    <span data-i18n="hero.meta4">Sheet 01 / 06</span>
-  </div>
-  <div class="hero-l">
-    <h1><span data-i18n="hero.title1">Understand</span> <span class="u">CWE-190</span></h1>
-    <p data-i18n-html="hero.lead">A vulnerability is understood by <b>triggering it</b>.</p>
-    <div class="heroname">
-      <input id="inp-name" data-i18n-ph="hero.namePh" maxlength="40">
-      <button id="btn-name" class="solid" data-i18n="hero.save">Save</button>
-    </div>
-    <div id="hero-greet" class="greet"></div>
-  </div>
-  <div class="hero-r">
-    <div class="ring-card">
-      <svg class="ring" viewBox="0 0 96 96">
-        <circle cx="48" cy="48" r="40" fill="none" stroke="var(--ring-bg)" stroke-width="9"/>
-        <circle id="ring-arc" cx="48" cy="48" r="40" fill="none" stroke="var(--ring)" stroke-width="9"
-                stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3" transform="rotate(-90 48 48)"/>
-        <text x="48" y="45" text-anchor="middle" class="ring-n" id="ring-n">0</text>
-        <text x="48" y="61" text-anchor="middle" class="ring-d" id="ring-d">/5 challenges</text>
-      </svg>
-      <span class="ring-lab" data-i18n="hero.ringLab">Progress</span>
-    </div>
-    <div class="confcard">
-      <span data-i18n="hero.conf">Confidence</span>
-      <div class="cbar"><div id="conf-fill2" style="width:50%"></div></div>
-      <b id="hero-conf">—</b>
-      <button id="btn-reset" class="ghost2" data-i18n="hero.reset">↻ Reset my score</button>
-    </div>
-  </div>
-</section>
-
 <!-- ================= ACT 0 ================= -->
 <div id="act-a0">
 
@@ -320,7 +283,7 @@
 </div><!-- /act-a1 -->
 
 <!-- ================= result card ================= -->
-<section id="res" class="mod m-path">
+<section id="res" class="mod m-path lab-mode" hidden>
   <header class="mhead">
     <span class="mnum">🏅</span>
     <div><h2 data-i18n="res.h">Your result card</h2><p data-i18n="res.p"></p></div>
@@ -356,6 +319,20 @@
       <button id="unlock-close" class="ghost2" data-i18n="unlock.cancel">Cancel</button>
     </div>
     <div id="unlock-err" class="uerr"></div>
+  </div>
+</div>
+
+<!-- ================= Identity modal ================= -->
+<div id="name-modal" class="modal" hidden>
+  <div class="mbox plain">
+    <h2 data-i18n="name.h">Your name</h2>
+    <p data-i18n="name.p">Shown on your result card and in the facilitator debrief.</p>
+    <input id="inp-name" data-i18n-ph="hero.namePh" maxlength="40">
+    <div class="mrow">
+      <button id="btn-name" class="solid" data-i18n="hero.save">Save</button>
+      <button id="name-close" class="ghost2" data-i18n="name.close">Close</button>
+    </div>
+    <button id="btn-reset" class="ghost2 resetline" data-i18n="hero.reset">↻ Reset my score</button>
   </div>
 </div>
 

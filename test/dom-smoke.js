@@ -33,6 +33,8 @@ test("smoke — the app boots and mounts LAB 01 with one memory band", () => {
   const scene = $("a0-scene");
   assert.ok(scene, "scene container exists");
   assert.ok($("a0-lab"), "lab root exists");
+  assert.strictEqual(document.querySelector(".hero"), null, "no centered hero above the labs");
+  assert.ok($("name-modal"), "identity modal exists");
   assert.ok(($("a0") || {}).className.indexOf("lab-mode") >= 0, "Act 0 is full-bleed");
   assert.strictEqual(scene.querySelectorAll(".lab-step").length, 3, "three beats in the top bar");
   assert.strictEqual(scene.querySelectorAll(".lab-opt").length, 3, "three count options");
