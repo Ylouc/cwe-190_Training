@@ -301,6 +301,24 @@ test("smoke — Act 3: the lead dev reviews the request — code tabs, request, 
   assert.ok(text(side).toLowerCase().indexOf("false positive") >= 0 || text(side).toLowerCase().indexOf("faux positif") >= 0,
     "the claim is visible (what the dev says)");
 
+  /* bottom-left: what Snyk raised — severity, EPSS, risk, each with a short description */
+  const refStrip = row.querySelector(".ref-detail");
+  assert.ok(refStrip, "the reference strip at the bottom of the ticket");
+  const vuln = refStrip.querySelector(".adleft").querySelector(".vstats");
+  assert.ok(vuln, "the Snyk summary block sits at the BOTTOM LEFT");
+  assert.strictEqual(vuln.querySelectorAll(".vstat").length, 3, "three tiles: severity, EPSS, risk");
+  const vulnTxt = text(vuln);
+  assert.ok(vulnTxt.indexOf("High") >= 0, "the severity word");
+  assert.ok(vulnTxt.indexOf("CVSS 8.0") >= 0, "severity description carries the CVSS");
+  assert.ok(vulnTxt.indexOf("3 %") >= 0 && vulnTxt.indexOf("percentile") >= 0, "EPSS value and percentile");
+  assert.ok(vulnTxt.indexOf("30 days") >= 0 || vulnTxt.indexOf("30 jours") >= 0, "EPSS description");
+  assert.ok(vulnTxt.indexOf("RISK") >= 0 || vulnTxt.indexOf("RISQUE") >= 0, "the risk tile");
+  assert.ok(vulnTxt.indexOf("heap overflow") >= 0 || vulnTxt.indexOf("débordement du tas") >= 0,
+    "the risk tile describes what happens if exploited");
+  assert.ok(refStrip.querySelector(".adleft").querySelector(".info-i"), "the ⓘ explains CWE/EPSS");
+  assert.ok(text(refStrip.querySelector(".ref-txt")).indexOf("flows into") >= 0
+    || text(refStrip.querySelector(".ref-txt")).indexOf("arrive dans") >= 0, "the scanner's claim stays on the right");
+
   /* switching tabs swaps the code — the proof can live in the other file */
   tabs[1].dispatch("click", {});
   row = $("a3-lab").querySelector(".trow.open");

@@ -2289,3 +2289,29 @@ main{padding-bottom:0}
 @media (max-width:900px){
   .rev-grid{grid-template-columns:1fr}
 }
+
+/* ---------- Act 3 — bottom-left: what Snyk raised (severity · EPSS · risk) ---------- */
+.ref-detail{display:flex;gap:16px;align-items:flex-start}
+.ref-detail .adleft{flex:0 0 320px;display:block}
+.ref-detail .ref-txt{flex:1 1 auto;min-width:0;display:block}
+.vuln-k{
+  font:800 11px var(--mono);letter-spacing:.06em;color:var(--muted);
+  text-transform:uppercase;margin:0 0 8px
+}
+.vstats{display:flex;flex-direction:column;gap:8px}
+.vstat{border:1px solid var(--line2);background:var(--paper-2);padding:8px 10px}
+.vstat > span{
+  display:block;font:800 10.5px var(--mono);letter-spacing:.05em;color:var(--muted);text-transform:uppercase
+}
+.vstat > span .info-i{margin-left:4px}
+.vstat b{display:inline-block;margin-top:3px;font:800 13px var(--sans);color:var(--ink)}
+.vstat .epssbar{margin-top:5px}
+.vstat small{
+  display:block;margin-top:4px;font:400 11.5px/1.45 var(--sans);color:var(--muted);overflow-wrap:anywhere
+}
+.vstat.risk small.risk-desc{color:var(--ink2);font-size:12.5px}
+.ref-detail .tmeta{margin-top:10px}
+@media (max-width:720px){
+  .ref-detail{flex-direction:column}
+  .ref-detail .adleft{flex:1 1 auto;width:100%}
+}

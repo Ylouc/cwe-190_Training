@@ -1129,6 +1129,10 @@
           en: "Unsanitized input from the animation header flows into a size computation passed to the allocator. This may result in a Heap-based Buffer Overflow.",
           fr: "Une donnée non contrôlée, venue de l'en-tête d'animation, arrive dans un calcul de taille transmis à l'allocation. Résultat possible : un débordement de tampon (heap)."
         },
+        impact: {
+          en: "A crafted GIF header leads to a heap overflow in the preview builder, then code execution on the render workers.",
+          fr: "Un en-tête GIF forgé mène à un débordement du tas dans le constructeur d'aperçus, puis à l'exécution de code sur les workers de rendu."
+        },
         context: {
           en: "Animated previews from client-supplied GIF headers (internet-facing gallery). Every decoder allocates through the platform helper.",
           fr: "Aperçus animés depuis des en-têtes GIF fournis par le client (galerie exposée). Chaque décodeur alloue via l'aide de la plateforme."
@@ -1172,6 +1176,10 @@
         summary: {
           en: "Unsanitized input from the PDF page descriptor flows into malloc, where it sizes the buffer. The fill loop then runs at the announced volume.",
           fr: "Une donnée non contrôlée, venue du descripteur de page PDF, est transmise à malloc pour dimensionner le tampon. La boucle de remplissage tourne ensuite au volume annoncé."
+        },
+        impact: {
+          en: "A crafted client PDF leads to a heap overflow during preview generation, then code execution on the upload path.",
+          fr: "Un PDF client forgé mène à un débordement du tas pendant la génération d'aperçu, puis à l'exécution de code sur le chemin de téléversement."
         },
         context: {
           en: "PDF preview generation for client uploads (internet-facing). Frames and stride come from the file itself.",
@@ -1217,6 +1225,10 @@
           en: "Unsanitized input from the row counter flows into a 32-bit size computation used to write the aggregate block. This may wrap past 4 GB.",
           fr: "Une donnée non contrôlée, venue du compteur de lignes, arrive dans un calcul de taille 32 bits qui écrit le bloc agrégé. Il peut dépasser 4 Go."
         },
+        impact: {
+          en: "A wrapping size writes the aggregate block at a wrong offset: corrupted stats output.",
+          fr: "Une taille qui déborde écrit le bloc agrégé au mauvais offset : sorties de stats corrompues."
+        },
         context: {
           en: "Nightly stats rollup over the internal warehouse. Runs are monitored; every output is checked before publishing.",
           fr: "Rollup de stats nocturne sur l'entrepôt interne. Les runs sont supervisés ; chaque sortie est contrôlée avant publication."
@@ -1259,6 +1271,10 @@
         summary: {
           en: "Unsanitized input from the checkout payload flows into an int multiplication that totals the order. This may wrap past 2³¹ and store a negative total.",
           fr: "Une donnée non contrôlée, venue du payload de checkout, arrive dans une multiplication en int qui totalise la commande. Elle peut dépasser 2³¹ et stocker un total négatif."
+        },
+        impact: {
+          en: "A wrapping total writes a negative order amount to the ledger: revenue loss and accounting fraud.",
+          fr: "Un total qui déborde écrit un montant de commande négatif au grand livre : perte de recette et fraude comptable."
         },
         context: {
           en: "Public checkout endpoint. Quantities and prices come from the request body; totals are written to the ledger as computed.",
@@ -1304,6 +1320,10 @@
           en: "Unsanitized input from the refund request flows into an int multiplication that computes the refund. This may wrap past 2³¹ and write a negative credit.",
           fr: "Une donnée non contrôlée, venue de la demande de remboursement, arrive dans une multiplication en int qui calcule le remboursement. Elle peut dépasser 2³¹ et écrire un avoir négatif."
         },
+        impact: {
+          en: "A wrapping refund writes a negative credit to the ledger: refund fraud.",
+          fr: "Un remboursement qui déborde écrit un avoir négatif au grand livre : fraude au remboursement."
+        },
         context: {
           en: "Refund endpoint exposed to the client portal, including CSV batch uploads. The ledger is written as computed.",
           fr: "Endpoint de remboursement exposé au portail client, imports CSV en lot inclus. Le grand livre est écrit tel quel."
@@ -1348,6 +1368,10 @@
         summary: {
           en: "Unsanitized input from the cart payload flows into an int multiplication that computes the cart total. This may wrap past 2³¹.",
           fr: "Une donnée non contrôlée, venue du panier, arrive dans une multiplication en int qui calcule le total. Elle peut dépasser 2³¹."
+        },
+        impact: {
+          en: "A wrapping cart total charges the wrong amount at checkout: billing disputes.",
+          fr: "Un total de panier qui déborde facture le mauvais montant au checkout : litiges de facturation."
         },
         context: {
           en: "Cart endpoint of the shop API. Quantities are typed in by the client and validated at the controller; prices come from the catalogue service.",

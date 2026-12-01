@@ -39,9 +39,11 @@ test("Act 3 — six teammate requests to review, code in several files", () => {
   C.REVIEWS.forEach(x => {
     ["en", "fr"].forEach(l => assert.ok(x.request && x.request[l], x.id + ".request bilingual"));
     assert.ok(x.author && x.author.name && x.author.team, x.id + " names its author");
-    ["title", "summary", "context"].forEach(k => {
+    ["title", "summary", "impact", "context"].forEach(k => {
       assert.ok(x.issue[k] && x.issue[k].en && x.issue[k].fr, x.id + ".issue." + k + " bilingual");
     });
+    assert.ok(x.issue.sev && x.issue.epss && x.issue.epssPct != null,
+      x.id + " carries the Snyk inputs (severity, EPSS, percentile)");
     assert.ok(["fp", "accept"].indexOf(x.claim) >= 0, x.id + ".claim is what the dev claims (visible)");
     assert.ok(Array.isArray(x.files) && x.files.length >= 2, x.id + " carries SEVERAL files (tabs)");
     x.files.forEach(f => {

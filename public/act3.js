@@ -46,6 +46,14 @@
     return "<button type='button' class='info-i' data-tip='" + tip + "' aria-label='" + tip + "'>i</button>";
   }
   function plural(n, one, many) { return n + " " + t(n === 1 ? one : many); }
+  function epssNum(str) {
+    const n = Number(String(str || "").replace(/[^\d,.]/g, "").replace(",", "."));
+    return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0;
+  }
+  function pctFmt(p) {
+    if (p == null) return "—";
+    return pick({ en: String(p), fr: String(p).replace(".", ",") });
+  }
   function decLabel(d) { return d === "accept" ? t("a3.acceptShort") : d === "reject" ? t("a3.rejectShort") : "—"; }
   function decidedCount() { return TK.filter(x => decisions[x.id]).length; }
 
@@ -242,11 +250,26 @@
       + "</div>";
 
     const iss = a.issue;
+    const vuln = "<div class='vuln-k'>" + esc(t("a3.vulnK")) + "</div>"
+      + "<div class='vstats'>"
+      +   "<div class='vstat'><span>" + esc(t("a1.sev")) + infoBtn("a1.cweInfo") + "</span>"
+      +     "<b class='sv " + iss.sev.toLowerCase() + "'>" + esc(iss.sev) + "</b>"
+      +     "<small>" + esc(t("a3.sevDesc", { cvss: iss.cvss })) + "</small></div>"
+      +   "<div class='vstat'><span>" + esc(t("a1.epss")) + infoBtn("a1.epssInfo") + "</span>"
+      +     "<b>" + esc(iss.epss) + "</b>"
+      +     "<div class='epssbar'><i style='width:" + epssNum(iss.epss) + "%'></i></div>"
+      +     "<small>" + esc(t("a1.epssPct")) + " " + pctFmt(iss.epssPct) + " · " + esc(t("a3.epssDesc")) + "</small></div>"
+      +   "<div class='vstat risk'><span>" + esc(t("a3.riskK")) + "</span>"
+      +     "<small class='risk-desc'>" + esc(t("a3.riskIf")) + " " + pick(iss.impact) + "</small></div>"
+      + "</div>";
     const ref = "<div class='ign-ref'>" + esc(t("a2.refK")) + "</div>"
       + "<div class='adetail ref-detail'>"
       +   "<div class='adleft'>"
+      +     vuln
       +     "<div class='tmeta'>🎫 " + esc(a.id) + " · " + esc(t("a2.statusOpen")) + " · " + esc(t("a2.reported"))
       +     " " + esc(iss.source) + " · " + esc(iss.service) + " · <span class='mono'>" + esc(iss.where) + "</span></div>"
+      +   "</div>"
+      +   "<div class='adright ref-txt'>"
       +     "<div class='tsum ref-sum'>" + pick(iss.summary) + "</div>"
       +     "<p class='tctx'>" + pick(iss.context) + "</p>"
       +   "</div>"
