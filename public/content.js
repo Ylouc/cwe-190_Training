@@ -443,107 +443,202 @@
      cost = dev-hours a fix would consume (drives the 12 h budget).
      ================================================================= */
   /* =================================================================
-     Act 1 — the Monday queue: FIVE inbound tickets (Snyk-style rows).
-     Each ticket carries its displayed metrics: severity, EPSS, risk.
-     Every ticket is an instance of CWE-190 (integer overflow).
+     Act 1 — the Monday queue: FIVE inbound alerts, Snyk-style.
+     Each card carries its INPUTS (severity, CVSS, EPSS+percentile,
+     data flow, code, impact, business context) — but NOT its priority
+     score: the risk lives ONLY in answers.json and is revealed at the
+     debrief. Ranking is a judgment call, never a sort.
      Platform order (facilitator answers.json) = risk descending:
        AL-1082 918 · AL-1042 715 · AL-2101 640 · AL-1063 420 · AL-1055 55
-     NO verdict, NO rationale here: the "why" is revealed after submit,
-     from answers.json only. The card risk is INPUT data (displayed),
-     not a solution.
      ================================================================= */
   const ALERTS = [
     {
-      id: "AL-1042", kind: "SAST", sev: "High", epss: "8 %", risk: 715,
-      epssPct: 0.97,
-      impact: {
-        en: "Ledger corruption at scale: negative credits, refund fraud, falsified accounting extracts.",
-        fr: "Corruption du grand livre à grande échelle : avoirs négatifs, fraude au remboursement, extraits comptables faussés."
-      },
-      service: "payments-core", where: "CreditNoteBatcher.java:142",
+      id: "AL-1082", kind: "SAST", source: "SNYK CODE", sev: "Critical",
+      cwe: "CWE-190", cvss: "9.8", epss: "61 %", epssPct: 0.998,
+      service: "media-upload", where: "upng.js:118 (vendored)",
       title: {
-        en: "Amounts stored negative — signed overflow (Friday's incident)",
-        fr: "Montants stockés négatifs — débordement signé (incident du vendredi)"
+        en: "Heap-based Buffer Overflow in upng.js",
+        fr: "Heap-based Buffer Overflow dans upng.js"
       },
-      snippet: "141  int quantity = line.getQuantity();   // CSV, client-controlled\n142  int totalCents = quantity * unitPriceCents;\n146  ledger.add(creditFor(line, totalCents));",
-      context: {
-        en: "The credit-note path from Friday's incident. The product is computed in an int: past 2 147 483 647 the amount wraps and the ledger stores a negative credit. Internet-facing batch endpoint, money written as-is. The fix is one line (64-bit + cap).",
-        fr: "Le chemin des avoirs de l'incident du vendredi. Le produit est calculé dans un int : au-delà de 2 147 483 647, le montant boucle et le grand livre enregistre un avoir négatif. Endpoint de batch exposé, argent écrit tel quel. Le correctif tient en une ligne (64 bits + plafond)."
-      }
-    },
-    {
-      id: "AL-2101", kind: "SCA", sev: "High", epss: "0,1 %", risk: 640,
-      epssPct: 0.55,
-      impact: {
-        en: "Heap corruption while decrypting SM2 payloads → code execution on auth-gateway AND billing-core.",
-        fr: "Corruption du tas pendant le déchiffrement SM2 → exécution de code sur auth-gateway ET billing-core."
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the PNG header</i> flows into <i class='fsink'>malloc</i>, where it sizes the buffer. This may result in a Heap-based Buffer Overflow.",
+        fr: "Une entrée non assainie depuis <i class='fsrc'>l'en-tête PNG</i> arrive dans <i class='fsink'>malloc</i>, qui dimensionne le tampon. Résultat possible : un Heap-based Buffer Overflow."
       },
-      service: "base image platform-12", where: "openssl 1.1.1k",
-      title: {
-        en: "openssl 1.1.1k — CVE-2021-3711 in the base image",
-        fr: "openssl 1.1.1k — CVE-2021-3711 dans l'image de base"
+      flowLabel: "data", flowSteps: 4, flowFiles: 1,
+      flow: [
+        { file: "upng.js", line: "117:29", text: "hdr.frames, hdr.stride", tag: "SOURCE", step: "1-2" },
+        { file: "upng.js", line: "118:23", text: "nmemb * itemsize", step: "3" },
+        { file: "upng.js", line: "118:15", text: "malloc(nmemb * itemsize)", tag: "SINK", step: "4" }
+      ],
+      codeFile: "vendored/upng.js", codeFirst: 117, codeHot: 118,
+      code: [
+        "var nmemb = hdr.frames, itemsize = hdr.stride;",
+        "var buf = malloc(nmemb * itemsize);  // client-controlled header",
+        "for (i = 0; i < nmemb; i++) write_row(buf, i);"
+      ],
+      fix: {
+        en: "Guard before malloc (the Lab 1 check): if (nmemb > SIZE_MAX / itemsize) return NULL.",
+        fr: "Garde avant malloc (celle du Lab 1) : si (nmemb > SIZE_MAX / itemsize) return NULL."
       },
-      snippet: "FROM registry.internal/platform:12  # openssl 1.1.1k\nCVE-2021-3711 · SM2 decryption: buffer-size wrap\nupstream fix: the missing bound check — 1.1.1l\ninherited by: auth-gateway, billing-core",
-      context: {
-        en: "The Platform base image ships OpenSSL 1.1.1k (CVE-2021-3711): the buffer-size calculation for SM2 decryption wraps before the copy — the upstream fix adds the missing bound check, the same guard family you met in the Lab. Two services inherit it: one rebuild protects both. EPSS is tiny, the lever is huge.",
-        fr: "L'image de base Plateforme embarque OpenSSL 1.1.1k (CVE-2021-3711) : le calcul de taille du tampon SM2 boucle avant la copie — le correctif upstream ajoute la garde manquante, de la même famille que celle du Lab. Deux services l'héritent : un rebuild protège les deux. EPSS minuscule, levier énorme."
-      }
-    },
-    {
-      id: "AL-1082", kind: "SAST", sev: "Critical", epss: "61 %", risk: 918,
-      epssPct: 0.998,
       impact: {
         en: "Heap overflow from a crafted PNG → remote code execution on the public upload endpoint.",
         fr: "Overflow du tas depuis une PNG forgée → exécution de code à distance sur l'endpoint de téléversement public."
       },
-      service: "media-upload", where: "upng.js:118 (vendored)",
-      title: {
-        en: "upng.js — allocation sized by the attacker",
-        fr: "upng.js — allocation dimensionnée par l'attaquant"
-      },
-      snippet: "117  var nmemb = hdr.frames, itemsize = hdr.stride;\n118  var buf = malloc(nmemb * itemsize);  // client-controlled header\n119  for (i = 0; i < nmemb; i++) write_row(buf, i);",
       context: {
         en: "Internet-facing upload endpoint parsing PNG headers with a vendored library, unmaintained since 2019. nmemb and itemsize come from the file. A public PoC exists; the library has 0 remaining imports elsewhere (it is the only user).",
         fr: "Endpoint de téléversement exposé qui parse l'en-tête PNG avec une bibliothèque vendorisée, plus maintenue depuis 2019. nmemb et itemsize viennent du fichier. Un PoC public existe ; la bibliothèque n'a plus aucun autre import (cet unique usage)."
       }
     },
     {
-      id: "AL-1063", kind: "SAST", sev: "High", epss: "4 %", risk: 420,
-      epssPct: 0.93,
+      id: "AL-1042", kind: "SAST", source: "SNYK CODE", sev: "High",
+      cwe: "CWE-190", cvss: "7.5", epss: "8 %", epssPct: 0.97,
+      service: "payments-core", where: "CreditNoteBatcher.java:142",
+      title: {
+        en: "Integer Overflow in CreditNoteBatcher.java",
+        fr: "Integer Overflow dans CreditNoteBatcher.java"
+      },
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the client CSV</i> flows into <i class='fsink'>an int multiplication</i>, where it wraps past 2³¹. The ledger then stores a negative credit.",
+        fr: "Une entrée non assainie depuis <i class='fsrc'>le CSV client</i> arrive dans <i class='fsink'>une multiplication en int</i>, qui boucle au-delà de 2³¹. Le grand livre enregistre alors un avoir négatif."
+      },
+      flowLabel: "data", flowSteps: 3, flowFiles: 1,
+      flow: [
+        { file: "CreditNoteBatcher.java", line: "141:24", text: "line.getQuantity() ← credit-notes.csv", tag: "SOURCE", step: "1" },
+        { file: "CreditNoteBatcher.java", line: "142:26", text: "quantity * unitPriceCents", step: "2" },
+        { file: "CreditNoteBatcher.java", line: "143:5", text: "ledger.add(creditFor(line, totalCents))", tag: "SINK", step: "3" }
+      ],
+      codeFile: "payments-core/CreditNoteBatcher.java", codeFirst: 141, codeHot: 142,
+      code: [
+        "int quantity = line.getQuantity();   // CSV, client-controlled",
+        "int totalCents = quantity * unitPriceCents;",
+        "ledger.add(creditFor(line, totalCents));"
+      ],
+      fix: {
+        en: "One line: compute in 64-bit and cap the quantity (the Lab 2 pattern).",
+        fr: "Une ligne : calculer en 64 bits et plafonner la quantité (le motif du Lab 2)."
+      },
+      impact: {
+        en: "Ledger corruption at scale: negative credits, refund fraud, falsified accounting extracts.",
+        fr: "Corruption du grand livre à grande échelle : avoirs négatifs, fraude au remboursement, extraits comptables faussés."
+      },
+      context: {
+        en: "The credit-note path from Friday's incident. Internet-facing batch endpoint, client CSV, amounts written to the ledger. Runs at scale every night.",
+        fr: "Le chemin des avoirs de l'incident du vendredi. Endpoint de batch exposé, CSV client, montants écrits au grand livre. Tourné à grande échelle chaque nuit."
+      }
+    },
+    {
+      id: "AL-2101", kind: "SCA", source: "SNYK OPEN SOURCE", sev: "High",
+      cwe: "CWE-190", cvss: "8.1", epss: "0,1 %", epssPct: 0.55,
+      service: "base image platform-12", where: "openssl 1.1.1k",
+      title: {
+        en: "Heap-based Buffer Overflow in openssl",
+        fr: "Heap-based Buffer Overflow dans openssl"
+      },
+      summary: {
+        en: "The base image ships <i class='fsrc'>openssl 1.1.1k</i>, whose <i class='fsink'>SM2 decryption</i> wraps its buffer-size calculation before the copy. Both services inherit it: the compromise is remote, from any SM2 payload.",
+        fr: "L'image de base embarque <i class='fsrc'>openssl 1.1.1k</i>, dont le <i class='fsink'>déchiffrement SM2</i> boucle son calcul de taille avant la copie. Les deux services l'héritent : la compromission est distante, depuis n'importe quelle charge SM2."
+      },
+      flowLabel: "through", flowSteps: 3, flowFiles: 2,
+      flow: [
+        { file: "platform-12", line: "base image", text: "registry.internal/platform:12", step: "1" },
+        { file: "openssl", line: "1.1.1k", text: "CVE-2021-3711 · SM2 decryption", step: "2" },
+        { file: "sm2_crypt.c", line: "decrypt", text: "sm2_decrypt(buf_len)", tag: "SINK", step: "3" }
+      ],
+      codeFile: "platform-12/Dockerfile", codeFirst: 1, codeHot: 1,
+      code: [
+        "FROM registry.internal/platform:12   # openssl 1.1.1k",
+        "# CVE-2021-3711 · SM2 decryption: buffer-size wrap",
+        "# upstream fix: the missing bound check — 1.1.1l",
+        "# inherited by: auth-gateway, billing-core"
+      ],
+      fix: {
+        en: "Upgrade openssl to 1.1.1l — one rebuild of platform-12 patches both services.",
+        fr: "Monter openssl en 1.1.1l — un rebuild de platform-12 corrige les deux services."
+      },
+      impact: {
+        en: "Heap corruption while decrypting SM2 payloads → code execution on auth-gateway AND billing-core.",
+        fr: "Corruption du tas pendant le déchiffrement SM2 → exécution de code sur auth-gateway ET billing-core."
+      },
+      context: {
+        en: "EPSS is tiny, but it sits in the base image: one rebuild protects both services. The upstream fix adds the missing bound check — the same guard family as the Lab.",
+        fr: "EPSS minuscule, mais c'est l'image de base : un rebuild protège les deux services. Le correctif upstream ajoute la garde manquante — la même famille que celle du Lab."
+      }
+    },
+    {
+      id: "AL-1063", kind: "SAST", source: "SNYK CODE", sev: "High",
+      cwe: "CWE-190", cvss: "7.1", epss: "4 %", epssPct: 0.93,
+      service: "ledger-dump", where: "dump.c:28",
+      title: {
+        en: "Integer Overflow in dump.c",
+        fr: "Integer Overflow dans dump.c"
+      },
+      summary: {
+        en: "<i class='fsrc'>chunk_len</i> accumulates into a <i class='fsink'>32-bit offset</i>, which wraps past 4 GB — the write lands back at the head of the file.",
+        fr: "<i class='fsrc'>chunk_len</i> s'accumule dans un <i class='fsink'>offset 32 bits</i>, qui boucle au-delà de 4 Go — l'écriture retombe au début du fichier."
+      },
+      flowLabel: "data", flowSteps: 3, flowFiles: 1,
+      flow: [
+        { file: "dump.c", line: "28:13", text: "chunk_len (run size > 4 GB)", tag: "SOURCE", step: "1" },
+        { file: "dump.c", line: "28:3", text: "offset += chunk_len", step: "2" },
+        { file: "dump.c", line: "29:3", text: "write_at(fd, offset, chunk)", tag: "SINK", step: "3" }
+      ],
+      codeFile: "ledger-dump/dump.c", codeFirst: 27, codeHot: 28,
+      code: [
+        "uint32_t offset = 0;",
+        "offset += chunk_len;          // wraps past 4 GB",
+        "write_at(fd, offset, chunk);  // writes back at 0"
+      ],
+      fix: {
+        en: "Make the offset 64-bit and check the run size before the write.",
+        fr: "Passer l'offset en 64 bits et vérifier la taille du run avant l'écriture."
+      },
       impact: {
         en: "The 4 GB dump rewrites its own header: ledger data loss, corrupted extracts.",
         fr: "Le dump de 4 Go réécrit son propre en-tête : perte de données du grand livre, extraits corrompus."
       },
-      service: "ledger-dump", where: "dump.c:28",
-      title: {
-        en: "ledger-dump — 32-bit offset wrap",
-        fr: "ledger-dump — wrap d'offset 32 bits"
-      },
-      snippet: "27  uint32_t offset = 0;\n28  offset += chunk_len;          // wraps past 4 GB\n29  write_at(fd, offset, chunk);  // writes back at 0",
       context: {
-        en: "Internal nightly job that dumps the ledger to flat files. Runs now exceed 4 GB: the offset wraps and rewrites the head of the file. Financial data — but internal only, not Internet-exposed.",
-        fr: "Job interne nocturne qui vide le grand livre dans des fichiers plats. Les runs dépassent 4 Go : l'offset boucle et réécrit l'en-tête du fichier. Données financières — mais interne seulement, non exposé à Internet."
+        en: "Internal nightly job that dumps the ledger to flat files. Runs now exceed 4 GB. Financial data — but internal only, not Internet-exposed.",
+        fr: "Job interne nocturne qui vide le grand livre dans des fichiers plats. Les runs dépassent 4 Go. Données financières — mais interne seulement, non exposé à Internet."
       }
     },
     {
-      id: "AL-1055", kind: "SAST", sev: "High", epss: "1 %", risk: 55,
-      epssPct: 0.82,
+      id: "AL-1055", kind: "SAST", source: "SNYK CODE", sev: "High",
+      cwe: "CWE-190", cvss: "7.0", epss: "1 %", epssPct: 0.82,
+      service: "report-export", where: "exporter.c:45",
+      title: {
+        en: "Integer Overflow in exporter.c",
+        fr: "Integer Overflow dans exporter.c"
+      },
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the row count</i> flows into <i class='fsink'>malloc</i>, where it sizes the buffer. This may result in a Heap-based Buffer Overflow.",
+        fr: "Une entrée non assainie depuis <i class='fsrc'>le nombre de lignes</i> arrive dans <i class='fsink'>malloc</i>, qui dimensionne le tampon. Résultat possible : un Heap-based Buffer Overflow."
+      },
+      flowLabel: "data", flowSteps: 2, flowFiles: 1,
+      flow: [
+        { file: "exporter.c", line: "43:13", text: "rows (config)", tag: "SOURCE", step: "1" },
+        { file: "exporter.c", line: "45:21", text: "malloc(rows * sizeof(row_t))", tag: "SINK", step: "2" }
+      ],
+      codeFile: "report-export/exporter.c", codeFirst: 43, codeHot: 45,
+      code: [
+        "if (rows && rows > SIZE_MAX / sizeof(row_t))",
+        "    return -1;                 // canonical guard, BEFORE malloc",
+        "row_t *table = malloc(rows * sizeof(row_t));"
+      ],
+      fix: {
+        en: "The tool suggests: bound rows before malloc — if (rows > SIZE_MAX / sizeof(row_t)) return -1.",
+        fr: "L'outil suggère : borner rows avant malloc — if (rows > SIZE_MAX / sizeof(row_t)) return -1."
+      },
       impact: {
         en: "None. The guard aborts before malloc — nothing is ever written.",
         fr: "Aucun. La garde interrompt avant malloc — rien n'est jamais écrit."
       },
       impactNone: true,
-      service: "report-export", where: "exporter.c:45",
-      title: {
-        en: "exporter.c — the guard already exists",
-        fr: "exporter.c — la garde existe déjà"
-      },
-      snippet: "43  if (rows && rows > SIZE_MAX / sizeof(row_t))\n44      return -1;                 // canonical guard, BEFORE malloc\n45  row_t *table = malloc(rows * sizeof(row_t));",
       context: {
-        en: "Nightly PDF export. Lines 43-45 already hold the canonical guard, checked BEFORE the allocation — exactly what the Lab placed. The scanner does not propagate it to line 45, so the alert keeps firing. Verify by eye, then close: no dev-hours.",
-        fr: "Export PDF nocturne. Les lignes 43-45 portent déjà la garde canonique, vérifiée AVANT l'allocation — exactement celle posée au Lab. Le scanner ne la propage pas à la ligne 45 et continue de tirer l'alerte. Vérifie à l'œil, puis clôture : zéro h-dev."
+        en: "Nightly PDF export. The scanner does not propagate the guard at line 43 to line 45, so the alert keeps firing. Read the code before you spend dev-hours.",
+        fr: "Export PDF nocturne. Le scanner ne propage pas la garde de la ligne 43 à la ligne 45 et continue de tirer l'alerte. Lis le code avant d'engager des h-dev."
       }
     },
+
   ];
 
   /* the one sentence the act must leave in the room (debrief) */

@@ -15,12 +15,12 @@
     "  {type:'choice', value:'<optionId>'}    optionId comes from content.js EX_META",
     "exercises.<ID>.explain: {en, fr} — revealed after a correct answer.",
     "",
-    "alerts.<ID>.risk:    platform risk /1000 — MUST equal the number displayed on",
-    "                          the ticket card (content.js ALERTS[].risk); the platform",
-    "                          order is simply this risk, descending.",
+    "alerts.<ID>.risk:    platform priority /1000 — THE ORDERING KEY. Not in",
+    "                          content.js and never shown before submission:",
+    "                          the platform order is this risk, descending.",
     "alerts.<ID>.why:     {en, fr} — the rationale revealed AFTER submission",
     "                          (debrief panel). Never shipped to the client.",
-    "The five Act 1 tickets (content.js · ALERTS) and their displayed risks:",
+    "The five Act 1 alerts and their priority scores (revealed at the debrief):",
     "  AL-1082 918 · AL-1042 715 · AL-2101 640 · AL-1063 420 · AL-1055 55"
   ],
   "exercises": {

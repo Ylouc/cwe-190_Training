@@ -46,50 +46,57 @@ test("smoke — the app boots and mounts LAB 01 with one memory band", () => {
   assert.ok(scene.querySelector(".lab-row-token") === null, "the row appears only in beat 2");
   const act1 = $("a1-lab");
   assert.ok(act1, "Act 1 lab mounts");
-  assert.strictEqual(act1.querySelectorAll(".trow").length, 5, "five Snyk-style tickets");
+  assert.strictEqual(act1.querySelectorAll(".trow").length, 5, "five Snyk-style alerts");
   assert.ok(($("a1") || {}).className.indexOf("lab-mode") >= 0, "Act 1 is full-bleed");
-  assert.strictEqual(act1.querySelectorAll(".trisk").length, 5, "five displayed risk chips");
+  assert.strictEqual(act1.querySelectorAll(".tsevbox").length, 5, "five severity squares");
+  assert.strictEqual(act1.querySelectorAll(".tsum").length, 5, "five flow summaries");
 });
 
 test("smoke — Act 1: accordion, side arrows, submit and the server debrief", async () => {
   const S = window.ACT1._test;
   assert.strictEqual(S.state().order.length, 5, "arrival order initialised");
 
-  /* open the first ticket: the accordion reveals severity · EPSS · risk */
+  /* open the first alert: the Snyk-style card reveals its inputs */
   S.open("AL-1082");
   const openRow = q(".trow.open");
   assert.ok(openRow, "AL-1082 expanded");
   assert.strictEqual(openRow.getAttribute("data-id"), "AL-1082");
-  assert.ok(text(openRow).indexOf("61 %") >= 0, "EPSS displayed");
-  assert.ok(text(openRow).indexOf("918") >= 0, "risk displayed");
   assert.strictEqual(S.state().openId, "AL-1082");
-  assert.ok(q(".tsnip"), "code excerpt rendered");
-  assert.ok(q(".tok-f"), "snippet functions highlighted");
-  assert.ok(q(".tok-m"), "snippet comments highlighted");
-  assert.ok(q(".tsev.critical"), "Critical chip present");
-  assert.ok(q(".tsev.high"), "High chip present");
-  assert.ok(text(openRow).indexOf("code execution") >= 0, "impact band rendered");
-  assert.ok(q(".timpact"), "impact band element");
-  const info = q(".info-i");
-  assert.ok(info, "EPSS info icon present");
-  assert.ok((info.getAttribute("data-tip") || "").indexOf("EPSS") >= 0, "info explains EPSS");
+  assert.ok(q(".tsevbox.critical"), "severity letter square");
+  assert.ok(text(q(".tsub")).indexOf("SNYK CODE") >= 0, "Snyk-style subtitle");
+  assert.ok(q(".tcwe") && text(q(".tcwe")) === "CWE-190", "CWE-190 in the subtitle");
+  assert.ok(text(openRow).indexOf("flows into") >= 0, "data-flow summary rendered");
+  assert.ok(text(openRow).indexOf("918") < 0, "the priority score is NOT shown while ranking");
+  assert.ok(q(".astep"), "data flow steps");
+  assert.ok(text(openRow).indexOf("SOURCE") >= 0 && text(openRow).indexOf("SINK") >= 0, "source/sink tags");
+  assert.ok(text(q(".aflow-head")).indexOf("4 steps in 1 file") >= 0, "flow header counts steps and files");
+  assert.ok(q(".tsnip") && q(".cln"), "code panel with line numbers");
+  assert.ok(q(".cl.hot"), "the flagged line is highlighted");
+  assert.ok(q(".tok-f") && q(".tok-m"), "syntax coloured code");
+  assert.ok(text(openRow).indexOf("61 %") >= 0, "EPSS displayed");
+  const infos = Array.prototype.slice.call(document.querySelectorAll(".info-i"));
+  assert.ok(infos.length >= 2, "info icons (CWE + EPSS)");
+  assert.ok(infos.some(x => (x.getAttribute("data-tip") || "").indexOf("CWE-190") >= 0), "ⓘ explains CWE-190");
+  assert.ok(infos.some(x => (x.getAttribute("data-tip") || "").indexOf("EPSS") >= 0), "ⓘ explains EPSS");
   assert.ok(text(openRow).indexOf("percentile") >= 0 && text(openRow).indexOf("0.998") >= 0, "EPSS percentile shown");
+  assert.ok(q(".timpact") && text(openRow).indexOf("code execution") >= 0, "impact band rendered");
+  assert.ok(text(openRow).indexOf("Guard before malloc") >= 0, "fix line rendered");
 
   /* read the remaining tickets */
   ["AL-2101", "AL-1042", "AL-1063", "AL-1055"].forEach(id => S.open(id));
-  assert.strictEqual(Object.keys(S.state().opened).length, 5, "all five tickets read");
-  assert.ok(text($("a1-stage")).indexOf("SIZE_MAX / sizeof") >= 0, "the guard ticket reads as CWE-190 too");
+  assert.strictEqual(Object.keys(S.state().opened).length, 5, "all five alerts read");
+  assert.ok(text($("a1-stage")).indexOf("SIZE_MAX / sizeof") >= 0, "the guard alert reads as CWE-190 too");
 
   /* the side arrows reorder: move the last arrival to the top (dir -1 = up) */
   S.move("AL-1055", -1); S.move("AL-1055", -1); S.move("AL-1055", -1); S.move("AL-1055", -1);
-  assert.strictEqual(S.state().order[0], "AL-1055", "arrows moved the ticket to position 1");
+  assert.strictEqual(S.state().order[0], "AL-1055", "arrows moved the alert to position 1");
   S.move("AL-1055", +1);
   assert.strictEqual(S.state().order[1], "AL-1055", "and one step back down");
 
   /* a one-line reason for the position (kept aside while reading) */
   S.open("AL-1082");
   const ta = q(".tjustif");
-  assert.ok(ta, "justification field in the opened ticket");
+  assert.ok(ta, "justification field in the opened alert");
   ta.value = "exploited in the wild — fix first";
   ta.dispatch("input", {});
 
@@ -102,11 +109,12 @@ test("smoke — Act 1: accordion, side arrows, submit and the server debrief", a
   assert.ok(recap.indexOf("exact") >= 0 || recap.indexOf("pile") >= 0, "per-position chips shown");
   assert.ok(text($("a1-rail")).indexOf("10/10") >= 0, "score chip on the rail");
   assert.ok(text($("a1-stage")).indexOf("exploited in the wild — fix first") >= 0, "the participant's reason shown in the debrief");
+  assert.ok(recap.indexOf("918") >= 0, "the priority score is revealed at the debrief");
 
   /* retry resets the board */
   $("a1-rail").querySelector("[data-retry]").dispatch("click", {});
   assert.strictEqual(S.state().submitted, false, "replay resets the submission");
-  assert.strictEqual($("a1-lab").querySelectorAll(".trow").length, 5, "five tickets back");
+  assert.strictEqual($("a1-lab").querySelectorAll(".trow").length, 5, "five alerts back");
 });
 
 test("smoke — beat 1: a wrong answer retries, the wrapped 32,704 reveals the buffer", () => {

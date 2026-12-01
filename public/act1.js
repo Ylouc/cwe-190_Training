@@ -1,17 +1,18 @@
 "use strict";
 /* =====================================================================
-   Ambassador Sprint — Act 1 « Priorisation » (v2)
+   Ambassador Sprint — Act 1 « Priorisation » (v3)
 
-   Five inbound SAST/SCA tickets, Snyk-style: severity · EPSS · risk are
-   DISPLAYED on the card (input data). The participant:
-     1 · expands each ticket (accordion — one at a time),
-     2 · builds a priority order with the ↑/↓ arrows beside each row,
-     3 · submits → the server grades the order against answers.json
-         (the "why" for every position is revealed only after submit).
-   Grading (grade.js · gradePriorityOrder): exact position 2 pts,
-   ±1 position 1 pt, else 0 → max 10.
-   Practice mode: playable; the platform order falls back to the
-   displayed risk (nothing hidden is revealed).
+   Five inbound SNA-style… Snyk-style alerts. The card shows the INPUTS
+   a trier needs: severity square, CVSS, EPSS+percentile, data flow
+   (source → sink), the numbered code with the flagged line, impact,
+   business context and the suggested fix — but NOT the priority score:
+   that lives only in answers.json and is revealed at the debrief.
+   Ranking stays a judgment call, never a sort.
+
+   Flow: expand each alert (accordion) → build a priority order with the
+   ↑/↓ arrows → one-line reason per position → submit → debrief
+   (your order scored 2/1/0 per position vs the platform order + why).
+   Practice mode: playable; no platform order is revealed (no key).
    Test hooks (smoke only): window.ACT1._test
    ===================================================================== */
 (function () {
@@ -21,9 +22,9 @@
 
   let host = null, top = null, rail = null, stage = null;
   let order = null;                 // [id,…] in the participant's priority order
-  let opened = {};                  // {id:true} — read tickets
+  let opened = {};                  // {id:true} — read alerts
   let justifs = {};                 // {id:text} — why this position (one line)
-  let openId = null;                // currently expanded ticket
+  let openId = null;                // currently expanded alert
   let result = null, submitted = false;
 
   /* ---------------- utils ---------------- */
@@ -38,7 +39,7 @@
     return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0;
   }
   function riskBand(r) { return r >= 900 ? "r9" : r >= 700 ? "r7" : r >= 400 ? "r4" : "rlow"; }
-
+  function sevLetter(s) { return String(s || "?").charAt(0).toUpperCase(); }
   function infoBtn(key) {
     const tip = esc(t(key));
     return "<button type='button' class='info-i' data-tip='" + tip + "' aria-label='" + tip + "'>i</button>";
@@ -47,27 +48,40 @@
     if (p == null) return "—";
     return pick({ en: String(p), fr: String(p).replace(".", ",") });
   }
+  function plural(n, one, many) { return n + " " + t(n === 1 ? one : many); }
+  function flowCount(a) {
+    return plural(a.flowSteps, "a1.step1", "a1.steps") + " " + t("a1.inWord") + " "
+         + plural(a.flowFiles, "a1.file1", "a1.files");
+  }
+  function flowHead(a) {
+    return t(a.flowLabel === "through" ? "a1.flowHeadThrough" : "a1.flowHeadData") + " · " + flowCount(a);
+  }
 
-  /* light syntax colouring for the ticket excerpts (trusted content, escaped) */
-  function codeHTML(src) {
-    return String(src).split("\n").map(line => {
-      let code = line, comment = "";
-      const ci = line.indexOf("//");
-      if (ci >= 0) { code = line.slice(0, ci); comment = line.slice(ci); }
-      else {
-        const hi = line.indexOf("#");
-        if (hi >= 0) { code = line.slice(0, hi); comment = line.slice(hi); }
-      }
-      let html = esc(code)
-        .replace(/(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)/g, "<span class='tok-s'>$1</span>")
-        .replace(/\b(uint32_t|uint64_t|uint8_t|size_t|int|char|long|void|var|FROM)\b/g, "<span class='tok-t'>$1</span>")
-        .replace(/\b(if|else|for|while|return)\b/g, "<span class='tok-k'>$1</span>")
-        .replace(/\b(malloc|memcpy|free|sizeof|write_at|write_row|creditFor|ledger\.add)\b/g, "<span class='tok-f'>$1</span>")
-        .replace(/\b(SIZE_MAX|NULL|INT_MAX|UINT32_MAX)\b/g, "<span class='tok-c'>$1</span>")
-        .replace(/\b(\d[\d_]*)\b/g, "<span class='tok-n'>$1</span>");
-      if (comment) html += "<span class='tok-m'>" + esc(comment) + "</span>";
-      return html;
-    }).join("\n");
+  /* light syntax colouring for the code excerpts (trusted content, escaped) */
+  function hlLine(line) {
+    let code = line, comment = "";
+    const ci = line.indexOf("//");
+    if (ci >= 0) { code = line.slice(0, ci); comment = line.slice(ci); }
+    else {
+      const hi = line.indexOf("#");
+      if (hi >= 0) { code = line.slice(0, hi); comment = line.slice(hi); }
+    }
+    let html = esc(code)
+      .replace(/(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)/g, "<span class='tok-s'>$1</span>")
+      .replace(/\b(uint32_t|uint64_t|uint8_t|size_t|int|char|long|void|var|FROM)\b/g, "<span class='tok-t'>$1</span>")
+      .replace(/\b(if|else|for|while|return)\b/g, "<span class='tok-k'>$1</span>")
+      .replace(/\b(malloc|memcpy|free|sizeof|write_at|write_row|creditFor|ledger\.add)\b/g, "<span class='tok-f'>$1</span>")
+      .replace(/\b(SIZE_MAX|NULL|INT_MAX|UINT32_MAX)\b/g, "<span class='tok-c'>$1</span>")
+      .replace(/\b(\d[\d_]*)\b/g, "<span class='tok-n'>$1</span>");
+    if (comment) html += "<span class='tok-m'>" + esc(comment) + "</span>";
+    return html;
+  }
+  function codeHTML(a) {
+    return (a.code || []).map((line, i) => {
+      const n = (a.codeFirst || 1) + i;
+      return "<div class='cl" + (n === a.codeHot ? " hot" : "") + "'>"
+        + "<span class='cln'>" + n + "</span><span class='cc'>" + hlLine(line) + "</span></div>";
+    }).join("");
   }
 
   /* ---------------- boot ---------------- */
@@ -144,7 +158,7 @@
     else A.toast(t(key), 3000);
   }
 
-  /* ---------------- the ticket list (accordion) ---------------- */
+  /* ---------------- the alert list (accordion) ---------------- */
   function paintList() {
     stage.innerHTML = "<ol class='tlist' id='t-list'>"
       + order.map((id, i) => rowHTML(id, i)).join("")
@@ -156,17 +170,23 @@
     const a = byId(id);
     const isOpen = openId === id;
     return "<li class='trow" + (isOpen ? " open" : "") + "' data-id='" + id + "'>"
-      + "<div class='theader' role='button' tabindex='0' aria-expanded='" + isOpen + "'"
+      + "<div class='ttop' role='button' tabindex='0' aria-expanded='" + isOpen + "'"
       + " aria-label='" + esc(t("a1.open")) + " · " + esc(pick(a.title)) + "'>"
-      +   "<span class='tgut'>"
-      +     "<button class='tarr' data-up='" + id + "'" + (i === 0 ? " disabled" : "") + " aria-label='" + esc(t("a1.up")) + "'>↑</button>"
-      +     "<button class='tarr' data-dn='" + id + "'" + (i === order.length - 1 ? " disabled" : "") + " aria-label='" + esc(t("a1.down")) + "'>↓</button>"
-      +   "</span>"
-      +   "<span class='tpos' title='" + esc(t("a1.pos")) + "'>" + (i + 1) + "</span>"
-      +   "<span class='tsev " + a.sev.toLowerCase() + "'>" + a.sev + "</span>"
-      +   "<span class='tkind " + a.kind.toLowerCase() + "'>" + a.kind + "</span>"
-      +   "<b class='ttitle'>" + esc(pick(a.title)) + "</b>"
-      +   "<span class='trisk " + riskBand(a.risk) + "'>" + a.risk + "</span>"
+      +   "<div class='theader'>"
+      +     "<span class='tgut'>"
+      +       "<button class='tarr' data-up='" + id + "'" + (i === 0 ? " disabled" : "") + " aria-label='" + esc(t("a1.up")) + "'>↑</button>"
+      +       "<button class='tarr' data-dn='" + id + "'" + (i === order.length - 1 ? " disabled" : "") + " aria-label='" + esc(t("a1.down")) + "'>↓</button>"
+      +     "</span>"
+      +     "<span class='tpos' title='" + esc(t("a1.pos")) + "'>" + (i + 1) + "</span>"
+      +     "<span class='tsevbox " + a.sev.toLowerCase() + "'>" + sevLetter(a.sev) + "</span>"
+      +     "<div class='ttitle-wrap'>"
+      +       "<b class='ttitle'>" + esc(pick(a.title)) + "</b>"
+      +       "<span class='tsub'>" + esc(a.source) + " · <b class='tcwe'>CWE-190</b>" + infoBtn("a1.cweInfo")
+      +       " · " + esc(a.service) + " · <span class='mono'>" + esc(a.where) + "</span></span>"
+      +     "</div>"
+      +     "<span class='tdetails'>" + esc(t("a1.details")) + "</span>"
+      +   "</div>"
+      +   "<div class='tsum'>" + pick(a.summary) + "<span class='tsum-flow'>" + esc(flowCount(a)) + "</span></div>"
       + "</div>"
       + (isOpen ? bodyHTML(a) : "")
       + "</li>";
@@ -174,19 +194,39 @@
 
   function bodyHTML(a) {
     const nextUnread = nextUnreadId(a.id);
+    const files = [];
+    a.flow.forEach(s => { if (files.indexOf(s.file) < 0) files.push(s.file); });
+    const flow = "<div class='aflow'><div class='aflow-head'>" + esc(flowHead(a)) + "</div>"
+      + files.map(f => {
+          const steps = a.flow.filter(s => s.file === f);
+          return "<div class='aflow-file'>" + esc(f) + "<span>" + esc(plural(steps.length, "a1.step1", "a1.steps")) + "</span></div>"
+            + steps.map(s => "<div class='astep'>"
+              + "<span class='aline'>" + esc(s.line) + "</span>"
+              + "<span class='atext'>" + esc(s.text) + "</span>"
+              + (s.tag ? "<span class='atag " + s.tag.toLowerCase() + "'>" + s.tag + "</span>" : "")
+              + "<span class='astepno'>" + esc(s.step) + "</span></div>").join("");
+        }).join("")
+      + "</div>";
+    const stats = "<div class='tstats'>"
+      + "<div class='tstat'><span>" + esc(t("a1.sev")) + "</span><b class='sv " + a.sev.toLowerCase() + "'>"
+      +   sevLetter(a.sev) + " · " + a.sev + "</b></div>"
+      + "<div class='tstat'><span>" + esc(t("a1.cvss")) + "</span><b>" + a.cvss + "</b></div>"
+      + "<div class='tstat'><span>" + esc(t("a1.epss")) + infoBtn("a1.epssInfo") + "</span><b>" + a.epss + "</b>"
+      +   "<div class='epssbar'><i style='width:" + epssNum(a.epss) + "%'></i></div>"
+      +   "<small class='epss-pct'>" + esc(t("a1.epssPct")) + " " + pctFmt(a.epssPct) + "</small></div>"
+      + "</div>";
+    const impact = "<div class='timpact" + (a.impactNone ? " none" : "") + "'><span class='timpact-k'>" + esc(t("a1.impact")) + "</span>"
+      + "<p>" + pick(a.impact) + "</p></div>";
     return "<div class='tbody'>"
-      + "<div class='tstats'>"
-      +   "<div class='tstat'><span>" + esc(t("a1.sev")) + "</span><b class='sv " + a.sev.toLowerCase() + "'>" + a.sev + "</b></div>"
-      +   "<div class='tstat'><span>" + esc(t("a1.epss")) + infoBtn("a1.epssInfo") + "</span><b>" + a.epss + "</b>"
-      +     "<div class='epssbar'><i style='width:" + epssNum(a.epss) + "%'></i></div>"
-      +     "<small class='epss-pct'>" + esc(t("a1.epssPct")) + " " + pctFmt(a.epssPct) + "</small></div>"
-      +   "<div class='tstat'><span>" + esc(t("a1.risk")) + "</span><b>" + a.risk + "</b></div>"
+      + "<div class='adetail'>"
+      +   "<div class='adleft'>" + flow + stats + impact
+      +     "<div class='tmeta'>" + a.service + " · <span class='mono'>" + a.where + "</span></div>"
+      +     "<p class='tctx'>" + pick(a.context) + "</p>"
+      +   "</div>"
+      +   "<div class='adright'><div class='acode'><div class='acode-head'>" + esc(a.codeFile) + "</div>"
+      +     "<pre class='tsnip'>" + codeHTML(a) + "</pre></div></div>"
       + "</div>"
-      + "<div class='timpact" + (a.impactNone ? " none" : "") + "'><span class='timpact-k'>" + esc(t("a1.impact")) + "</span>"
-      +   "<p>" + pick(a.impact) + "</p></div>"
-      + "<div class='tmeta'>" + a.service + " · <span class='mono'>" + a.where + "</span></div>"
-      + "<pre class='tsnip'>" + codeHTML(a.snippet) + "</pre>"
-      + "<p class='tctx'>" + pick(a.context) + "</p>"
+      + "<div class='afix'><span class='afix-k'>" + esc(t("a1.fix")) + "</span><p>" + pick(a.fix) + "</p></div>"
       + "<div class='tjustif-wrap'><span class='tjustif-k'>" + esc(t("a1.justifLabel")) + "</span>"
       +   "<textarea class='tjustif' rows='2' maxlength='240' data-j='" + a.id + "' placeholder='"
       +   esc(t("a1.justifPh")) + "'>" + esc(justifs[a.id] || "") + "</textarea></div>"
@@ -195,7 +235,7 @@
   }
 
   function bindList() {
-    Array.prototype.forEach.call(stage.querySelectorAll(".theader"), h => {
+    Array.prototype.forEach.call(stage.querySelectorAll(".ttop"), h => {
       h.addEventListener("click", () => toggleOpen(h.parentElement.dataset.id));
       h.addEventListener("keydown", e => {
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleOpen(h.parentElement.dataset.id); }
@@ -251,16 +291,12 @@
     if (btn) { btn.disabled = false; btn.textContent = t("a1.submit"); }
     const d = r.data || {};
     if (d.graded === false) {
-      /* practice: the platform order falls back to the DISPLAYED risk */
+      /* practice: no answer key — no platform order is revealed */
       result = {
         practice: true,
-        per: order.map((id, i) => {
-          const platform = practicePlatformOrder().indexOf(id) + 1;
-          const delta = Math.abs((i + 1) - platform);
-          return { id, you: i + 1, platform, delta, pts: null, risk: byId(id).risk, why: null };
-        }),
+        per: order.map((id, i) => ({ id, you: i + 1, platform: null, delta: null, pts: null, risk: null, why: null })),
         yourOrder: order.slice(),
-        platformOrder: practicePlatformOrder(),
+        platformOrder: null,
         total: null, max: null, percent: null
       };
     } else if (!d.result) {
@@ -275,10 +311,6 @@
     if (host.scrollIntoView) host.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
-  function practicePlatformOrder() {
-    return AL.slice().sort((a, b) => b.risk - a.risk).map(a => a.id);
-  }
-
   function paintRecap() {
     const deltaChip = (r) => {
       if (r.pts == null) return "<span class='rchip dna'>—</span>";
@@ -290,25 +322,29 @@
       const a = byId(r.id);
       return "<li class='rrow'>"
         + "<span class='rpos'>" + r.you + "</span>"
-        + "<span class='tsev " + a.sev.toLowerCase() + "'>" + a.sev + "</span>"
+        + "<span class='tsevbox sm " + a.sev.toLowerCase() + "'>" + sevLetter(a.sev) + "</span>"
         + "<b class='rtid'>" + r.id + "</b>"
-        + "<span class='rmove'>" + moveGlyph(r.you, r.platform) + " " + r.platform + "</span>"
-        + deltaChip(r)
+        + "<b class='rt'>" + esc(pick(a.title)) + "</b>"
+        + (result.practice ? "" : "<span class='rmove'>" + moveGlyph(r.you, r.platform) + " " + r.platform + "</span>" + deltaChip(r))
         + (justifs[r.id]
           ? "<div class='rwhyyou'><b class='rwhyk'>" + esc(t("a1.yourWhy")) + "</b>" + esc(justifs[r.id]) + "</div>"
           : "")
         + "</li>";
     }).join("");
-    const plat = result.platformOrder.map((id, i) => {
-      const a = byId(id);
-      const w = result.practice ? "" : "<div class='twhy'>" + pick((result.per.find(p => p.id === id) || {}).why || { en: "", fr: "" }) + "</div>";
-      return "<li class='rrow plat'>"
-        + "<span class='rpos'>" + (i + 1) + "</span>"
-        + "<b class='rtid'>" + id + "</b>"
-        + "<span class='trisk " + riskBand(a.risk) + "'>" + a.risk + "</span>"
-        + "<div class='rwhywrap'><b class='rt'>" + esc(pick(a.title)) + "</b>" + w + "</div>"
-        + "</li>";
-    }).join("");
+    const plat = result.practice
+      ? "<p class='hint' style='padding:12px 14px'>" + esc(t("a1.practice")) + "</p>"
+      : result.platformOrder.map((id, i) => {
+          const a = byId(id);
+          const p = result.per.find(x => x.id === id) || {};
+          return "<li class='rrow plat'>"
+            + "<span class='rpos'>" + (i + 1) + "</span>"
+            + "<span class='tsevbox sm " + a.sev.toLowerCase() + "'>" + sevLetter(a.sev) + "</span>"
+            + "<b class='rtid'>" + id + "</b>"
+            + "<span class='trisk " + riskBand(p.risk) + "' title='" + esc(t("a1.risk")) + "'>" + p.risk + "</span>"
+            + "<div class='rwhywrap'><b class='rt'>" + esc(pick(a.title)) + "</b>"
+            +   "<div class='twhy'>" + pick(p.why || { en: "", fr: "" }) + "</div></div>"
+            + "</li>";
+        }).join("");
     stage.innerHTML =
       "<div class='lab-stage-in'>"
       + "<div class='rhead'><h3>" + esc(t("a1.debriefH")) + "</h3>"
