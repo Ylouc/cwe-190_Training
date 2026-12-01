@@ -18,8 +18,9 @@
     "alerts.<ID>.risk:    platform priority /1000 — THE ORDERING KEY. Not in",
     "                          content.js and never shown before submission:",
     "                          the platform order is this risk, descending.",
-    "alerts.<ID>.why:     {en, fr} — the rationale revealed AFTER submission",
-    "                          (debrief panel). Never shipped to the client.",
+    "alerts.<ID>.why:     {en, fr} — the per-place rationale revealed in the",
+    "                          CORRECTION view (why this alert sits at this position).",
+    "                          Never shipped to the client.",
     "The five Act 1 alerts and their priority scores (revealed at the debrief):",
     "  AL-1082 918 · AL-1042 715 · AL-2101 640 · AL-1063 420 · AL-1055 55"
   ],

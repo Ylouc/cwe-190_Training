@@ -331,7 +331,13 @@
     "a1.close1":            { en: "±1", fr: "±1" },
     "a1.far":               { en: "far", fr: "loin" },
     "a1.score":             { en: "Act 1 score · {t}/{m}", fr: "Score Acte 1 · {t}/{m}" },
-    "a1.retry":             { en: "↻ Reprioritise", fr: "↻ Reprioriser" },
+    "a1.corrBtn":           { en: "📖 Read the correction", fr: "📖 Voir la correction" },
+    "a1.corrH":             { en: "The correction — why this order", fr: "La correction — pourquoi cet ordre" },
+    "a1.corrIntro":         { en: "Place by place, the platform's reason. Your own rank is shown under each alert.",
+                              fr: "Place par place, la raison de la plateforme. Ton rang est rappelé sous chaque alerte." },
+    "a1.youRanked":         { en: "you had ranked it #{n}", fr: "tu l'avais classé #{n}" },
+    "a1.backDebrief":       { en: "← Back to the debrief", fr: "← Revenir au débrief" },
+    "a1.lockedNote":        { en: "Ranking locked — the correction has been opened.", fr: "Classement verrouillé — la correction a été ouverte." },    "a1.retry":             { en: "↻ Reprioritise", fr: "↻ Reprioriser" },
     "a1.pos":               { en: "position", fr: "position" },
 
     /* ---------- server messages ---------- */

@@ -26,6 +26,8 @@
   let justifs = {};                 // {id:text} — why this position (one line)
   let openId = null;                // currently expanded alert
   let result = null, submitted = false;
+  let view = "debrief";             // "debrief" | "correction"
+  let locked = false;               // opening the correction locks the ranking
 
   /* ---------------- utils ---------------- */
   function esc(s) {
@@ -104,7 +106,8 @@
     if (!order) order = AL.map(a => a.id);        // arrival order (never the answer)
     paintTop();
     paintRail();
-    if (submitted && result) paintRecap(); else paintList();
+    if (submitted && result) (view === "correction" ? paintCorrection() : paintRecap());
+    else paintList();
   }
 
   /* ---------------- top bar ---------------- */
@@ -128,8 +131,18 @@
     const dots = AL.map(a => "<i class='tdot" + (opened[a.id] ? " on" : "") + "'></i>").join("");
     let bottom;
     if (submitted && result) {
-      bottom = (result.practice ? "" : "<div class='lab-done'>" + esc(t("a1.score", { t: result.total, m: result.max })) + "</div>")
-        + "<button class='lab-cta ghost-cta' data-retry='1'>" + esc(t("a1.retry")) + "</button>";
+      const score = result.practice ? "" : "<div class='lab-done'>" + esc(t("a1.score", { t: result.total, m: result.max })) + "</div>";
+      if (view === "correction") {
+        bottom = score
+          + "<button class='lab-cta ghost-cta' data-debrief='1'>" + esc(t("a1.backDebrief")) + "</button>"
+          + "<div class='lab-fb hint'>" + esc(t("a1.lockedNote")) + "</div>";
+      } else {
+        bottom = score
+          + (result.practice ? "" : "<button class='lab-cta' data-correction='1'>" + esc(t("a1.corrBtn")) + "</button>")
+          + (locked
+            ? "<div class='lab-fb hint'>" + esc(t("a1.lockedNote")) + "</div>"
+            : "<button class='lab-cta ghost-cta' data-retry='1'>" + esc(t("a1.retry")) + "</button>");
+      }
     } else {
       bottom = "<button class='lab-cta' data-submit='1'>" + esc(t("a1.submit")) + "</button>";
     }
@@ -150,6 +163,10 @@
     if (sb) sb.addEventListener("click", () => submit());
     const rb = rail.querySelector("[data-retry]");
     if (rb) rb.addEventListener("click", () => reset());
+    const cb = rail.querySelector("[data-correction]");
+    if (cb) cb.addEventListener("click", () => openCorrection());
+    const db = rail.querySelector("[data-debrief]");
+    if (db) db.addEventListener("click", () => { view = "debrief"; render(); });
   }
 
   function showReason(key) {
@@ -305,19 +322,54 @@
     } else {
       result = d.result;
     }
-    submitted = true;
+    submitted = true; view = "debrief";
     A.refresh();
     render();
     if (host.scrollIntoView) host.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
+  function deltaChip(r) {
+    if (r.pts == null) return "<span class='rchip dna'>—</span>";
+    const cls = r.pts === 2 ? "d0" : r.pts === 1 ? "d1" : "dfar";
+    const label = r.pts === 2 ? t("a1.pile") : r.pts === 1 ? t("a1.close1") : t("a1.far");
+    return "<span class='rchip " + cls + "'>" + esc(label) + "</span>";
+  }
+
+  /* ---------------- the correction: place by place, why here ---------------- */
+  function openCorrection() {
+    if (!result || result.practice) return;
+    locked = true;                   // the ranking is final once the answer is read
+    view = "correction";
+    render();
+    if (host.scrollIntoView) host.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+
+  function paintCorrection() {
+    const rows = result.platformOrder.map((id, i) => {
+      const a = byId(id);
+      const p = result.per.find(x => x.id === id) || {};
+      return "<div class='corr'>"
+        + "<span class='corr-num'>" + (i + 1) + "</span>"
+        + "<div class='corr-main'>"
+        +   "<div class='corr-head'>"
+        +     "<span class='tsevbox sm " + a.sev.toLowerCase() + "'>" + sevLetter(a.sev) + "</span>"
+        +     "<b class='corr-title'>" + esc(pick(a.title)) + "</b>"
+        +     "<span class='trisk " + riskBand(p.risk) + "' title='" + esc(t("a1.risk")) + "'>" + p.risk + "</span>"
+        +   "</div>"
+        +   "<p class='corr-why'>" + pick(p.why || { en: "", fr: "" }) + "</p>"
+        +   "<div class='corr-you'>" + esc(t("a1.youRanked", { n: p.you })) + " " + deltaChip(p) + "</div>"
+        + "</div></div>";
+    }).join("");
+    stage.innerHTML =
+      "<div class='lab-stage-in'>"
+      + "<div class='rhead'><h3>" + esc(t("a1.corrH")) + "</h3>"
+      + "<p class='hint'>" + esc(t("a1.corrIntro")) + "</p></div>"
+      + "<div class='corr-list'>" + rows + "</div>"
+      + "<div class='ttakeaway'>" + pick(C.TRIAGE.takeaway) + "</div>"
+      + "</div>";
+  }
+
   function paintRecap() {
-    const deltaChip = (r) => {
-      if (r.pts == null) return "<span class='rchip dna'>—</span>";
-      const cls = r.pts === 2 ? "d0" : r.pts === 1 ? "d1" : "dfar";
-      const label = r.pts === 2 ? t("a1.pile") : r.pts === 1 ? t("a1.close1") : t("a1.far");
-      return "<span class='rchip " + cls + "'>" + esc(label) + "</span>";
-    };
     const mine = result.per.map(r => {
       const a = byId(r.id);
       return "<li class='rrow'>"
@@ -366,6 +418,7 @@
 
   function reset() {
     submitted = false; result = null; opened = {}; justifs = {}; openId = null; order = null;
+    view = "debrief"; locked = false;
     render();
   }
 
@@ -373,10 +426,12 @@
   window.ACT1 = {
     init,
     _test: {
-      state: () => ({ order, opened, justifs, openId, submitted, result }),
+      state: () => ({ order, opened, justifs, openId, submitted, result, view, locked }),
       open: (id) => toggleOpen(id),
       move: (id, dir) => move(id, dir),
       submit: () => submit(),
+      correction: () => openCorrection(),
+      debrief: () => { view = "debrief"; render(); },
       reset: () => reset()
     }
   };

@@ -113,10 +113,32 @@ test("smoke — Act 1: accordion, side arrows, submit and the server debrief", a
   assert.ok(text($("a1-stage")).indexOf("exploited in the wild — fix first") >= 0, "the participant's reason shown in the debrief");
   assert.ok(recap.indexOf("918") >= 0, "the priority score is revealed at the debrief");
 
-  /* retry resets the board */
+  /* retry resets the board (still allowed before the correction) */
+  assert.ok($("a1-rail").querySelector("[data-retry]"), "reprioritise available before the correction");
   $("a1-rail").querySelector("[data-retry]").dispatch("click", {});
   assert.strictEqual(S.state().submitted, false, "replay resets the submission");
   assert.strictEqual($("a1-lab").querySelectorAll(".trow").length, 5, "five alerts back");
+
+  /* play again → the correction explains each place and locks the ranking */
+  ["AL-1082", "AL-1042", "AL-2101", "AL-1063", "AL-1055"].forEach(id => S.open(id));
+  await S.submit();
+  const corrBtn = $("a1-rail").querySelector("[data-correction]");
+  assert.ok(corrBtn, "correction CTA in the debrief");
+  corrBtn.dispatch("click", {});
+  assert.strictEqual(S.state().view, "correction", "correction view open");
+  assert.strictEqual(S.state().locked, true, "opening the correction locks the ranking");
+  const corr = text($("a1-stage"));
+  assert.ok(corr.indexOf("why this order") >= 0 || corr.indexOf("pourquoi cet ordre") >= 0, "correction heading");
+  assert.ok(corr.indexOf("you had ranked it #") >= 0, "the participant's own rank recalled under each place");
+  assert.ok(corr.indexOf("Verify, then close") >= 0, "per-place rationale shown");
+  assert.ok(corr.indexOf("918") >= 0, "priority scores revealed in the correction");
+  assert.strictEqual($("a1-rail").querySelector("[data-retry]"), null, "no reprioritise once the correction is open");
+
+  /* back to the debrief — still locked */
+  $("a1-rail").querySelector("[data-debrief]").dispatch("click", {});
+  assert.strictEqual(S.state().view, "debrief", "back to the debrief");
+  assert.strictEqual($("a1-rail").querySelector("[data-retry]"), null, "still locked in the debrief");
+  assert.ok(text($("a1-stage")).indexOf("exact") >= 0 || text($("a1-stage")).indexOf("pile") >= 0, "debrief chips still shown");
 });
 
 test("smoke — beat 1: a wrong answer retries, the wrapped 32,704 reveals the buffer", () => {
