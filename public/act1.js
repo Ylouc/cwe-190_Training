@@ -38,6 +38,15 @@
   }
   function riskBand(r) { return r >= 900 ? "r9" : r >= 700 ? "r7" : r >= 400 ? "r4" : "rlow"; }
 
+  function infoBtn(key) {
+    const tip = esc(t(key));
+    return "<button type='button' class='info-i' data-tip='" + tip + "' aria-label='" + tip + "'>i</button>";
+  }
+  function pctFmt(p) {
+    if (p == null) return "—";
+    return pick({ en: String(p), fr: String(p).replace(".", ",") });
+  }
+
   /* light syntax colouring for the ticket excerpts (trusted content, escaped) */
   function codeHTML(src) {
     return String(src).split("\n").map(line => {
@@ -167,10 +176,13 @@
     return "<div class='tbody'>"
       + "<div class='tstats'>"
       +   "<div class='tstat'><span>" + esc(t("a1.sev")) + "</span><b class='sv " + a.sev.toLowerCase() + "'>" + a.sev + "</b></div>"
-      +   "<div class='tstat'><span>" + esc(t("a1.epss")) + "</span><b>" + a.epss + "</b>"
-      +     "<div class='epssbar'><i style='width:" + epssNum(a.epss) + "%'></i></div></div>"
+      +   "<div class='tstat'><span>" + esc(t("a1.epss")) + infoBtn("a1.epssInfo") + "</span><b>" + a.epss + "</b>"
+      +     "<div class='epssbar'><i style='width:" + epssNum(a.epss) + "%'></i></div>"
+      +     "<small class='epss-pct'>" + esc(t("a1.epssPct")) + " " + pctFmt(a.epssPct) + "</small></div>"
       +   "<div class='tstat'><span>" + esc(t("a1.risk")) + "</span><b>" + a.risk + "</b></div>"
       + "</div>"
+      + "<div class='timpact" + (a.impactNone ? " none" : "") + "'><span class='timpact-k'>" + esc(t("a1.impact")) + "</span>"
+      +   "<p>" + pick(a.impact) + "</p></div>"
       + "<div class='tmeta'>" + a.service + " · <span class='mono'>" + a.where + "</span></div>"
       + "<pre class='tsnip'>" + codeHTML(a.snippet) + "</pre>"
       + "<p class='tctx'>" + pick(a.context) + "</p>"

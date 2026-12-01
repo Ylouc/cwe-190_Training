@@ -455,6 +455,11 @@
   const ALERTS = [
     {
       id: "AL-1042", kind: "SAST", sev: "High", epss: "8 %", risk: 715,
+      epssPct: 0.97,
+      impact: {
+        en: "Ledger corruption at scale: negative credits, refund fraud, falsified accounting extracts.",
+        fr: "Corruption du grand livre à grande échelle : avoirs négatifs, fraude au remboursement, extraits comptables faussés."
+      },
       service: "payments-core", where: "CreditNoteBatcher.java:142",
       title: {
         en: "Amounts stored negative — signed overflow (Friday's incident)",
@@ -468,6 +473,11 @@
     },
     {
       id: "AL-2101", kind: "SCA", sev: "High", epss: "0,1 %", risk: 640,
+      epssPct: 0.55,
+      impact: {
+        en: "Heap corruption while decrypting SM2 payloads → code execution on auth-gateway AND billing-core.",
+        fr: "Corruption du tas pendant le déchiffrement SM2 → exécution de code sur auth-gateway ET billing-core."
+      },
       service: "base image platform-12", where: "openssl 1.1.1k",
       title: {
         en: "openssl 1.1.1k — CVE-2021-3711 in the base image",
@@ -481,6 +491,11 @@
     },
     {
       id: "AL-1082", kind: "SAST", sev: "Critical", epss: "61 %", risk: 918,
+      epssPct: 0.998,
+      impact: {
+        en: "Heap overflow from a crafted PNG → remote code execution on the public upload endpoint.",
+        fr: "Overflow du tas depuis une PNG forgée → exécution de code à distance sur l'endpoint de téléversement public."
+      },
       service: "media-upload", where: "upng.js:118 (vendored)",
       title: {
         en: "upng.js — allocation sized by the attacker",
@@ -494,6 +509,11 @@
     },
     {
       id: "AL-1063", kind: "SAST", sev: "High", epss: "4 %", risk: 420,
+      epssPct: 0.93,
+      impact: {
+        en: "The 4 GB dump rewrites its own header: ledger data loss, corrupted extracts.",
+        fr: "Le dump de 4 Go réécrit son propre en-tête : perte de données du grand livre, extraits corrompus."
+      },
       service: "ledger-dump", where: "dump.c:28",
       title: {
         en: "ledger-dump — 32-bit offset wrap",
@@ -507,6 +527,12 @@
     },
     {
       id: "AL-1055", kind: "SAST", sev: "High", epss: "1 %", risk: 55,
+      epssPct: 0.82,
+      impact: {
+        en: "None. The guard aborts before malloc — nothing is ever written.",
+        fr: "Aucun. La garde interrompt avant malloc — rien n'est jamais écrit."
+      },
+      impactNone: true,
       service: "report-export", where: "exporter.c:45",
       title: {
         en: "exporter.c — the guard already exists",

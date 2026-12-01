@@ -66,6 +66,12 @@ test("smoke — Act 1: accordion, side arrows, submit and the server debrief", a
   assert.ok(q(".tok-m"), "snippet comments highlighted");
   assert.ok(q(".tsev.critical"), "Critical chip present");
   assert.ok(q(".tsev.high"), "High chip present");
+  assert.ok(text(openRow).indexOf("code execution") >= 0, "impact band rendered");
+  assert.ok(q(".timpact"), "impact band element");
+  const info = q(".info-i");
+  assert.ok(info, "EPSS info icon present");
+  assert.ok((info.getAttribute("data-tip") || "").indexOf("EPSS") >= 0, "info explains EPSS");
+  assert.ok(text(openRow).indexOf("percentile") >= 0 && text(openRow).indexOf("0.998") >= 0, "EPSS percentile shown");
 
   /* read the remaining tickets */
   ["AL-2101", "AL-1042", "AL-1063", "AL-1055"].forEach(id => S.open(id));
