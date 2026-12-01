@@ -11,14 +11,15 @@
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
+const { seal } = require("../answers-crypto.js");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..");
-const PORT_A = 8917, PORT_B = 8918;
+const PORT_A = 8917, PORT_B = 8918, PORT_C = 8919, PORT_D = 8920;
 
-let childA = null, childB = null;
+let childA = null, childB = null, childC = null, childD = null;
 let dir = "";
 let cookie = "";
 
@@ -76,11 +77,20 @@ before(async () => {
   fs.writeFileSync(keyFile, JSON.stringify(fakeKey()));
   childA = await startServer(PORT_A, { DATA_DIR: path.join(dir, "dataA"), ANSWERS_FILE: keyFile });
   childB = await startServer(PORT_B, { DATA_DIR: path.join(dir, "dataB"), ANSWERS_FILE: keyFile, PRACTICE: "1" });
+
+  /* the COMMITTED form: a sealed key + a passphrase held by the facilitator */
+  const encFile = path.join(dir, "answers.enc.json");
+  fs.writeFileSync(encFile, JSON.stringify(seal(fakeKey(), "sprint-2026")));
+  childC = await startServer(PORT_C, { DATA_DIR: path.join(dir, "dataC"), ANSWERS_ENC_FILE: encFile, ANSWERS_PASS: "sprint-2026", ANSWERS_FILE: "", ANSWERS_PASS_OK: "" });
+  /* the dev's clone: same repo, NO passphrase → practice, nothing to spoil */
+  childD = await startServer(PORT_D, { DATA_DIR: path.join(dir, "dataD"), ANSWERS_ENC_FILE: encFile, ANSWERS_PASS: "not-the-pass", ANSWERS_FILE: "" });
 });
 
 after(() => {
   if (childA) childA.kill("SIGKILL");
   if (childB) childB.kill("SIGKILL");
+  if (childC) childC.kill("SIGKILL");
+  if (childD) childD.kill("SIGKILL");
 });
 
 test("server — Act 3 review answers NOTHING, the analysis reveals ONCE and locks", async () => {
@@ -229,6 +239,27 @@ test("server — POST /api/lab marks Act 0 done, and the state remembers it", as
   await call(PORT_A, "/api/lab", { method: "POST", body: "{}" });
   st = await call(PORT_A, "/api/state");
   assert.equal(st.data.labDone, true, "Act 0 completion is remembered (the recap gates on it)");
+});
+
+test("server — the sealed key (answers.enc.json) grades ONLY with the passphrase", async () => {
+  cookie = "";
+  /* the facilitator: sealed key + passphrase → grading ON */
+  let st = await call(PORT_C, "/api/state");
+  assert.equal(st.data.graded, true, "sealed key opens with the passphrase");
+  const sub = await call(PORT_C, "/api/ignore/submit", {
+    method: "POST",
+    body: JSON.stringify({ verdicts: { "IGN-FAKE-1": "fp", "IGN-FAKE-2": "tp" }, proofs: { "IGN-FAKE-1": "the guard" } })
+  });
+  assert.deepEqual(Object.keys(sub.data).sort(), ["graded", "ok", "submitted"], "still a silent submit");
+  const corr = await call(PORT_C, "/api/ignore/correction", { method: "POST", body: "{}" });
+  assert.equal(corr.data.result.total, 4, "both verdicts right with the fake key = 4/4 — the sealed answers grade exactly like the plaintext ones");
+
+  /* the dev: the same repo, the wrong passphrase → practice, nothing to spoil */
+  cookie = "";
+  st = await call(PORT_D, "/api/state");
+  assert.equal(st.data.graded, false, "no passphrase, no key: practice mode");
+  const corrD = await call(PORT_D, "/api/ignore/correction", { method: "POST", body: "{}" });
+  assert.ok(corrD.data.practice === true && !("result" in corrD.data), "and nothing is ever revealed");
 });
 
 test("server — PRACTICE=1: playable, graded:false, no answer ever", async () => {

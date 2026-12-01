@@ -1,6 +1,13 @@
 {
   "_doc": [
     "FORMAT DOCUMENTATION — answers.sample.json",
+    "The real answer key is answers.json (git-ignored). What IS committed is",
+    "answers.enc.json — the same key SEALED with AES-256-GCM: `node lock-answers.js`",
+    "creates it and prints a passphrase. The devs get the repository, never the",
+    "passphrase: without it the app runs in PRACTICE mode (playable, nothing graded,",
+    "nothing revealed). At run time the server reads the passphrase from",
+    "ANSWERS_PASS or data/answers.pass (both untracked).",
+    "Honest limit: anyone holding BOTH the repo and the passphrase can decrypt.",
     "The real answer key is answers.json (git-ignored): it is NOT shipped with the",
     "participant repository. The facilitator distributes answers.json at session start",
     "(honor system: 'do not open it before the debrief').",

@@ -43,21 +43,32 @@ Without it: *practice mode* — everything is playable, nothing is graded, nothi
 > If `data/` is owned by root (created by the Docker container), local runs can't persist scores:
 > `sudo chown -R $USER data/` — or just run the app in Docker.
 
-## The answer key — *la clé de réponses* ⚠️
+## The answer key — *la clé de réponses* 🔒
 
-`answers.json` (git-ignored) holds **exercise rules + solutions, alert risk /1000 + rationale (Act 1), issue verdicts FP/TP + the qualification that holds (Act 2), request decisions accept/reject + the lead's analysis (Act 3), fix picks a/b/c/d + the fix that holds and its traps (Act 4)**.
-`answers.sample.json` (committed) documents the format.
+**Committed:** `answers.enc.json` — the answer key **sealed** (AES-256-GCM, PBKDF2-SHA256,
+`node:crypto` only). **Never committed:** `answers.json` (plaintext) and the passphrase.
 
-- Participants clone the repo **without** the key → nothing to spoil by accident.
-- The facilitator distributes `answers.json` at session start (honor system: *don't open it before the debrief*),
-  or ships it in `data/` on the shared run.
-- **Honest limit**: with a local clone, a motivated participant can run their own server and grade
-  themselves. Validation stays server-side for hygiene, but this is a *training*, not an exam —
-  the debrief is where the value is.
+```bash
+node lock-answers.js                 # seals answers.json → answers.enc.json, prints a passphrase
+node lock-answers.js --pass "yours"  # uses your own passphrase (--rm deletes the plaintext)
+```
 
-*FR — la clé contient les règles/solutions des exercices et verdicts/risques/justifications des alertes.
-Elle n'est jamais commitée : les participants clonent sans elle (rien à spoiler), l'animateur la distribue
-au lancement. Limite honnête : en clone local, un participant motivé peut se noter lui-même.*
+**At run time** the server needs the passphrase — either way:
+
+```bash
+ANSWERS_PASS=cK14…  docker compose up --build     # or:
+echo "cK14…" > data/answers.pass                  # one line, untracked
+```
+
+With it: everything is graded and the corrections reveal. **Without it (the dev's clone):
+practice mode** — everything playable, nothing graded, nothing revealed: the ciphertext opens
+into nothing. `PRACTICE=1` forces practice even with the key (rehearsals).
+
+**Honest limit**: anyone holding BOTH the repository and the passphrase can decrypt. The
+passphrase never leaves the facilitator (`ANSWERS_PASS` / `data/answers.pass`, both untracked),
+and the plaintext key never travels: it stays on the facilitator's machine or is deleted
+(`--rm`) after locking.
+
 
 ## Configuration
 

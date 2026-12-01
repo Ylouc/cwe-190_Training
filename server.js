@@ -13,30 +13,71 @@ const path = require("path");
 const crypto = require("crypto");
 const M = require("./public/math.js");
 const G = require("./public/grade.js");
+const CRYPTO = require("./answers-crypto.js");
 
 const PORT = Number(process.env.PORT || 8080);
 const PUB = path.join(__dirname, "public");
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const STATE_FILE = path.join(DATA_DIR, "state.json");
-const VERSION = "0.14.3";
+const VERSION = "0.15.0";
 const CONF_START = 50, CONF_CAP = 100;
 const SESSION_TTL_MS = 48 * 3600 * 1000; // anonymous leftovers are purged after 48 h
 
 /* ------------------------------------------------------------------ */
 /* Clé de réponses (answers.json) — distribute at session start         */
 /* ------------------------------------------------------------------ */
+/* the passphrase never leaves the facilitator: env, or a one-line untracked file */
+function loadPass() {
+  if (process.env.ANSWERS_PASS) return String(process.env.ANSWERS_PASS);
+  for (const f of [path.join(DATA_DIR, "answers.pass"), path.join(__dirname, "answers.pass")]) {
+    try {
+      const p = fs.readFileSync(f, "utf8").trim();
+      if (p) return p;
+    } catch (e) { /* try next */ }
+  }
+  return null;
+}
+
+function tryPlaintext(f) {
+  try {
+    const data = JSON.parse(fs.readFileSync(f, "utf8"));
+    return (data && data.exercises && data.alerts) ? { data, file: f } : null;
+  } catch (e) { return null; }
+}
+
+function trySealed(f, pass) {
+  try {
+    const env = JSON.parse(fs.readFileSync(f, "utf8"));
+    const data = CRYPTO.open(env, pass || "");
+    return (data && data.exercises && data.alerts) ? { data, file: f, sealed: true } : null;
+  } catch (e) { return null; }
+}
+
 function loadAnswers() {
   if (process.env.PRACTICE === "1") return { data: null, file: null };  // forced practice (rehearsal)
-  const candidates = [
-    process.env.ANSWERS_FILE,
+
+  /* explicit setups are authoritative: no accidental fallback to another key */
+  if (process.env.ANSWERS_ENC_FILE) return trySealed(process.env.ANSWERS_ENC_FILE, loadPass()) || { data: null, file: null };
+  if (process.env.ANSWERS_FILE) return tryPlaintext(process.env.ANSWERS_FILE) || { data: null, file: null };
+
+  /* discovery: the plaintext key if the facilitator left one… */
+  const plain = [
     path.join(DATA_DIR, "answers.json"),
     path.join(__dirname, "answers.json")
-  ].filter(Boolean);
-  for (const f of candidates) {
-    try {
-      const data = JSON.parse(fs.readFileSync(f, "utf8"));
-      if (data && data.exercises && data.alerts) return { data, file: f };
-    } catch (e) { /* try next */ }
+  ];
+  for (const f of plain) {
+    const got = tryPlaintext(f);
+    if (got) return got;
+  }
+  /* …otherwise the COMMITTED sealed key, if the passphrase is available */
+  const pass = loadPass();
+  const sealed = [
+    path.join(DATA_DIR, "answers.enc.json"),
+    path.join(__dirname, "answers.enc.json")
+  ];
+  for (const f of sealed) {
+    const got = trySealed(f, pass);
+    if (got) return got;
   }
   return { data: null, file: null };
 }
@@ -452,7 +493,9 @@ server.listen(PORT, () => {
   purgeSessions();
   setInterval(purgeSessions, 60 * 60 * 1000);
   console.log("[sprint-app] v" + VERSION + " ready on http://localhost:" + PORT);
-  console.log("[sprint-app] answer key: " + (ANSWERS.file ? "loaded (" + path.basename(ANSWERS.file) + ") — grading ON" : "MISSING — practice mode (see answers.sample.json)"));
+  console.log("[sprint-app] answer key: " + (ANSWERS && ANSWERS.file
+    ? "loaded (" + path.basename(ANSWERS.file) + (ANSWERS.sealed ? ", sealed 🔒" : "") + ") — grading ON"
+    : "MISSING or sealed without ANSWERS_PASS — practice mode (see answers.sample.json)"));
 });
 process.on("SIGTERM", () => { scheduleSave(); setTimeout(() => process.exit(0), 400); });
 process.on("SIGINT", () => { scheduleSave(); setTimeout(() => process.exit(0), 400); });
