@@ -14,9 +14,4 @@ services:
       # un simple `docker compose restart` suffit après une modif de server.js
       - ./server.js:/app/server.js:ro
       - ./answers.json:/app/answers.json:ro
-      # la clé CHIFFRÉE (committée) — seule ta passphrase (ANSWERS_PASS ou
-      # data/answers.pass) l'ouvre ; sans elle : MODE PRACTICE
-      - ./answers.enc.json:/app/answers.enc.json:ro
-    environment:
-      ANSWERS_PASS: ${ANSWERS_PASS:-}
     restart: unless-stopped

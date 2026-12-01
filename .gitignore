@@ -3,5 +3,3 @@ node_modules/
 *.log
 # answer key — facilitator-only, never committed (see answers.sample.json)
 answers.json
-# the passphrase stays with the facilitator
-answers.pass

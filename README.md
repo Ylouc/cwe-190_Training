@@ -43,31 +43,18 @@ Without it: *practice mode* — everything is playable, nothing is graded, nothi
 > If `data/` is owned by root (created by the Docker container), local runs can't persist scores:
 > `sudo chown -R $USER data/` — or just run the app in Docker.
 
-## The answer key — *la clé de réponses* 🔒
+## The answer key — *la clé de réponses*
 
-**Committed:** `answers.enc.json` — the answer key **sealed** (AES-256-GCM, PBKDF2-SHA256,
-`node:crypto` only). **Never committed:** `answers.json` (plaintext) and the passphrase.
+The key ships **inside the repository under a neutral name: `defaults.json`** — a file nobody
+opens by curiosity (it reads like boring default settings). It is **server-side only**: never
+served to the browser, never fetched by the client — the front-end gets answers only through the
+correction reveals.
 
-```bash
-node lock-answers.js                 # seals answers.json → answers.enc.json, prints a passphrase
-node lock-answers.js --pass "yours"  # uses your own passphrase (--rm deletes the plaintext)
-```
-
-**At run time** the server needs the passphrase — either way:
-
-```bash
-ANSWERS_PASS=cK14…  docker compose up --build     # or:
-echo "cK14…" > data/answers.pass                  # one line, untracked
-```
-
-With it: everything is graded and the corrections reveal. **Without it (the dev's clone):
-practice mode** — everything playable, nothing graded, nothing revealed: the ciphertext opens
-into nothing. `PRACTICE=1` forces practice even with the key (rehearsals).
-
-**Honest limit**: anyone holding BOTH the repository and the passphrase can decrypt. The
-passphrase never leaves the facilitator (`ANSWERS_PASS` / `data/answers.pass`, both untracked),
-and the plaintext key never travels: it stays on the facilitator's machine or is deleted
-(`--rm`) after locking.
+- local override: a plaintext `answers.json` next to `server.js` (git-ignored) takes precedence,
+  or `ANSWERS_FILE=…` — handy for a facilitator variant.
+- `answers.sample.json` documents the format (rules, risks, verdicts, analyses).
+- **practice mode**: `PRACTICE=1` (rehearsals), or hide/remove `defaults.json` — everything is
+  playable, nothing is graded, nothing is revealed.
 
 
 ## Configuration
