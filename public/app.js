@@ -85,6 +85,14 @@ function paintState() {
   if (ni) ni.value = MY.name || "";
   const p0 = $("path0-state");
   if (p0) p0.textContent = solved >= 5 ? t("path.doneA0") : t("path.hereN", { n: solved });
+  const t5 = $("tab-a5");
+  if (t5) {
+    const done = allDone();
+    t5.disabled = !done;
+    t5.classList.toggle("locked", !done);
+    const lk = t5.querySelector(".tablock");
+    if (lk) lk.classList.toggle("hide-lock", done);
+  }
   const p1 = $("path1-state");
   if (p1) p1.textContent = (MY.acts || {}).a1 ? t("path.a1done") : t("path.here");
   STATE_HOOKS.forEach(fn => { try { fn(); } catch (e) { console.error("[state]", e); } });
@@ -126,7 +134,7 @@ async function resetScore() {
    Tabs — Act 0 / Act 1 playable, the rest is next iteration
    ===================================================================== */
 function showAct(act) {
-  ["a0", "a1", "a2", "a3", "a4"].forEach(a => {
+  ["a0", "a1", "a2", "a3", "a4", "a5"].forEach(a => {
     const pane = $("act-" + a);
     if (pane) pane.hidden = a !== act;
   });
@@ -135,75 +143,81 @@ function showAct(act) {
 }
 
 /* =====================================================================
-   Result card — exportable (copy Markdown / download)
+   Session recap (step 5) — the score and YOUR answers, unlocked only when
+   Acts 0 to 4 are done. The reveal rule still applies: an act whose
+   correction is not open yet shows "to reveal in the correction".
    ===================================================================== */
-function resultCard() {
-  const name = MY.name || (L() === "fr" ? "anonyme" : "anonymous");
-  const lines = [
-    t("res.title", { name }),
-    "",
-    t("res.act0lab")
-  ];
-  const a1 = (MY.acts || {}).a1;
-  if (a1 && typeof a1.total === "number") {
-    lines.push(t("res.act1", { total: a1.total, max: a1.max, pct: a1.percent }));
-  } else if (a1 && a1.submitted) {
-    lines.push(t("res.act1pending"));        // the score is revealed in the correction
-  } else {
-    lines.push(t("res.act1none"));
-  }
-  const withWhy = ((a1 && a1.reasons) || []).filter(p => p && p.why);
-  if (withWhy.length) {
-    lines.push("", t("res.act1why"));
-    withWhy.forEach(p => lines.push("- " + p.id + " — " + p.why));
-  }
-  const a2 = (MY.acts || {}).a2;
-  if (a2 && typeof a2.total === "number") {
-    lines.push(t("res.act2", { total: a2.total, max: a2.max, pct: a2.percent }));
-  } else if (a2 && a2.submitted) {
-    lines.push(t("res.act2pending"));        // the score is revealed in the correction
-  } else {
-    lines.push(t("res.act2none"));
-  }
-  const vWhy = ((a2 && a2.reasons) || []).filter(p => p && p.why);
-  if (vWhy.length) {
-    lines.push("", t("res.act2why"));
-    vWhy.forEach(p => lines.push("- " + p.id + " [" + (p.verdict === "tp" ? "TP" : "FP") + "] — " + p.why));
-  }
-  const a3 = (MY.acts || {}).a3;
-  if (a3 && typeof a3.total === "number") {
-    lines.push(t("res.act3", { total: a3.total, max: a3.max, pct: a3.percent }));
-  } else if (a3 && a3.submitted) {
-    lines.push(t("res.act3pending"));        // the score is revealed in the correction
-  } else {
-    lines.push(t("res.act3none"));
-  }
-  const decs = ((a3 && a3.reasons) || []).filter(p => p && p.verdict);
-  if (decs.length) {
-    lines.push("", t("res.act3why"));
-    decs.forEach(p => lines.push("- " + p.id + " [" + (p.verdict === "reject" ? "REJECT" : "ACCEPT") + "]"));
-  }
-  const a4 = (MY.acts || {}).a4;
-  if (a4 && typeof a4.total === "number") {
-    lines.push(t("res.act4", { total: a4.total, max: a4.max, pct: a4.percent }));
-  } else if (a4 && a4.submitted) {
-    lines.push(t("res.act4pending"));
-  } else {
-    lines.push(t("res.act4none"));
-  }
-  const picks = ((a4 && a4.reasons) || []).filter(p => p && p.verdict);
-  if (picks.length) {
-    lines.push("", t("res.act4why"));
-    picks.forEach(p => lines.push("- " + p.id + " [" + String(p.verdict).toUpperCase() + "]"));
-  }
-  lines.push("", t("res.date", { date: new Date().toLocaleDateString(L() === "fr" ? "fr-FR" : "en-GB") }));
-  return lines.join("\n");
+const ACT_MAX = { a1: 10, a2: 12, a3: 12, a4: 10 };
+const ACT_ORDER = ["a1", "a2", "a3", "a4"];
+function escB(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
 }
-function paintResultCard() {
-  const out = $("res-text");
-  if (out) out.textContent = resultCard();
-  const sec = $("res");
-  if (sec) sec.hidden = !(((MY.lab || []).length > 0) || !!((MY.acts || {}).a1) || !!((MY.acts || {}).a2) || !!((MY.acts || {}).a3) || !!((MY.acts || {}).a4));
+function allDone() {
+  const acts = MY.acts || {};
+  return !!MY.labDone && ACT_ORDER.every(k => acts[k] && acts[k].submitted);
+}
+function actName(k) {
+  return k === "a1" ? t("tab.triage") : k === "a2" ? t("tab.ignore")
+    : k === "a3" ? t("tab.review") : t("tab.fix");
+}
+function actAnswers(k, acts) {
+  const reasons = (acts[k] && acts[k].reasons) || [];
+  const rows = reasons.map((p, i) => {
+    if (!p) return "";
+    if (k === "a1") {
+      return "<li><b>" + (i + 1) + ". " + escB(p.id) + "</b>"
+        + (p.why ? " — " + escB(p.why) : " — " + escB(t("a5.noWhy"))) + "</li>";
+    }
+    if (k === "a2") {
+      return "<li><b>" + escB(p.id) + " · " + (p.verdict === "tp" ? "TP" : "FP") + "</b>"
+        + (p.why ? " — " + escB(p.why) : " — " + escB(t("a5.noWhy"))) + "</li>";
+    }
+    if (k === "a3") {
+      return "<li><b>" + escB(p.id) + " · " + escB(p.verdict === "reject" ? t("a3.rejectShort") : t("a3.acceptShort")) + "</b></li>";
+    }
+    return "<li><b>" + escB(p.id) + " · " + escB(String(p.verdict || "").toUpperCase()) + "</b></li>";
+  }).join("");
+  return rows || "<li class='empty'>" + escB(t("a5.noAnswers")) + "</li>";
+}
+
+function paintBilan() {
+  const out = $("a5-recap");
+  if (!out) return;
+  if (!allDone()) {
+    out.innerHTML = "<div class='bilan-gate'>" + escB(t("a5.gate")) + "</div>";
+    return;
+  }
+  const acts = MY.acts || {};
+  let tot = 0, max = 0;
+  const hidden = [];
+  ACT_ORDER.forEach(k => {
+    const a = acts[k] || {};
+    if (typeof a.total === "number") { tot += a.total; max += a.max || ACT_MAX[k]; }
+    else { max += ACT_MAX[k]; hidden.push(actName(k)); }
+  });
+  const cards = ACT_ORDER.map(k => {
+    const a = acts[k] || {};
+    const rev = typeof a.total === "number";
+    const score = rev
+      ? "<span class='bilan-score'>" + a.total + "/" + (a.max || ACT_MAX[k]) + "</span>"
+      : "<span class='bilan-score hidden'>" + escB(t("a5.scoreHidden")) + "</span>";
+    return "<div class='bilan-act'>"
+      + "<div class='bilan-act-head'><b>" + escB(actName(k)) + "</b>" + score + "</div>"
+      + "<ol class='bilan-ans'>" + actAnswers(k, acts) + "</ol>"
+      + "</div>";
+  }).join("");
+  out.innerHTML =
+    "<div class='bilan-head'>"
+    + "<span class='lab-kicker'>" + escB(t("a5.kicker")) + "</span>"
+    + "<h2>" + escB(t("a5.title")) + "</h2>"
+    + "<p class='hint'>" + escB(t("a5.sub")) + "</p>"
+    + "<div class='bilan-total'><span>" + escB(t("a5.totalK")) + "</span><b>" + tot + " / " + max + "</b></div>"
+    + (hidden.length ? "<p class='bilan-hidden'>🔒 " + escB(t("a5.hiddenList")) + " " + hidden.join(" · ") + "</p>" : "")
+    + "</div>"
+    + "<div class='bilan-act'><div class='bilan-act-head'><b>" + escB(t("a5.act0")) + "</b></div></div>"
+    + cards;
 }
 
 /* =====================================================================
@@ -261,22 +275,9 @@ function initCore() {
     b.addEventListener("click", () => { if (!b.disabled) showAct(b.dataset.act); });
   });
 
-  /* result card */
-  onLang(paintResultCard);
-  onState(paintResultCard);
-  $("btn-res-copy").addEventListener("click", () => {
-    const md = resultCard();
-    if (navigator.clipboard) navigator.clipboard.writeText(md).then(() => toast(t("res.copied")));
-    else toast(t("res.copied"));
-  });
-  $("btn-res-dl").addEventListener("click", () => {
-    const md = resultCard();
-    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "ambassador-sprint-result.md";
-    document.body.appendChild(a); a.click(); a.remove();
-  });
+  /* session recap (step 5) */
+  onLang(paintBilan);
+  onState(paintBilan);
 
   showAct("a0");
 }
@@ -302,4 +303,4 @@ window.APP = {
   applyStatic,
   rebuildAll,
 };
-window.APP_RES_MD = resultCard;
+window.APP_BILAN = paintBilan;

@@ -75,6 +75,10 @@
 
   function render() {
     if (!host) return;
+    if (st.a1ok && st.written && st.a3ok && !st.reported) {
+      st.reported = true;                       // Act 0 done → the recap can unlock
+      try { A.api("/api/lab", { method: "POST", body: "{}" }); } catch (e) {}
+    }
     paintTop();
     paintRail();
     paintStage();

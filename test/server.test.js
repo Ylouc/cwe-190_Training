@@ -222,6 +222,15 @@ test("server — Act 4 sprint fix: silent submit, ONE reveal, then locked", asyn
   assert.equal(locked.data.messageKey, "err.locked", "no re-picking after the correction");
 });
 
+test("server — POST /api/lab marks Act 0 done, and the state remembers it", async () => {
+  cookie = "";
+  let st = await call(PORT_A, "/api/state");
+  assert.ok(!st.data.labDone, "the lab is not done at first");
+  await call(PORT_A, "/api/lab", { method: "POST", body: "{}" });
+  st = await call(PORT_A, "/api/state");
+  assert.equal(st.data.labDone, true, "Act 0 completion is remembered (the recap gates on it)");
+});
+
 test("server — PRACTICE=1: playable, graded:false, no answer ever", async () => {
   cookie = "";
   const st = await call(PORT_B, "/api/state");

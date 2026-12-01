@@ -14,6 +14,7 @@ Two acts are playable, **FR/EN switchable**, guided step-by-step. Zero npm depen
 | **Act 2 · Qualification d'alerte** | ✅ | **the dev's justification IS the ticket**: 6 Snyk issues, each opening on a loud qualification card ([Faux positif] / [Vrai positif] + an explicit 100-600 char justification, guided by the verdict — FP: the code proof; TP: the proof AND the decision, fix or accept the risk). Silent submit → debrief shows the six qualifications AS WRITTEN → correction reveals the qualification THAT HOLDS once and locks — *qualification d'alerte : FP = la preuve de code ; TP = la preuve ET la décision (corriger, ou accepter le risque)* |
 | **Act 3 · Lead dev review** | ✅ | **you are the lead dev**: 6 ignore requests from your teammates — a large code panel (several files, tabs) on the left, the dev's explicit request on the right, then **[✓ Accept] / [✕ Reject]**. Some hold (a real proof, a real contract), some fall ("we check malloc", "nobody complained", "never happens in practice"). Silent submit → debrief of YOUR six decisions → correction reveals the lead's analysis once and locks — *revue lead dev : le code en onglets, la demande du dev, accepter ou refuser* |
 | **Act 4 · Sprint fix** | ✅ | **5 bugs, the vulnerable code + 4 candidate fixes in code** — the dev merges the one that holds (the fix that refuses BEFORE the computation, in the wide type). Traps: the check after the wrap, the cast after the multiply, the dead check, the dead null-check. Silent submit → debrief of YOUR picks → correction shows the winning fix + one line per trap, once, then locked — *sprint fix : refuser avant, ou réparer après* |
+| **Étape 5 · Bilan** | ✅ | **verrouillée tant que les actes 0 à 4 ne sont pas joués** : le score total (règle de révélation respectée — un acte sans correction ouverte reste à « à révéler ») et le rappel de toutes tes réponses, acte par acte. — *le bilan : score + rappel, pour le débrief* |
 
 ## Run it — *le lancer*
 
@@ -81,10 +82,11 @@ allocating* (each term of the guard explained on hover).
 *FR — modules 1 et 2 sont guidés : une consigne, une action, un retour visuel, puis une **question de
 compréhension bloquante**. Bouton **« Montre-moi »** à chaque étape, puis **mode libre**.*
 
-## Result card — *la fiche résultat*
+## Bilan — *le recap*
 
-Local-first model (each participant runs their own instance): no central scoreboard. Instead, an
-**exportable result card** (copy Markdown / download) to drop in the team chat for the collective debrief.
+Step 5 (tab « Bilan ») unlocks only when Acts 0 to 4 are done: the **total score** (an act whose
+correction is not open yet shows « to reveal in the correction » — never its number) and the
+**recap of every answer**, act by act. That screen drives the collective debrief.
 
 ## API (summary)
 
@@ -102,6 +104,7 @@ Local-first model (each participant runs their own instance): no central scorebo
 | `POST /api/review/correction` | session | THE Act 3 reveal (once): the lead's analysis + score — then locked |
 | `POST /api/fix/submit` | session | grade the Act 4 picks (5 bugs, a/b/c/d) — answers NOTHING |
 | `POST /api/fix/correction` | session | THE Act 4 reveal (once): the fix that holds + the traps + score — then locked |
+| `POST /api/lab` | session | Act 0 done (Lab 01, formative) — gates the recap |
 | `POST /api/reset` | session | reset one's own progress |
 
 ## Dev notes — *notes de dev*
@@ -120,7 +123,7 @@ Local-first model (each participant runs their own instance): no central scorebo
 ### FR — En bref
 
 Les cinq actes sont jouables (**Comprendre CWE-190** + **Priorisation** + **Qualification d'alerte** + **Revue lead dev** + **Sprint fix**), bilingue FR/EN,
-parcours guidé bloquant puis mode libre, notation serveur via une clé hors dépôt, fiche résultat
+parcours guidé bloquant puis mode libre, notation serveur via une clé hors dépôt, bilan final
 exportable pour le débrief collectif. Chaque acte noté suit le même contrat : soumission muette →
 débrief = tes réponses → « Voir la correction » révèle la vérité UNE fois et verrouille.
 Suite : ticket FP rédigé, acceptation, sprint fix — voir `answers.sample.json`

@@ -20,6 +20,7 @@
     <button class="tab" data-act="a2"><span class="num">2</span> <span data-i18n="tab.ignore">Ignore request</span></button>
     <button class="tab" data-act="a3"><span class="num">3</span> <span data-i18n="tab.review">Lead review</span></button>
     <button class="tab" data-act="a4"><span class="num">4</span> <span data-i18n="tab.fix">Sprint fix</span></button>
+    <button class="tab locked" id="tab-a5" disabled data-act="a5" data-i18n-title="a5.tabTip"><span class="num">5</span> <span class="tablock">🔒</span> <span data-i18n="tab.bilan">Recap</span></button>
   </nav>
   <div class="hright">
     <span class="api-dot" id="api-dot" title="Server connection"></span>
@@ -305,18 +306,12 @@
 </section>
 </div><!-- /act-a4 -->
 
-<!-- ================= result card ================= -->
-<section id="res" class="mod m-path lab-mode" hidden>
-  <header class="mhead">
-    <span class="mnum">🏅</span>
-    <div><h2 data-i18n="res.h">Your result card</h2><p data-i18n="res.p"></p></div>
-  </header>
-  <pre id="res-text" class="rescard"></pre>
-  <div class="aend">
-    <button id="btn-res-copy" class="solid" data-i18n="res.copy">⧉ Copy as Markdown</button>
-    <button id="btn-res-dl" class="ghost2" data-i18n="res.dl">⤓ Download .md</button>
-  </div>
+<!-- ================= ACT 5 : bilan (recap) ================= -->
+<div id="act-a5" hidden>
+<section id="a5" class="mod lab-mode">
+  <div id="a5-recap"></div>
 </section>
+</div><!-- /act-a5 -->
 
 <footer class="foot" data-i18n="foot">SafeCode Ambassador training</footer>
 

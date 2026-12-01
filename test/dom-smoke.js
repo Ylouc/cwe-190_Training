@@ -553,6 +553,45 @@ test("smoke — Act 4 practice and failed correction: the button explains instea
   assert.ok(toastTxt.indexOf("restart") >= 0 || toastTxt.indexOf("redémarre") >= 0, "the failure explains: restart the server");
 });
 
+test("smoke — the recap (step 5) unlocks at the end, and the result card is gone", async () => {
+  /* the exportable result card has been demolished */
+  assert.strictEqual($("res"), null, "no result card anywhere");
+  assert.strictEqual($("btn-res-copy"), null, "no export buttons");
+  assert.strictEqual(window.APP_RES_MD, undefined, "no markdown export");
+
+  /* locked while the session is incomplete */
+  const tab = $("tab-a5");
+  assert.ok(tab, "the recap tab exists");
+  assert.strictEqual(tab.disabled, true, "locked before Acts 0-4 are done");
+  const gateTxt = text($("a5-recap"));
+  assert.ok(gateTxt.indexOf("unlocks") >= 0 || gateTxt.indexOf("s'ouvre") >= 0, "the gate explains");
+
+  /* finish everything: the lab + the four acts */
+  const MY = window.APP.state();
+  MY.labDone = true;
+  MY.acts = {
+    a1: { submitted: true, revealed: true, total: 8, max: 10, reasons: [{ id: "AL-1082", why: "exploited first" }] },
+    a2: { submitted: true, revealed: true, total: 10, max: 12, reasons: [{ id: "IGN-301", verdict: "fp", why: "the guard on lines 88-90" }] },
+    a3: { submitted: true, revealed: false, reasons: [{ id: "IR-401", verdict: "accept" }] },
+    a4: { submitted: true, revealed: false, reasons: [{ id: "FIX-501", verdict: "c" }] }
+  };
+  window.APP.rebuildAll();
+  assert.strictEqual($("tab-a5").disabled, false, "unlocked once Acts 0-4 are done");
+  assert.ok($("tab-a5").querySelector(".tablock").className.indexOf("hide-lock") >= 0, "the lock glyph goes away");
+
+  $("tab-a5").dispatch("click", {});
+  assert.strictEqual($("act-a5").hidden, false, "the recap opens");
+  const recap = text($("a5-recap"));
+  assert.ok(recap.indexOf("18 / 44") >= 0, "the total counts only the revealed acts (8+10), max 44");
+  assert.ok(recap.indexOf("8/10") >= 0 && recap.indexOf("10/12") >= 0, "per-act scores");
+  assert.ok(recap.indexOf("to reveal in the correction") >= 0 || recap.indexOf("à révéler dans la correction") >= 0,
+    "unrevealed acts leak no score");
+  assert.ok(recap.indexOf("8/12") < 0, "no hidden score number");
+  assert.ok(recap.indexOf("exploited first") >= 0, "your Act 1 reason is in the recap");
+  assert.ok(recap.indexOf("IR-401") >= 0 && recap.indexOf("FIX-501") >= 0, "your decisions and picks are in the recap");
+  assert.ok(recap.indexOf("Lab 01") >= 0, "Act 0 sits there as the formative line");
+});
+
 test("smoke — beat 1: a wrong answer retries, the wrapped 32,704 reveals the buffer", () => {
   const S = window.ACT0SCENE._test;
   S.answer1("exact");

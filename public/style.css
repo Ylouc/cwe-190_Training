@@ -2408,3 +2408,32 @@ main{padding-bottom:0}
   .fixres{flex-direction:column}
   .fixres-k{flex:1 1 auto}
 }
+
+/* ---------- step 5 — the session recap ---------- */
+.tablock{margin:0 2px}
+.tablock.hide-lock{display:none}
+.bilan-gate{
+  max-width:760px;margin:60px auto;padding:28px 32px;border:2px dashed var(--line2);
+  background:var(--paper-2);font:700 15px/1.6 var(--sans);color:var(--ink2);text-align:center
+}
+.bilan-head{max-width:940px;margin:0 auto;padding:26px 20px 4px}
+.bilan-head h2{margin:6px 0 4px}
+.bilan-total{
+  display:flex;align-items:baseline;gap:16px;margin:14px 0 4px;padding:14px 18px;
+  border:2px solid var(--ink);background:var(--yellow-soft);box-shadow:var(--hard-shadow)
+}
+.bilan-total span{font:800 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bilan-total b{font:800 30px var(--sans);color:var(--ink)}
+.bilan-hidden{margin:8px 0 0;font:italic 400 12.5px/1.5 var(--sans);color:var(--muted);overflow-wrap:anywhere}
+.bilan-act{max-width:940px;margin:14px auto;border:1.5px solid var(--ink);background:var(--card);box-shadow:var(--soft-shadow)}
+.bilan-act-head{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:11px 16px;border-bottom:1px solid var(--line2);background:var(--paper-2)
+}
+.bilan-act-head b{font:800 12.5px var(--sans);text-transform:uppercase;letter-spacing:.03em}
+.bilan-score{flex:0 0 auto;font:800 14px var(--mono);color:var(--ink)}
+.bilan-score.hidden{font:700 11px var(--mono);color:var(--muted);text-transform:uppercase}
+.bilan-ans{margin:0;padding:10px 16px 12px 38px}
+.bilan-ans li{margin:6px 0;font:400 13.5px/1.6 var(--sans);color:var(--ink2);overflow-wrap:anywhere}
+.bilan-ans li b{color:var(--ink);font:800 12.5px var(--mono)}
+.bilan-ans li.empty{list-style:none;margin-left:-22px;color:var(--muted);font-style:italic}

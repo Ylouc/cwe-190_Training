@@ -18,7 +18,7 @@ const PORT = Number(process.env.PORT || 8080);
 const PUB = path.join(__dirname, "public");
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const STATE_FILE = path.join(DATA_DIR, "state.json");
-const VERSION = "0.13.2";
+const VERSION = "0.14.0";
 const CONF_START = 50, CONF_CAP = 100;
 const SESSION_TTL_MS = 48 * 3600 * 1000; // anonymous leftovers are purged after 48 h
 
@@ -189,7 +189,7 @@ async function api(req, res, route) {
     if (actsOut.a4) actsOut.a4 = sanitizeAct(actsOut.a4);
     return send(res, 200, {
       ok: true, name: s.name, conf: s.conf,
-      lab: Object.keys(s.lab), acts: actsOut,
+      lab: Object.keys(s.lab), labDone: !!s.labDone, acts: actsOut,
       graded: GRADED(), version: VERSION
     }, extra.headers);
   }
@@ -403,6 +403,13 @@ async function api(req, res, route) {
     if (!a4 || !a4.result) return send(res, 400, { ok: false, messageKey: "err.fixIncomplete" });
     if (!a4.revealed) { a4.revealed = true; scheduleSave(); }
     return send(res, 200, { ok: true, graded: true, result: a4.result });
+  }
+
+  /* ----- POST /api/lab : le Lab 01 est terminé (Acte 0, formatif) ----- */
+  if (method === "POST" && route === "/api/lab") {
+    if (!session) return send(res, 400, { ok: false, messageKey: "err.noSession" });
+    if (!session.labDone) { session.labDone = Date.now(); scheduleSave(); }
+    return send(res, 200, { ok: true, labDone: true });
   }
 
   /* ----- POST /api/reset : réinit. du progrès de la session courante ----- */
