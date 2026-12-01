@@ -145,6 +145,11 @@ function resultCard() {
   const a1 = (MY.acts || {}).a1;
   if (a1 && typeof a1.total === "number") {
     lines.push(t("res.act1", { total: a1.total, max: a1.max, pct: a1.percent }));
+    const withWhy = (a1.picks || []).filter(p => p && p.why);
+    if (withWhy.length) {
+      lines.push("", t("res.act1why"));
+      withWhy.forEach(p => lines.push("- " + p.id + " — " + p.why));
+    }
   } else {
     lines.push(t("res.act1none"));
   }

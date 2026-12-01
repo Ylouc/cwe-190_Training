@@ -20,7 +20,7 @@ const APP_PASS = process.env.APP_PASS || "sprint190";
 const PUB = path.join(__dirname, "public");
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const STATE_FILE = path.join(DATA_DIR, "state.json");
-const VERSION = "0.4.4";
+const VERSION = "0.4.5";
 const CONF_START = 50, CONF_CAP = 100;
 const SESSION_TTL_MS = 48 * 3600 * 1000; // anonymous leftovers are purged after 48 h
 
@@ -217,6 +217,7 @@ async function api(req, res, route) {
     const answersAlerts = ANSWERS.data.alerts;
     const ids = Object.keys(answersAlerts);
     const order = (Array.isArray(body.order) ? body.order : []).map(String);
+    const justifs = (body.justifs && typeof body.justifs === "object") ? body.justifs : {};
     const uniq = new Set(order);
     if (uniq.size !== ids.length || order.some(id => !answersAlerts[id])) {
       return send(res, 400, { ok: false, messageKey: "err.triageIncomplete" });
@@ -228,7 +229,7 @@ async function api(req, res, route) {
       total: result.total,
       max: result.max,
       percent: result.percent,
-      picks: result.per.map(p => ({ id: p.id, r: p.pts }))
+      picks: result.per.map(p => ({ id: p.id, r: p.pts, why: String(justifs[p.id] || "").trim().slice(0, 240) }))
     };
     scheduleSave();
     return send(res, 200, { ok: true, graded: true, result });

@@ -90,6 +90,7 @@ function parseFragment(html, parentEl) {
 }
 function addText(el, txt) {
   if (!el || !txt || !el.children) return;
+  if (el.tagName === "TEXTAREA") el.value = (el.value || "") + txt;   // like a real <textarea>
   el.childNodes.push(newTextNode(txt));
 }
 

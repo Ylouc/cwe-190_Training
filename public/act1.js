@@ -22,6 +22,7 @@
   let host = null, top = null, rail = null, stage = null;
   let order = null;                 // [id,…] in the participant's priority order
   let opened = {};                  // {id:true} — read tickets
+  let justifs = {};                 // {id:text} — why this position (one line)
   let openId = null;                // currently expanded ticket
   let result = null, submitted = false;
 
@@ -186,6 +187,9 @@
       + "<div class='tmeta'>" + a.service + " · <span class='mono'>" + a.where + "</span></div>"
       + "<pre class='tsnip'>" + codeHTML(a.snippet) + "</pre>"
       + "<p class='tctx'>" + pick(a.context) + "</p>"
+      + "<div class='tjustif-wrap'><span class='tjustif-k'>" + esc(t("a1.justifLabel")) + "</span>"
+      +   "<textarea class='tjustif' rows='2' maxlength='240' data-j='" + a.id + "' placeholder='"
+      +   esc(t("a1.justifPh")) + "'>" + esc(justifs[a.id] || "") + "</textarea></div>"
       + (nextUnread ? "<button class='tlink2' data-next-open='1'>" + esc(t("a1.next")) + "</button>" : "")
       + "</div>";
   }
@@ -205,6 +209,10 @@
     });
     const nx = stage.querySelector("[data-next-open]");
     if (nx) nx.addEventListener("click", () => { const id = nextUnreadId(openId); if (id) toggleOpen(id); });
+    Array.prototype.forEach.call(stage.querySelectorAll(".tjustif"), ta => {
+      ta.addEventListener("input", () => { justifs[ta.dataset.j] = ta.value; });   // silent: no re-render
+      ta.addEventListener("keydown", e => e.stopPropagation());
+    });
   }
 
   function toggleOpen(id) {
@@ -238,7 +246,7 @@
     if (btn) { btn.disabled = true; btn.textContent = t("a1.submitting"); }
     const r = await A.api("/api/triage/submit", {
       method: "POST",
-      body: JSON.stringify({ order: order })
+      body: JSON.stringify({ order: order, justifs: justifs })
     });
     if (btn) { btn.disabled = false; btn.textContent = t("a1.submit"); }
     const d = r.data || {};
@@ -286,6 +294,9 @@
         + "<b class='rtid'>" + r.id + "</b>"
         + "<span class='rmove'>" + moveGlyph(r.you, r.platform) + " " + r.platform + "</span>"
         + deltaChip(r)
+        + (justifs[r.id]
+          ? "<div class='rwhyyou'><b class='rwhyk'>" + esc(t("a1.yourWhy")) + "</b>" + esc(justifs[r.id]) + "</div>"
+          : "")
         + "</li>";
     }).join("");
     const plat = result.platformOrder.map((id, i) => {
@@ -318,7 +329,7 @@
   }
 
   function reset() {
-    submitted = false; result = null; opened = {}; openId = null; order = null;
+    submitted = false; result = null; opened = {}; justifs = {}; openId = null; order = null;
     render();
   }
 
@@ -326,7 +337,7 @@
   window.ACT1 = {
     init,
     _test: {
-      state: () => ({ order, opened, openId, submitted, result }),
+      state: () => ({ order, opened, justifs, openId, submitted, result }),
       open: (id) => toggleOpen(id),
       move: (id, dir) => move(id, dir),
       submit: () => submit(),

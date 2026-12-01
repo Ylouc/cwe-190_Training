@@ -84,6 +84,13 @@ test("smoke — Act 1: accordion, side arrows, submit and the server debrief", a
   S.move("AL-1055", +1);
   assert.strictEqual(S.state().order[1], "AL-1055", "and one step back down");
 
+  /* a one-line reason for the position (kept aside while reading) */
+  S.open("AL-1082");
+  const ta = q(".tjustif");
+  assert.ok(ta, "justification field in the opened ticket");
+  ta.value = "exploited in the wild — fix first";
+  ta.dispatch("input", {});
+
   /* submit → server debrief (stubbed answers.json) */
   await S.submit();
   assert.ok(S.state().submitted, "submitted");
@@ -92,6 +99,7 @@ test("smoke — Act 1: accordion, side arrows, submit and the server debrief", a
   assert.ok(recap.indexOf("Verify, then close") >= 0, "the why is revealed after submit");
   assert.ok(recap.indexOf("exact") >= 0 || recap.indexOf("pile") >= 0, "per-position chips shown");
   assert.ok(text($("a1-rail")).indexOf("10/10") >= 0, "score chip on the rail");
+  assert.ok(text($("a1-stage")).indexOf("exploited in the wild — fix first") >= 0, "the participant's reason shown in the debrief");
 
   /* retry resets the board */
   $("a1-rail").querySelector("[data-retry]").dispatch("click", {});

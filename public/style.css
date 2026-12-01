@@ -2017,7 +2017,7 @@ main{padding-bottom:0}
   font:800 10px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--muted);
 }
 .rrank{list-style:none;margin:0;padding:0}
-.rrow{display:flex;align-items:center;gap:11px;padding:12px 14px;border-bottom:1px solid var(--line2)}
+.rrow{display:flex;align-items:center;gap:11px;padding:12px 14px;border-bottom:1px solid var(--line2);flex-wrap:wrap}
 .rrow:last-child{border-bottom:0}
 .rrow.plat{align-items:flex-start}
 .rpos{width:24px;font:900 16px var(--mono);color:var(--muted);flex:0 0 auto}
@@ -2087,4 +2087,26 @@ main{padding-bottom:0}
 .timpact p{margin:5px 0 0;font:800 13.5px/1.5 var(--sans);color:var(--ink)}
 @media (max-width:620px){
   .info-i::after{width:200px;left:auto;right:0;transform:none}
+}
+
+/* ---------- one-line reason per position (inside the opened ticket) ---------- */
+.tjustif-wrap{margin-top:14px;padding:10px 12px;border:1.5px dashed var(--line2);background:var(--paper-2)}
+.tjustif-k{
+  display:block;margin-bottom:6px;
+  font:700 8px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--muted);
+}
+.tjustif{
+  width:100%;min-height:48px;resize:vertical;
+  border:1.5px solid var(--ink);background:var(--card);color:var(--ink);
+  font:400 13px/1.5 var(--sans);padding:8px 10px;
+}
+.tjustif::placeholder{color:var(--muted);font-size:12.5px}
+.tjustif:focus{outline:2px solid var(--yellow);outline-offset:1px}
+.rwhyyou{
+  flex:0 0 100%;margin:5px 0 0 34px;padding-left:10px;border-left:3px solid var(--yellow);
+  font:italic 400 12.5px/1.5 var(--sans);color:var(--ink2);
+}
+.rwhyk{
+  margin-right:6px;font-style:normal;
+  font:700 8px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--muted);
 }
