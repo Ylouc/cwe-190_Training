@@ -311,81 +311,101 @@ test("smoke — Act 2: a failed correction says why (stale API / offline)", asyn
 });
 
 const A3_IDS = ["IGN-301", "IGN-302", "IGN-303", "IGN-304", "IGN-305", "IGN-306"];
+const LONG = (tag) => tag + " — the guard on lines 88-90 refuses every wrapping pair before the multiply, so the scanner's claim cannot happen; we close as false positive with an intent comment.";
 
-test("smoke — Act 3: the Snyk ignore request — qualify, explain, file", async () => {
+test("smoke — Act 3: the dev's ignore request IS the ticket", async () => {
   const S = window.ACT3._test;
   const lab = $("a3-lab");
   assert.ok(lab, "Act 3 lab mounts");
   assert.strictEqual(lab.querySelectorAll(".trow").length, 6, "six Snyk issues");
-  assert.ok(text($("a3-top")).indexOf("Ignore") >= 0 || text($("a3-top")).indexOf("ignore") >= 0, "act title in the top bar");
 
   S.open("IGN-301");
   let row = lab.querySelector(".trow.open");
   assert.ok(row, "IGN-301 expanded");
-  assert.ok(text(row).indexOf("IGNORE REQUEST") < 0, "the form is not confused with the issue");
-  assert.ok(text(row).toLowerCase().indexOf("ignore request") >= 0 || text(row).indexOf("demande d'ignore") >= 0, "the request form is on the ticket");
-  assert.ok(row.querySelector(".tsnip") && row.querySelector(".cl.hot"), "numbered code, flagged line");
-  const btns = row.querySelectorAll(".vbtn");
-  assert.strictEqual(btns.length, 2, "two buttons: Faux positif / Vrai positif");
-  let label = text(row.querySelector(".proof-k"));
-  assert.ok(label.indexOf("Your reason") >= 0 || label.indexOf("Ta raison") >= 0, "generic reason before the verdict");
 
-  /* the reason label follows the verdict — FP: the proof, TP: the acceptance */
-  btns[1].dispatch("click", {});
+  /* the dev's request card is the centerpiece: at the TOP of the ticket */
+  const card = row.querySelector(".ign-card");
+  assert.ok(card, "the ignore-request card is on the ticket");
+  const body = row.querySelector(".tbody");
+  assert.ok(body.childNodes[0].className.indexOf("ign-card") >= 0, "the request card comes FIRST — above the Snyk issue");
+  const cardTxt = text(card).toLowerCase();
+  assert.ok(cardTxt.indexOf("ignore request") >= 0 || cardTxt.indexOf("demande d'ignore") >= 0, "the card announces YOUR request");
+  assert.ok(text(row.querySelector(".ign-ref")).toLowerCase().indexOf("issue") >= 0, "the alert is demoted to a reference");
+  const ta = card.querySelector(".ign-desc");
+  assert.ok(ta, "a real description field");
+  assert.strictEqual(ta.getAttribute("rows"), "6", "a big field, not a one-liner");
+  assert.strictEqual(ta.getAttribute("maxlength"), "600", "up to 600 characters");
+  assert.ok(row.querySelector(".tsnip") && row.querySelector(".cl.hot"), "the Snyk code is still there, below");
+
+  /* the guide and the placeholder follow the verdict */
+  let help = text(card.querySelector(".ign-help"));
+  assert.ok(help.indexOf("Qualify first") >= 0 || help.indexOf("Qualifie d'abord") >= 0, "generic guide before the verdict");
+  card.querySelectorAll(".vbtn")[1].dispatch("click", {});
   row = $("a3-lab").querySelector(".trow.open");
-  label = text(row.querySelector(".proof-k"));
-  assert.ok(label.indexOf("accept the risk") >= 0 || label.indexOf("accepte le risque") >= 0, "TP → why do we accept the risk?");
+  help = text(row.querySelector(".ign-help"));
+  assert.ok(help.indexOf("CONTRACT") >= 0 || help.indexOf("CONTRAT") >= 0, "TP → the acceptance-contract guide");
+  let ph = row.querySelector(".ign-desc").getAttribute("placeholder") || "";
+  assert.ok(ph.indexOf("accept the risk") >= 0 || ph.indexOf("accepte le risque") >= 0, "TP → the placeholder asks for control/owner/expiry");
   row.querySelectorAll(".vbtn")[0].dispatch("click", {});
   row = $("a3-lab").querySelector(".trow.open");
-  label = text(row.querySelector(".proof-k"));
-  assert.ok(label.indexOf("false positive") >= 0 || label.indexOf("faux positif") >= 0, "FP → why is it a false positive?");
+  help = text(row.querySelector(".ign-help"));
+  assert.ok(help.indexOf("PROOF") >= 0 || help.indexOf("PREUVE") >= 0, "FP → the code-proof guide");
+  ph = row.querySelector(".ign-desc").getAttribute("placeholder") || "";
+  assert.ok(ph.indexOf("line of code") >= 0 || ph.indexOf("ligne de code") >= 0, "FP → the placeholder asks for the code line");
   assert.strictEqual(S.state().verdicts["IGN-301"], "fp", "the last click wins");
 
-  const ta = row.querySelector(".tjustif");
-  ta.value = "lines 88-90 refuse before the multiply";
-  ta.dispatch("input", {});
+  /* the counter follows the typing live */
+  const ta2 = row.querySelector(".ign-desc");
+  ta2.value = "short";
+  ta2.dispatch("input", {});
+  assert.ok(text(row.querySelector(".ign-count")).indexOf("/600") >= 0, "live character counter");
+  assert.ok(row.querySelector(".ign-count").className.indexOf("short") >= 0, "marked red while under the minimum");
 
-  /* gates: a verdict AND a reason on every request */
+  /* gates: a verdict, and a REAL description (2-3 sentences) everywhere */
   await S.submit();
   assert.strictEqual(S.state().submitted, false, "not all issues qualified");
   assert.ok(text($("a3-rail").querySelector(".creason")).length > 0, "the rail says what is missing");
   A3_IDS.forEach(id => S.judge(id, id === "IGN-302" ? "tp" : "fp"));
-  A3_IDS.forEach(id => { if (id !== "IGN-301") S.proof(id, "raison " + id); });
-  S.proof("IGN-305", "");
+  A3_IDS.forEach(id => S.proof(id, LONG(id)));
+  S.proof("IGN-303", "too thin");
   await S.submit();
-  assert.strictEqual(S.state().submitted, false, "a missing reason blocks the filing");
-  S.proof("IGN-305", "admin console, dual review, fix sprint 42");
+  assert.strictEqual(S.state().submitted, false, "a thin description blocks the filing");
+  const say = text($("a3-rail").querySelector(".creason"));
+  assert.ok(say.indexOf("2-3") >= 0, "the rail demands a real description");
+  S.proof("IGN-303", LONG("IGN-303"));
 
-  /* file → debrief = YOUR requests, zero answer */
+  /* file → debrief = the six requests AS FILED, zero answer */
   await S.submit();
-  assert.ok(S.state().submitted, "requests filed");
+  assert.ok(S.state().submitted, "six explicit requests filed");
   const recap = text($("a3-stage"));
-  assert.ok(recap.indexOf("Your ignore requests") >= 0 || recap.indexOf("Tes demandes") >= 0, "the participant's own panel");
-  assert.ok(recap.indexOf("lines 88-90 refuse") >= 0, "the participant's own reason is the debrief content");
+  assert.ok(recap.indexOf("your six ignore requests") >= 0 || recap.indexOf("tes six demandes") >= 0, "the requests panel");
+  assert.strictEqual($("a3-stage").querySelectorAll(".ign-doc").length, 6, "six request documents, full width");
+  assert.ok(recap.indexOf("the guard on lines 88-90") >= 0, "the dev's description IS the debrief content");
   assert.ok(recap.indexOf("FAKE REQUEST") < 0 && recap.indexOf("DEMANDE FACTICE") < 0, "the model request stays behind the correction");
   assert.ok(text($("a3-rail")).indexOf("/12") < 0, "no score in the debrief rail");
   assert.ok(text($("a3-top")).indexOf("FILED") >= 0 || text($("a3-top")).indexOf("DÉPOSÉES") >= 0, "the top bar says filed, not scored");
 
-  /* the correction = the request that holds — once, then locked */
+  /* the correction = THE request that holds — once, then locked */
   $("a3-rail").querySelector("[data-correction]").dispatch("click", {});
   await tick();
   assert.strictEqual(S.state().view, "correction", "correction view open");
   assert.strictEqual(S.state().locked, true, "opening the correction locks the requests");
+  assert.ok($("a3-stage").querySelector(".ign-doc.model"), "the request that holds is shown as a document");
   const corr = text($("a3-stage"));
-  assert.ok(corr.indexOf("the request that holds") >= 0 || corr.indexOf("la demande qui tient") >= 0, "the model request is labelled");
+  assert.ok(corr.indexOf("the request that holds") >= 0 || corr.indexOf("la demande qui tient") >= 0, "labelled as the model");
   assert.ok(corr.indexOf("FAKE REQUEST") >= 0 || corr.indexOf("DEMANDE FACTICE") >= 0, "the model request is revealed");
   assert.ok(text($("a3-rail")).indexOf("10/12") >= 0, "the score appears only with the correction");
   assert.strictEqual($("a3-rail").querySelector("[data-retry]"), null, "no rewrite once the correction is open");
 
   $("a3-rail").querySelector("[data-debrief]").dispatch("click", {});
   assert.strictEqual(S.state().view, "debrief", "back to the debrief");
-  assert.ok(text($("a3-stage")).indexOf("lines 88-90 refuse") >= 0, "your requests again");
+  assert.ok(text($("a3-stage")).indexOf("the guard on lines 88-90") >= 0, "your requests again");
 });
 
 test("smoke — Act 3 practice and failed correction: the button explains instead of dying", async () => {
   const S = window.ACT3._test;
   S.reset();
-  A3_IDS.forEach(id => { S.judge(id, "fp"); S.proof(id, "raison " + id); });
+  A3_IDS.forEach(id => { S.judge(id, "fp"); S.proof(id, LONG(id)); });
   const realApi = window.APP.api;
   window.APP.api = (u, o) => (String(u).indexOf("/api/ignore/") >= 0
     ? Promise.resolve({ status: 200, data: { ok: true, graded: false, practice: true, submitted: true } })
@@ -401,7 +421,7 @@ test("smoke — Act 3 practice and failed correction: the button explains instea
 
   /* stale API (old server, new UI): the failure is announced, nothing gets locked */
   S.reset();
-  A3_IDS.forEach(id => { S.judge(id, "fp"); S.proof(id, "raison " + id); });
+  A3_IDS.forEach(id => { S.judge(id, "fp"); S.proof(id, LONG(id)); });
   window.APP.api = (u, o) => (String(u).indexOf("/api/ignore/submit") >= 0
     ? Promise.resolve({ status: 200, data: { ok: true, graded: true, submitted: true } })
     : Promise.resolve({ status: 404, data: { ok: false, messageKey: "err.unknownRoute" } }));
@@ -410,8 +430,8 @@ test("smoke — Act 3 practice and failed correction: the button explains instea
   window.APP.api = realApi;
   assert.strictEqual(S.state().view, "debrief", "no correction without a payload");
   assert.strictEqual(S.state().locked, false, "a failed correction does not lock the requests");
-  const say = text($("toast"));
-  assert.ok(say.indexOf("restart") >= 0 || say.indexOf("redémarre") >= 0, "the failure explains: restart the server");
+  const toastTxt = text($("toast"));
+  assert.ok(toastTxt.indexOf("restart") >= 0 || toastTxt.indexOf("redémarre") >= 0, "the failure explains: restart the server");
 });
 
 test("smoke — beat 1: a wrong answer retries, the wrapped 32,704 reveals the buffer", () => {

@@ -18,7 +18,7 @@ const PORT = Number(process.env.PORT || 8080);
 const PUB = path.join(__dirname, "public");
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const STATE_FILE = path.join(DATA_DIR, "state.json");
-const VERSION = "0.10.0";
+const VERSION = "0.10.1";
 const CONF_START = 50, CONF_CAP = 100;
 const SESSION_TTL_MS = 48 * 3600 * 1000; // anonymous leftovers are purged after 48 h
 
@@ -151,7 +151,7 @@ function normVerdictReasons(verdicts, proofs) {
   return Object.keys(V).map(id => ({
     id: String(id),
     verdict: String(V[id] === "tp" ? "tp" : "fp"),
-    why: String(P[id] == null ? "" : P[id]).trim().slice(0, 240)
+    why: String(P[id] == null ? "" : P[id]).trim().slice(0, 600)   // Act 3: a real description
   }));
 }
 

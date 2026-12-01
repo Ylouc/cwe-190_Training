@@ -2211,3 +2211,44 @@ main{padding-bottom:0}
 
 /* ---------- Act 3 — ignore requests ---------- */
 .atag.check{background:#16a34a;color:#fff}
+
+/* ---------- Act 3 — the dev's ignore request card (the ticket's centerpiece) ---------- */
+.ign-card{
+  margin-bottom:14px;border:2px solid var(--ink);background:var(--yellow-soft);
+  box-shadow:var(--hard-shadow)
+}
+.ign-head{
+  background:var(--ink);color:#fff;font:800 13px var(--mono);letter-spacing:.05em;
+  padding:9px 14px;text-transform:uppercase
+}
+.ign-card .tjustif-k{display:block;margin:12px 14px 0}
+.ign-card .vbtns{margin:6px 14px 0}
+.ign-card .desc-k{margin-top:14px}
+.ign-desc{
+  display:block;width:calc(100% - 28px);margin:6px 14px 0;padding:12px 14px;
+  border:1.5px solid var(--ink);background:var(--card);
+  font:400 14px/1.65 var(--sans);color:var(--ink);resize:vertical;min-height:120px
+}
+.ign-desc::placeholder{color:var(--muted);font-size:13px}
+.ign-desc:focus{outline:2px solid var(--yellow);outline-offset:1px}
+.ign-foot{display:flex;gap:14px;align-items:flex-start;margin:8px 14px 4px}
+.ign-help{
+  flex:1;min-width:0;font:italic 400 12.5px/1.55 var(--sans);color:var(--ink2);overflow-wrap:anywhere
+}
+.ign-count{flex:0 0 auto;font:800 12px var(--mono);color:var(--muted)}
+.ign-count.short{color:#dc2626}
+.ign-ref{
+  margin:4px 0 10px;font:800 11px var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase
+}
+.ign-flag{margin-left:auto;font-size:15px}
+.ign-doc{align-items:flex-start}
+.ign-k{
+  display:block;font:800 11.5px var(--mono);letter-spacing:.05em;color:var(--muted);
+  text-transform:uppercase;margin-bottom:5px
+}
+.ign-text{margin:0;font:400 14px/1.65 var(--sans);color:var(--ink);overflow-wrap:anywhere}
+.ign-text.empty{font-style:italic;color:var(--muted)}
+.ign-doc-body{
+  margin-top:8px;padding:10px 12px;border-left:4px solid var(--yellow);background:var(--paper-2)
+}
+.ign-doc.model{border-left:4px solid #16a34a;background:rgba(22,163,74,.07);padding:10px 12px;margin-top:8px}

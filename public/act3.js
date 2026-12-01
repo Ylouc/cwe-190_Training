@@ -2,17 +2,17 @@
 /* =====================================================================
    Ambassador Sprint — Act 3 « Ignore request » (Snyk workflow)
 
-   Six Snyk issues. The participant IS the developer: they qualify the
-   alert (Faux positif / Vrai positif) and write the one-line reason that
-   goes into the ignore request — why it is a false positive, or why the
-   risk is accepted (compensating control, owner, expiry). The verdict
-   lives ONLY in answers.json: nothing on screen hints at it before the
-   correction, where the request THAT HOLDS is revealed (the proof, or
-   the acceptance contract).
+   The ticket IS the ignore request. At the top of every Snyk issue sits
+   the developer's request card — the thing to write: a qualification
+   (Faux positif / Vrai positif) and a FULL, explicit description (why it
+   is a false positive — the code proof — or why the risk is accepted —
+   compensating control, named owner, expiry). Not a one-liner: the dev's
+   description is the artifact of this act.
 
-   Flow: expand each issue → two buttons + the dev's reason → file the
-   requests (silent submit) → debrief (YOUR requests only) → correction
-   (the truth + the request that holds — once, then locked).
+   The verdict lives ONLY in answers.json: nothing on screen hints at it
+   before the correction, where THE REQUEST THAT HOLDS is revealed (the
+   model description), once — then the requests are locked (client AND
+   server).
    Practice mode: playable; no truth is ever revealed (no key).
    Test hooks (smoke only): window.ACT3._test
    ===================================================================== */
@@ -20,11 +20,13 @@
   const A = window.APP, $ = A.$, t = A.t, pick = A.pick;
   const C = window.SPRINT_CONTENT;
   const TK = C.IGNORES;
+  const DESC_MIN = 100;             // "very explicit": 2-3 sentences minimum
+  const DESC_MAX = 600;
 
   let host = null, top = null, rail = null, stage = null;
   let opened = {};                  // {id:true} — read issues
   let verdicts = {};                // {id:"fp"|"tp"}
-  let proofs = {};                  // {id:text} — the dev's reason in the request
+  let proofs = {};                  // {id:text} — THE dev description
   let openId = null;
   let result = null, submitted = false;
   let view = "debrief";             // "debrief" | "correction"
@@ -38,6 +40,7 @@
     }[c]));
   }
   const byId = (id) => TK.find(x => x.id === id);
+  const descLen = (id) => ((proofs[id] || "").trim().length);
   function sevLetter(s) { return String(s || "?").charAt(0).toUpperCase(); }
   function infoBtn(key) {
     const tip = esc(t(key));
@@ -60,8 +63,10 @@
     return t(a.flowLabel === "through" ? "a1.flowHeadThrough" : "a1.flowHeadData") + " · " + flowCount(a);
   }
   function verdictLabel(v) { return v === "tp" ? t("a2.tpBtn") : t("a2.fpBtn"); }
-  function reasonLabel(v) { return v === "tp" ? t("a3.whyTp") : v === "fp" ? t("a3.whyFp") : t("a3.whyGeneric"); }
+  function descPh(v) { return v === "tp" ? t("a3.descPhTp") : v === "fp" ? t("a3.descPhFp") : t("a3.descPh"); }
+  function descHelp(v) { return v === "tp" ? t("a3.helpTp") : v === "fp" ? t("a3.helpFp") : t("a3.helpGeneric"); }
   function filedCount() { return TK.filter(x => verdicts[x.id]).length; }
+  function writtenCount() { return TK.filter(x => descLen(x.id) >= DESC_MIN).length; }
 
   /* light syntax colouring for the code excerpts (trusted content, escaped) */
   function hlLine(line) {
@@ -125,7 +130,7 @@
       ? "<span class='lab-metric metric-ok'>" + esc(t("a3.score", { t: result.total, m: result.max })) + "</span>"
       : (submitted
         ? "<span class='lab-metric'>" + esc(t("a3.submittedChip")) + "</span>"
-        : "<span class='lab-metric'>" + esc(t("a3.filed")) + " " + filedCount() + "/" + TK.length + "</span>");
+        : "<span class='lab-metric'>" + esc(t("a3.written")) + " " + writtenCount() + "/" + TK.length + "</span>");
     top.innerHTML =
       "<div class='lab-brand'>"
       +   "<span class='lab-kicker'>" + esc(t("a3.kicker")) + "</span>"
@@ -138,7 +143,7 @@
 
   /* ---------------- rail: the ONE instruction ---------------- */
   function paintRail() {
-    const dots = TK.map(x => "<i class='tdot" + (verdicts[x.id] ? " on" : "") + "'></i>").join("");
+    const dots = TK.map(x => "<i class='tdot" + (descLen(x.id) >= DESC_MIN ? " on" : "") + "'></i>").join("");
     let bottom;
     if (submitted) {
       const score = (result && typeof result.total === "number")
@@ -161,7 +166,7 @@
       "<div class='lab-rail-in'>"
       + "<h3 class='lab-h3'>" + esc(t("a3.railH")) + "</h3>"
       + "<p class='lab-lead'>" + esc(t("a3.hint")) + "</p>"
-      + "<div class='tread'>" + dots + "<span class='tnote'>" + esc(t("a3.filed")) + " " + filedCount() + "/" + TK.length + "</span></div>"
+      + "<div class='tread'>" + dots + "<span class='tnote'>" + esc(t("a3.written")) + " " + writtenCount() + "/" + TK.length + "</span></div>"
       + (A.state().graded ? "" : "<div class='lab-fb hint'>" + esc(t("a2.practice")) + "</div>")
       + "<div class='creason'></div>"
       + bottom
@@ -182,7 +187,7 @@
 
   function showReason(key) {
     const el = rail.querySelector(".creason");
-    if (el) { el.textContent = t(key); el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 3200); }
+    if (el) { el.textContent = t(key); el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 3600); }
     else A.toast(t(key), 3000);
   }
 
@@ -197,6 +202,7 @@
   function rowHTML(a) {
     const isOpen = openId === a.id;
     const v = verdicts[a.id];
+    const done = descLen(a.id) >= DESC_MIN;
     return "<li class='trow" + (isOpen ? " open" : "") + "' data-id='" + a.id + "'>"
       + "<div class='ttop' role='button' tabindex='0' aria-expanded='" + isOpen + "'"
       + " aria-label='" + esc(t("a3.open")) + " · " + esc(pick(a.title)) + "'>"
@@ -209,12 +215,36 @@
       +       " · " + esc(a.service) + " · <span class='mono'>" + esc(a.where) + "</span></span>"
       +     "</div>"
       +     (v ? "<span class='vchip mini " + v + "'>" + esc(verdictLabel(v)) + "</span>" : "")
+      +     (done ? "<span class='ign-flag'>📝</span>" : "")
       +     "<span class='tdetails'>" + esc(t("a1.details")) + "</span>"
       +   "</div>"
       +   "<div class='tsum'>" + pick(a.summary) + "<span class='tsum-flow'>" + esc(flowCount(a)) + "</span></div>"
       + "</div>"
       + (isOpen ? bodyHTML(a) : "")
       + "</li>";
+  }
+
+  /* THE artifact: the dev's ignore request card — at the top, big and loud */
+  function requestHTML(a) {
+    const v = verdicts[a.id];
+    const len = descLen(a.id);
+    return "<div class='ign-card'>"
+      + "<div class='ign-head'>📝 " + esc(t("a3.formK")) + "</div>"
+      + "<span class='tjustif-k'>" + esc(t("a3.qualifK")) + "</span>"
+      + "<div class='vbtns' role='group' aria-label='" + esc(t("a2.verdictQ")) + "'>"
+      +   "<button type='button' class='vbtn fp" + (v === "fp" ? " sel" : "") + "' data-v='fp' data-vfor='" + a.id + "'"
+      +     " aria-pressed='" + (v === "fp") + "'>✕ " + esc(t("a2.fpBtn")) + "</button>"
+      +   "<button type='button' class='vbtn tp" + (v === "tp" ? " sel" : "") + "' data-v='tp' data-vfor='" + a.id + "'"
+      +     " aria-pressed='" + (v === "tp") + "'>⚠ " + esc(t("a2.tpBtn")) + "</button>"
+      + "</div>"
+      + "<span class='tjustif-k desc-k'>" + esc(t("a3.descK")) + "</span>"
+      + "<textarea class='tjustif ign-desc' rows='6' maxlength='" + DESC_MAX + "' data-p='" + a.id + "' placeholder='"
+      +   esc(descPh(v)) + "'>" + esc(proofs[a.id] || "") + "</textarea>"
+      + "<div class='ign-foot'>"
+      +   "<span class='ign-help'>" + esc(descHelp(v)) + "</span>"
+      +   "<span class='ign-count" + (len >= DESC_MIN ? "" : " short") + "' data-for='" + a.id + "'>" + len + "/" + DESC_MAX + "</span>"
+      + "</div>"
+      + "</div>";
   }
 
   function bodyHTML(a) {
@@ -240,20 +270,9 @@
       +   "<div class='epssbar'><i style='width:" + epssNum(a.epss) + "%'></i></div>"
       +   "<small class='epss-pct'>" + esc(t("a1.epssPct")) + " " + pctFmt(a.epssPct) + "</small></div>"
       + "</div>";
-    const v = verdicts[a.id];
-    const form = "<div class='vjudge'>"
-      + "<span class='tjustif-k'>📝 " + esc(t("a3.formK")) + "</span>"
-      + "<div class='vbtns' role='group' aria-label='" + esc(t("a2.verdictQ")) + "'>"
-      +   "<button type='button' class='vbtn fp" + (v === "fp" ? " sel" : "") + "' data-v='fp' data-vfor='" + a.id + "'"
-      +     " aria-pressed='" + (v === "fp") + "'>✕ " + esc(t("a2.fpBtn")) + "</button>"
-      +   "<button type='button' class='vbtn tp" + (v === "tp" ? " sel" : "") + "' data-v='tp' data-vfor='" + a.id + "'"
-      +     " aria-pressed='" + (v === "tp") + "'>⚠ " + esc(t("a2.tpBtn")) + "</button>"
-      + "</div>"
-      + "<span class='tjustif-k proof-k'>" + esc(reasonLabel(v)) + "</span>"
-      +   "<textarea class='tjustif' rows='2' maxlength='240' data-p='" + a.id + "' placeholder='"
-      +   esc(t("a3.proofPh")) + "'>" + esc(proofs[a.id] || "") + "</textarea>"
-      + "</div>";
     return "<div class='tbody'>"
+      + requestHTML(a)                       /* the request FIRST: it is the ticket */
+      + "<div class='ign-ref'>" + esc(t("a3.refK")) + "</div>"
       + "<div class='adetail'>"
       +   "<div class='adleft'>" + flow + stats
       +     "<div class='tmeta'>🎫 " + esc(a.id) + " · " + esc(t("a2.statusOpen")) + " · " + esc(t("a2.reported"))
@@ -263,7 +282,6 @@
       +   "<div class='adright'><div class='acode'><div class='acode-head'>" + esc(a.codeFile) + "</div>"
       +     "<pre class='tsnip'>" + codeHTML(a) + "</pre></div></div>"
       + "</div>"
-      + form
       + (nextUnread ? "<button class='tlink2' data-next-open='1'>" + esc(t("a3.next")) + "</button>" : "")
       + "</div>";
   }
@@ -279,13 +297,18 @@
       b.addEventListener("click", e => {
         e.stopPropagation();
         verdicts[b.dataset.vfor] = b.dataset.v;
-        render();                       // re-render: marks the button, relabels the reason
+        render();                       // marks the button AND relabels the description guide
       });
     });
     const nx = stage.querySelector("[data-next-open]");
     if (nx) nx.addEventListener("click", () => { const id = nextUnreadId(openId); if (id) toggleOpen(id); });
-    Array.prototype.forEach.call(stage.querySelectorAll(".tjustif"), ta => {
-      ta.addEventListener("input", () => { proofs[ta.dataset.p] = ta.value; });   // silent: no re-render
+    Array.prototype.forEach.call(stage.querySelectorAll(".ign-desc"), ta => {
+      ta.addEventListener("input", () => {
+        proofs[ta.dataset.p] = ta.value;              // silent: only the counter moves
+        const c = stage.querySelector(".ign-count[data-for='" + ta.dataset.p + "']");
+        const len = ta.value.trim().length;
+        if (c) { c.textContent = len + "/" + DESC_MAX; c.classList.toggle("short", len < DESC_MIN); }
+      });
       ta.addEventListener("keydown", e => e.stopPropagation());
     });
   }
@@ -310,7 +333,7 @@
   async function submit() {
     if (submitted) return;
     if (TK.some(x => !verdicts[x.id])) { showReason("a3.judgeAll"); return; }
-    if (TK.some(x => !(proofs[x.id] || "").trim())) { showReason("a3.proofAll"); return; }
+    if (TK.some(x => descLen(x.id) < DESC_MIN)) { showReason("a3.descShort"); return; }
     const btn = rail.querySelector("[data-submit]");
     if (btn) { btn.disabled = true; btn.textContent = t("a3.submitting"); }
     const r = await A.api("/api/ignore/submit", {
@@ -370,10 +393,11 @@
         + "<div class='corr-main'>"
         +   "<div class='corr-head'>"
         +     "<span class='tsevbox sm " + a.sev.toLowerCase() + "'>" + sevLetter(a.sev) + "</span>"
-        +     "<b class='corr-title'>" + esc(pick(a.title)) + "</b>"
+        +     "<b class='corr-title'>" + esc(a.id) + " · " + esc(pick(a.title)) + "</b>"
         +     vchip(p.truth, true)
         +   "</div>"
-        +   "<p class='corr-why'><b class='rwhyk'>" + esc(t("a3.modelK")) + "</b>" + pick(p.why || { en: "", fr: "" }) + "</p>"
+        +   "<div class='ign-doc model'><b class='ign-k'>✅ " + esc(t("a3.modelK")) + "</b>"
+        +     "<p class='ign-text'>" + pick(p.why || { en: "", fr: "" }) + "</p></div>"
         +   "<div class='corr-you'>" + esc(t("a2.youSaid")) + " " + (p.you ? vchip(p.you) : "—")
         +     " <span class='rchip " + (p.ok ? "d0" : "dfar") + "'>" + esc(p.ok ? t("a2.right") : t("a2.wrong")) + "</span></div>"
         + "</div></div>";
@@ -387,29 +411,29 @@
       + "</div>";
   }
 
-  /* ---------------- the debrief: YOUR requests only ---------------- */
+  /* ---------------- the debrief: YOUR requests, big ---------------- */
   function paintRecap() {
     const mine = TK.map(a => {
       const v = verdicts[a.id];
-      const why = (proofs[a.id] || "").trim()
-        ? "<div class='rwhyyou'><b class='rwhyk'>" + esc(t("a3.yourRequest")) + "</b>" + esc(proofs[a.id]) + "</div>"
-        : "<div class='rwhyyou empty'><b class='rwhyk'>" + esc(t("a3.yourRequest")) + "</b>" + esc(t("a3.noProof")) + "</div>";
-      return "<li class='rrow'>"
-        + "<span class='rpos tkid'>" + esc(a.id) + "</span>"
-        + "<span class='tsevbox sm " + a.sev.toLowerCase() + "'>" + sevLetter(a.sev) + "</span>"
-        + "<b class='rt'>" + esc(pick(a.title)) + "</b>"
-        + (v ? vchip(v) : "<span class='vchip'>—</span>")
-        + why
-        + "</li>";
+      const body = (proofs[a.id] || "").trim()
+        ? "<p class='ign-text'>" + esc(proofs[a.id]) + "</p>"
+        : "<p class='ign-text empty'>" + esc(t("a3.noProof")) + "</p>";
+      return "<div class='corr ign-doc'>"
+        + "<span class='corr-num'>📝</span>"
+        + "<div class='corr-main'>"
+        +   "<div class='corr-head'>"
+        +     "<span class='tsevbox sm " + a.sev.toLowerCase() + "'>" + sevLetter(a.sev) + "</span>"
+        +     "<b class='corr-title'>" + esc(a.id) + " · " + esc(pick(a.title)) + "</b>"
+        +     (v ? vchip(v) : "<span class='vchip'>—</span>")
+        +   "</div>"
+        +   "<div class='ign-doc-body'><b class='ign-k'>" + esc(t("a3.yourRequest")) + "</b>" + body + "</div>"
+        + "</div></div>";
     }).join("");
     stage.innerHTML =
       "<div class='lab-stage-in'>"
       + "<div class='rhead'><h3>" + esc(t("a3.debriefH")) + "</h3>"
       + "<p class='hint'>" + esc(t("a3.resIntro")) + "</p></div>"
-      + "<div class='rgrid one'>"
-      +   "<div class='rpanel'><h4>" + esc(t("a3.yourRequests")) + "</h4>"
-      +     "<ol class='rrank'>" + mine + "</ol></div>"
-      + "</div>"
+      + "<div class='corr-list'>" + mine + "</div>"
       + "<div class='ttakeaway'>" + pick(C.IGNORE.takeaway) + "</div>"
       + "</div>";
   }
