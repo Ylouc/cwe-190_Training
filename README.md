@@ -27,6 +27,13 @@ docker compose up --build          # → http://localhost:8081
 
 Without Docker (Node ≥ 18): `node server.js`
 
+**Code language — *le langage de code*** : the top-right selector **[C | Java | C#]** switches every
+snippet, every file name and every consequence sentence in the whole app (one choice, persisted,
+no state lost). Same CWE-190 mechanism in the three languages (fixed-width ints wrap silently —
+JLS §15.18, ECMA unchecked context); the consequences follow the language (C → heap overflow,
+Java/C# → undersized buffer/DoS, memory corruption only through native code). Python is out of the
+selector on purpose: Python integers never wrap — the bug lives at the C boundary only.
+
 **Mode practice / graded** — the answer key is **not in the repository** (see below).
 With `answers.json` next to `server.js` (or in `data/`, or `ANSWERS_FILE=…`): everything is graded.
 Without it: *practice mode* — everything is playable, nothing is graded, nothing is revealed.

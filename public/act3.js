@@ -19,7 +19,8 @@
    Test hooks (smoke only): window.ACT3._test
    ===================================================================== */
 (function () {
-  const A = window.APP, $ = A.$, t = A.t, pick = A.pick;
+  const A = window.APP, $ = A.$, t = A.t, CL = window.SPRINT_CODE;
+  const pick = (x) => CL.gloss(A.pick(x));
   const C = window.SPRINT_CONTENT;
   const TK = C.REVIEWS;
 
@@ -35,7 +36,7 @@
 
   /* ---------------- utils ---------------- */
   function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+    return String(CL.gloss(s == null ? "" : s)).replace(/[&<>"']/g, c => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
   }
@@ -223,14 +224,18 @@
   function bodyHTML(a) {
     const nextUnread = nextUnreadId(a.id);
     const idx = openFile[a.id] || 0;
-    const f = a.files[idx] || a.files[0];
+    const fAll = a.files.map(x => {
+      const v = CL.variant(x) || x;                      // per-language file name + code
+      return { first: x.first, hot: x.hot, file: v.file, code: v.code };
+    });
+    const f = fAll[idx] || fAll[0];
     const tabs = "<div class='ftabs' role='tablist'>"
-      + a.files.map((x, i) => "<button type='button' class='ftab" + (i === idx ? " on" : "") + "' role='tab'"
+      + fAll.map((x, i) => "<button type='button' class='ftab" + (i === idx ? " on" : "") + "' role='tab'"
       +   " aria-selected='" + (i === idx) + "' data-file='" + i + "' data-for='" + a.id + "' title='"
-      +   esc(x.name) + "'>" + esc(x.name.split("/").pop()) + "</button>").join("")
+      +   esc(x.file) + "'>" + esc(x.file.split("/").pop()) + "</button>").join("")
       + "</div>";
     const codePanel = "<div class='rev-code'>" + tabs
-      + "<div class='acode'><div class='acode-head'>" + esc(f.name) + "</div>"
+      + "<div class='acode'><div class='acode-head'>" + esc(f.file) + "</div>"
       + "<pre class='tsnip big'>" + codeHTML(f) + "</pre></div></div>";
 
     const d = decisions[a.id];

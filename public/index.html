@@ -25,6 +25,9 @@
     <span class="api-dot" id="api-dot" title="Server connection"></span>
     <button id="name-chip" class="ghost" data-i18n-title="chip.nameTitle">👤 <span id="name-val">—</span></button>
     <div class="score" id="score-chip" data-i18n-title="chip.scoreTitle">🎓<div class="sbar"><div id="conf-fill"></div></div><b id="conf-val">—</b></div>
+    <div class="codesel" role="group" data-i18n-title="btn.codeLang">
+      <button data-cl="c" class="on">C</button><button data-cl="java">Java</button><button data-cl="cs">C#</button>
+    </div>
     <button id="btn-lang" class="ghost" title="Switch language">🇫🇷</button>
     <button id="btn-theme" class="ghost" data-i18n-title="btn.theme">☀</button>
   </div>
@@ -329,6 +332,7 @@
 <div id="toast" class="toast"></div>
 
 <script src="/math.js"></script>
+<script src="/codelang.js"></script>
 <script src="/grade.js"></script>
 <script src="/i18n.js"></script>
 <script src="/content.js"></script>

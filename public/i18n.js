@@ -18,6 +18,7 @@
     "chip.nameTitle":       { en: "Change your name", fr: "Changer votre nom" },
     "chip.scoreTitle":      { en: "Your Act 1 score — graded by the server", fr: "Votre score Acte 1 — noté par le serveur" },
     "btn.theme":            { en: "Switch light/dark", fr: "Basculer clair/sombre" },
+    "btn.codeLang":        { en: "Code language — the whole app follows", fr: "Langage de code — toute l'app suit" },
     "btn.lang":             { en: "Switch to French", fr: "Passer en anglais" },
 
     /* ---------- hero ---------- */
@@ -494,7 +495,7 @@
   function setLang(l) {
     lang = LANGS.indexOf(l) >= 0 ? l : "en";
     try { localStorage.setItem("spr_lang", lang); } catch (e) {}
-    document.documentElement.lang = lang;
+    if (typeof document !== "undefined" && document.documentElement) document.documentElement.lang = lang;
   }
   function initLang() {
     let saved = null;

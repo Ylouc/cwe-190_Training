@@ -17,7 +17,8 @@
    Test hooks (smoke only): window.ACT2._test
    ===================================================================== */
 (function () {
-  const A = window.APP, $ = A.$, t = A.t, pick = A.pick;
+  const A = window.APP, $ = A.$, t = A.t, CL = window.SPRINT_CODE;
+  const pick = (x) => CL.gloss(A.pick(x));
   const C = window.SPRINT_CONTENT;
   const TK = C.IGNORES;
   const DESC_MIN = 100;             // "very explicit": 2-3 sentences minimum
@@ -35,7 +36,7 @@
 
   /* ---------------- utils ---------------- */
   function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+    return String(CL.gloss(s == null ? "" : s)).replace(/[&<>"']/g, c => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
   }
@@ -93,7 +94,8 @@
     return html;
   }
   function codeHTML(a) {
-    return (a.code || []).map((line, i) => {
+    const v = CL.variant(a) || a;
+    return (v.code || []).map((line, i) => {
       const n = (a.codeFirst || 1) + i;
       return "<div class='cl" + (n === a.codeHot ? " hot" : "") + "'>"
         + "<span class='cln'>" + n + "</span><span class='cc'>" + hlLine(line) + "</span></div>";
@@ -279,7 +281,7 @@
       +     " " + esc(a.source) + " · " + esc(a.service) + " · <span class='mono'>" + esc(a.where) + "</span></div>"
       +     "<p class='tctx'>" + pick(a.context) + "</p>"
       +   "</div>"
-      +   "<div class='adright'><div class='acode'><div class='acode-head'>" + esc(a.codeFile) + "</div>"
+      +   "<div class='adright'><div class='acode'><div class='acode-head'>" + esc((CL.variant(a) || a).file || a.codeFile) + "</div>"
       +     "<pre class='tsnip'>" + codeHTML(a) + "</pre></div></div>"
       + "</div>"
       + (nextUnread ? "<button class='tlink2' data-next-open='1'>" + esc(t("a2.next")) + "</button>" : "")

@@ -410,6 +410,7 @@ function boot() {
 
   /* load modules IN BROWSER ORDER */
   shimWindow.SPRINT_MATH = require("../public/math.js");
+  shimWindow.SPRINT_CODE = require("../public/codelang.js");
   shimWindow.SPRINT_I18N = require("../public/i18n.js");
   shimWindow.SPRINT_GRADE = require("../public/grade.js");
   shimWindow.SPRINT_CONTENT = require("../public/content.js");

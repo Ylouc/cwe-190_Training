@@ -24,7 +24,12 @@ test("Act 2 — six Snyk issues to write a request on, all bilingual", () => {
     ["title", "summary", "context"].forEach(k => {
       assert.ok(x[k] && x[k].en && x[k].fr, x.id + "." + k + " must be bilingual");
     });
-    assert.ok(Array.isArray(x.code) && x.code.length >= 3, x.id + " carries a code excerpt");
+    const v = x.variants;
+    assert.ok(v && v.c && v.java && v.cs, x.id + " carries C, Java AND C# code");
+    assert.strictEqual(v.c.code.length, v.java.code.length, x.id + " same line count in Java");
+    assert.strictEqual(v.java.code.length, v.cs.code.length, x.id + " same line count in C#");
+    assert.ok(v.c.code.length >= 3, x.id + " carries a code excerpt");
+    ["c", "java", "cs"].forEach(k => assert.ok(v[k].file.indexOf("/") > 0, x.id + "/" + k + " file path"));
     assert.ok(x.flow.length >= 3, x.id + " carries a data flow");
     assert.ok(x.codeFirst > 0 && x.codeHot >= x.codeFirst, x.id + " flags one code line");
   });
@@ -47,9 +52,13 @@ test("Act 3 — six teammate requests to review, code in several files", () => {
     assert.ok(["fp", "accept"].indexOf(x.claim) >= 0, x.id + ".claim is what the dev claims (visible)");
     assert.ok(Array.isArray(x.files) && x.files.length >= 2, x.id + " carries SEVERAL files (tabs)");
     x.files.forEach(f => {
-      assert.ok(f.name && f.name.indexOf("/") > 0, x.id + " file path shown");
-      assert.ok(Array.isArray(f.code) && f.code.length >= 3, x.id + "/" + f.name + " code excerpt");
-      assert.ok(f.first > 0 && f.hot >= f.first, x.id + "/" + f.name + " flags one line");
+      const fv = f.variants;
+      assert.ok(fv && fv.c && fv.java && fv.cs, x.id + " file in 3 languages");
+      assert.ok(fv.c.file.indexOf("/") > 0, x.id + " file path shown");
+      assert.strictEqual(fv.c.code.length, fv.java.code.length, x.id + " same line count in Java");
+      assert.strictEqual(fv.java.code.length, fv.cs.code.length, x.id + " same line count in C#");
+      assert.ok(fv.c.code.length >= 3, x.id + "/" + fv.c.file + " code excerpt");
+      assert.ok(f.first > 0 && f.hot >= f.first, x.id + "/" + fv.c.file + " flags one line");
     });
   });
   assert.ok(C.REVIEW && C.REVIEW.takeaway && C.REVIEW.takeaway.en && C.REVIEW.takeaway.fr,

@@ -457,12 +457,12 @@
       cwe: "CWE-190", cvss: "9.8", epss: "61 %", epssPct: 0.998,
       service: "media-upload", where: "upng.js:118 (vendored)",
       title: {
-        en: "Heap-based Buffer Overflow in upng.js",
-        fr: "Débordement de tampon (heap) dans upng.js"
+        en: "{{mem}} in upng.js",
+        fr: "{{mem}} dans upng.js"
       },
       summary: {
-        en: "Unsanitized input from <i class='fsrc'>the PNG header</i> flows into <i class='fsink'>malloc</i>, where it sizes the buffer. This may result in a Heap-based Buffer Overflow.",
-        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>l'en-tête PNG</i>, est transmise à <i class='fsink'>malloc</i> pour dimensionner le tampon. Résultat possible : un débordement de tampon (heap)."
+        en: "Unsanitized input from <i class='fsrc'>the PNG header</i> flows into <i class='fsink'>malloc</i>, where it sizes the buffer. This may result in {{memcons}}.",
+        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>l'en-tête PNG</i>, est transmise à <i class='fsink'>malloc</i> pour dimensionner le tampon. Résultat possible : {{memcons}}."
       },
       flowLabel: "data", flowSteps: 4, flowFiles: 1,
       flow: [
@@ -470,19 +470,31 @@
         { file: "upng.js", line: "118:23", text: "nmemb * itemsize", step: "3" },
         { file: "upng.js", line: "118:15", text: "malloc(nmemb * itemsize)", tag: "SINK", step: "4" }
       ],
-      codeFile: "vendored/upng.js", codeFirst: 117, codeHot: 118,
-      code: [
-        "var nmemb = hdr.frames, itemsize = hdr.stride;",
-        "var buf = malloc(nmemb * itemsize);  // client-controlled header",
-        "for (i = 0; i < nmemb; i++) write_row(buf, i);"
-      ],
+      codeFirst: 117, codeHot: 118,
+      variants: {
+        c: { file: "vendored/upng.c", code: [
+          "uint32_t nmemb = hdr.frames, itemsize = hdr.stride;",
+          "uint8_t *buf = malloc(nmemb * itemsize);  // client-controlled header",
+          "for (uint32_t i = 0; i < nmemb; i++) write_row(buf, i);"
+        ] },
+        java: { file: "vendored/Upng.java", code: [
+          "int nmemb = hdr.frames, itemsize = hdr.stride;",
+          "byte[] buf = new byte[nmemb * itemsize];  // client-controlled header",
+          "for (int i = 0; i < nmemb; i++) writeRow(buf, i);"
+        ] },
+        cs: { file: "vendored/Upng.cs", code: [
+          "int nmemb = hdr.frames, itemsize = hdr.stride;",
+          "byte[] buf = new byte[nmemb * itemsize];  // client-controlled header",
+          "for (int i = 0; i < nmemb; i++) WriteRow(buf, i);"
+        ] }
+      },
       fix: {
-        en: "Guard before malloc (the Lab 1 check): if (nmemb > SIZE_MAX / itemsize) return NULL.",
-        fr: "Garde avant malloc (celle du Lab 1) : si (nmemb > SIZE_MAX / itemsize) return NULL."
+        en: "Guard before {{alloc}} (the Lab 1 check): if (nmemb > SIZE_MAX / itemsize) return NULL.",
+        fr: "Garde avant {{alloc}} (celle du Lab 1) : si (nmemb > SIZE_MAX / itemsize) return NULL."
       },
       impact: {
-        en: "Heap overflow from a crafted PNG → remote code execution on the public upload endpoint.",
-        fr: "Débordement du tas à partir d'une image PNG forgée → exécution de code à distance sur le service de téléversement public."
+        en: "{{memcons}} — from a crafted PNG on the public upload endpoint.",
+        fr: "{{memcons}} — depuis une image PNG forgée sur le service de téléversement public."
       },
       context: {
         en: "Internet-facing upload endpoint parsing PNG headers with a vendored library, unmaintained since 2019. nmemb and itemsize come from the file. A public PoC exists; the library has 0 remaining imports elsewhere (it is the only user).",
@@ -507,12 +519,24 @@
         { file: "CreditNoteBatcher.java", line: "142:26", text: "quantity * unitPriceCents", step: "2" },
         { file: "CreditNoteBatcher.java", line: "143:5", text: "ledger.add(creditFor(line, totalCents))", tag: "SINK", step: "3" }
       ],
-      codeFile: "payments-core/CreditNoteBatcher.java", codeFirst: 141, codeHot: 142,
-      code: [
-        "int quantity = line.getQuantity();   // CSV, client-controlled",
-        "int totalCents = quantity * unitPriceCents;",
-        "ledger.add(creditFor(line, totalCents));"
-      ],
+      codeFirst: 141, codeHot: 142,
+      variants: {
+        c: { file: "payments-core/credit_note_batcher.c", code: [
+          "int quantity = line_get_quantity(line);   // CSV, client-controlled",
+          "int total_cents = quantity * unit_price_cents;",
+          "ledger_add(credit_for(line, total_cents));"
+        ] },
+        java: { file: "payments-core/CreditNoteBatcher.java", code: [
+          "int quantity = line.getQuantity();   // CSV, client-controlled",
+          "int totalCents = quantity * unitPriceCents;",
+          "ledger.add(creditFor(line, totalCents));"
+        ] },
+        cs: { file: "payments-core/CreditNoteBatcher.cs", code: [
+          "int quantity = line.Quantity;       // CSV, client-controlled",
+          "int totalCents = quantity * unitPriceCents;",
+          "ledger.Add(CreditFor(line, totalCents));"
+        ] }
+      },
       fix: {
         en: "One line: compute in 64-bit and cap the quantity (the Lab 2 pattern).",
         fr: "Une seule ligne : calculer en 64 bits et plafonner la quantité (le motif du Lab 2)."
@@ -582,12 +606,24 @@
         { file: "dump.c", line: "28:3", text: "offset += chunk_len", step: "2" },
         { file: "dump.c", line: "29:3", text: "write_at(fd, offset, chunk)", tag: "SINK", step: "3" }
       ],
-      codeFile: "ledger-dump/dump.c", codeFirst: 27, codeHot: 28,
-      code: [
-        "uint32_t offset = 0;",
-        "offset += chunk_len;          // wraps past 4 GB",
-        "write_at(fd, offset, chunk);  // writes back at 0"
-      ],
+      codeFirst: 27, codeHot: 28,
+      variants: {
+        c: { file: "ledger-dump/dump.c", code: [
+          "uint32_t offset = 0;",
+          "offset += chunk_len;          // wraps past 4 GB",
+          "write_at(fd, offset, chunk);  // writes back at 0"
+        ] },
+        java: { file: "ledger-dump/Dump.java", code: [
+          "int offset = 0;",
+          "offset += chunkLen;           // wraps past 4 GB",
+          "writeAt(fd, offset, chunk);   // writes back at 0"
+        ] },
+        cs: { file: "ledger-dump/Dump.cs", code: [
+          "uint offset = 0;",
+          "offset += chunkLen;           // wraps past 4 GB",
+          "WriteAt(fd, offset, chunk);   // writes back at 0"
+        ] }
+      },
       fix: {
         en: "Make the offset 64-bit and check the run size before the write.",
         fr: "Passer l'offset en 64 bits et vérifier la taille du traitement avant l'écriture."
@@ -610,20 +646,32 @@
         fr: "Dépassement d'entier dans exporter.c"
       },
       summary: {
-        en: "Unsanitized input from <i class='fsrc'>the row count</i> flows into <i class='fsink'>malloc</i>, where it sizes the buffer. This may result in a Heap-based Buffer Overflow.",
-        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>nombre de lignes</i>, est transmise à <i class='fsink'>malloc</i> pour dimensionner le tampon. Résultat possible : un débordement de tampon (heap)."
+        en: "Unsanitized input from <i class='fsrc'>the row count</i> flows into <i class='fsink'>malloc</i>, where it sizes the buffer. This may result in {{memcons}}.",
+        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>nombre de lignes</i>, est transmise à <i class='fsink'>malloc</i> pour dimensionner le tampon. Résultat possible : {{memcons}}."
       },
       flowLabel: "data", flowSteps: 2, flowFiles: 1,
       flow: [
         { file: "exporter.c", line: "43:13", text: "rows (config)", tag: "SOURCE", step: "1" },
         { file: "exporter.c", line: "45:21", text: "malloc(rows * sizeof(row_t))", tag: "SINK", step: "2" }
       ],
-      codeFile: "report-export/exporter.c", codeFirst: 43, codeHot: 45,
-      code: [
-        "if (rows && rows > SIZE_MAX / sizeof(row_t))",
-        "    return -1;                 // canonical guard, BEFORE malloc",
-        "row_t *table = malloc(rows * sizeof(row_t));"
-      ],
+      codeFirst: 43, codeHot: 45,
+      variants: {
+        c: { file: "report-export/exporter.c", code: [
+          "if (rows && rows > SIZE_MAX / sizeof(row_t))",
+          "    return -1;                 // canonical guard, BEFORE malloc",
+          "row_t *table = malloc(rows * sizeof(row_t));"
+        ] },
+        java: { file: "report-export/Exporter.java", code: [
+          "if (rows != 0 && rows > Integer.MAX_VALUE / ROW_SIZE)",
+          "    return -1;                 // canonical guard, BEFORE the allocation",
+          "byte[] table = new byte[rows * ROW_SIZE];"
+        ] },
+        cs: { file: "report-export/Exporter.cs", code: [
+          "if (rows != 0 && rows > int.MaxValue / ROW_SIZE)",
+          "    return -1;                 // canonical guard, BEFORE the allocation",
+          "byte[] table = new byte[rows * ROW_SIZE];"
+        ] }
+      },
       fix: {
         en: "The tool suggests: bound rows before malloc — if (rows > SIZE_MAX / sizeof(row_t)) return -1.",
         fr: "L'outil suggère : borner rows avant malloc — if (rows > SIZE_MAX / sizeof(row_t)) return -1."
@@ -814,7 +862,7 @@
 
     count: {
       kicker: { en: "01 · THE COUNT", fr: "01 · LE COMPTE" },
-      title: { en: "What does malloc receive?", fr: "Que reçoit malloc ?" },
+      title: { en: "What does {{alloc}} receive?", fr: "Que reçoit {{alloc}} ?" },
       lead: { en: "42 950 rows × 100 000 bytes. The exact total is 4 295 000 000. The register has 32 bits.",
               fr: "42 950 lignes × 100 000 octets. Le total exact fait 4 295 000 000. Le registre a 32 bits." },
       exact: { en: "exact total", fr: "total exact" },
@@ -825,8 +873,8 @@
               fr: "Un registre 32 bits contient 4 294 967 296 valeurs (0 → 4 294 967 295). Le total exact dépasse." },
       wrong: { en: "Not yet. 4 295 000 000 is the exact product, but it exceeds 4 294 967 296. The register only keeps what fits in 32 bits.",
                fr: "Pas encore. 4 295 000 000 est le produit exact, mais il dépasse 4 294 967 296. Le registre ne garde que ce qui tient dans 32 bits." },
-      right: { en: "Exactly. 4 295 000 000 − 4 294 967 296 = 32 704. That is the number malloc receives.",
-               fr: "Exact. 4 295 000 000 − 4 294 967 296 = 32 704. C'est le nombre que malloc reçoit." },
+      right: { en: "Exactly. 4 295 000 000 − 4 294 967 296 = 32 704. That is the number {{alloc}} receives.",
+               fr: "Exact. 4 295 000 000 − 4 294 967 296 = 32 704. C'est le nombre que {{alloc}} reçoit." },
       cta: { en: "Continue →", fr: "Continuer →" },
       bufferHint: { en: "The buffer size appears once you answer.", fr: "La taille du buffer apparaîtra quand tu auras répondu." },
       bufferReady: { en: "The buffer holds 32 704 bytes. One row is 100 000: it does not fit.",
@@ -876,8 +924,8 @@
       gapValue: { en: "exactly 2³² bytes", fr: "exactement 2³² octets" },
       codeTitle: { en: "THE CODE", fr: "LE CODE" },
       takeawayTitle: { en: "REMEMBER", fr: "À RETENIR" },
-      takeaway: { en: "The calculation was done in 32 bits. malloc received the truncated result. The loop wrote the planned number. Between the two, there is no wall.",
-                  fr: "Le calcul a été fait en 32 bits. malloc a reçu le résultat tronqué. La boucle a écrit le nombre prévu. Entre les deux, il n'y a pas de mur." },
+      takeaway: { en: "The calculation was done in 32 bits. {{alloc}} received the truncated result. The loop wrote the planned number. Between the two, there is no wall.",
+                  fr: "Le calcul a été fait en 32 bits. {{alloc}} a reçu le résultat tronqué. La boucle a écrit le nombre prévu. Entre les deux, il n'y a pas de mur." },
       options: [
         { v: "alloc", label: { en: "32 704 — the allocated size", fr: "32 704 — la taille allouée" } },
         { v: "rows", label: { en: "42 950 — the number of rows", fr: "42 950 — le nombre de lignes" } }
@@ -891,12 +939,26 @@
       nextLab: { en: "The guard? That is Lab 02.", fr: "La garde ? C'est le Lab 02." }
     },
 
-    code: [
-      "<span class='ck'>uint32_t</span> total = count * row_size; <i>// 32 704</i>",
-      "<span class='ck'>char</span> *buf = malloc(total); <i>// 32 704</i>",
-      "<span class='ck'>for</span> (uint32_t i = 0; i &lt; count; i++) <i>// 42 950</i>",
-      "    memcpy(buf + i * row_size, row, row_size); <i>// 100 000</i>"
-    ]
+    codeVariants: {
+      c: [
+        "<span class='ck'>uint32_t</span> total = count * row_size; <i>// 32 704</i>",
+        "<span class='ck'>char</span> *buf = malloc(total); <i>// 32 704</i>",
+        "<span class='ck'>for</span> (uint32_t i = 0; i &lt; count; i++) <i>// 42 950</i>",
+        "    memcpy(buf + i * row_size, row, row_size); <i>// 100 000</i>"
+      ],
+      java: [
+        "<span class='ck'>int</span> total = count * row_size; <i>// 32 704</i>",
+        "<span class='ck'>byte</span>[] buf = <span class='ck'>new</span> byte[total]; <i>// 32 704</i>",
+        "<span class='ck'>for</span> (<span class='ck'>int</span> i = 0; i &lt; count; i++) <i>// 42 950</i>",
+        "    writeRow(buf, i * row_size, row); <i>// 100 000</i>"
+      ],
+      cs: [
+        "<span class='ck'>int</span> total = count * row_size; <i>// 32 704</i>",
+        "<span class='ck'>byte</span>[] buf = <span class='ck'>new</span> byte[total]; <i>// 32 704</i>",
+        "<span class='ck'>for</span> (<span class='ck'>int</span> i = 0; i &lt; count; i++) <i>// 42 950</i>",
+        "    WriteRow(buf, i * row_size, row); <i>// 100 000</i>"
+      ]
+    }
   };
 
   /* =================================================================
@@ -926,16 +988,36 @@
         { file: "InvoiceLine.java", line: "91:22", text: "qty * price", step: "2" },
         { file: "InvoiceLine.java", line: "92:5", text: "invoice.add(line, total)", tag: "SINK", step: "3" }
       ],
-      codeFile: "billing-catalog/InvoiceLine.java", codeFirst: 86, codeHot: 91,
-      code: [
-        "int qty = line.getQuantity();            // billing payload",
-        "int price = line.getUnitPriceCents();",
-        "if (price != 0 && qty > Integer.MAX_VALUE / price) {",
-        "    throw new LineTooLargeException(qty, price);",
-        "}",
-        "int total = qty * price;",
-        "invoice.add(line, total);"
-      ],
+      codeFirst: 86, codeHot: 91,
+      variants: {
+        c: { file: "billing-catalog/invoice_line.c", code: [
+          "int qty = line_get_quantity(line);     // billing payload",
+          "int price = line_get_unit_price(line);",
+          "if (price != 0 && qty > INT_MAX / price) {",
+          "    return ERR_LINE_TOO_LARGE;",
+          "}",
+          "int total = qty * price;",
+          "invoice_add(line, total);"
+        ] },
+        java: { file: "billing-catalog/InvoiceLine.java", code: [
+          "int qty = line.getQuantity();            // billing payload",
+          "int price = line.getUnitPriceCents();",
+          "if (price != 0 && qty > Integer.MAX_VALUE / price) {",
+          "    throw new LineTooLargeException(qty, price);",
+          "}",
+          "int total = qty * price;",
+          "invoice.add(line, total);"
+        ] },
+        cs: { file: "billing-catalog/InvoiceLine.cs", code: [
+          "int qty = line.Quantity;              // billing payload",
+          "int price = line.UnitPriceCents;",
+          "if (price != 0 && qty > int.MaxValue / price) {",
+          "    throw new LineTooLargeException(qty, price);",
+          "}",
+          "int total = qty * price;",
+          "invoice.Add(line, total);"
+        ] }
+      },
       context: {
         en: "Subscription invoicing at month end. qty and price come from the billing payload. The alert has fired on every scan since the Java 17 migration.",
         fr: "Facturation des abonnements en fin de mois. qty et price viennent du payload de facturation. L'alerte se déclenche à chaque scan depuis la migration Java 17."
@@ -959,13 +1041,27 @@
         { file: "rollup.c", line: "57:18", text: "rows * rowlen", step: "2" },
         { file: "rollup.c", line: "58:5", text: "write_block(fd, total, buf)", tag: "SINK", step: "3" }
       ],
-      codeFile: "stats-agg/rollup.c", codeFirst: 55, codeHot: 57,
-      code: [
-        "uint32_t rows = run->count, rowlen = run->stride;",
-        "",
-        "uint32_t total = rows * rowlen;",
-        "write_block(fd, total, buf);"
-      ],
+      codeFirst: 55, codeHot: 57,
+      variants: {
+        c: { file: "stats-agg/rollup.c", code: [
+          "uint32_t rows = run->count, rowlen = run->stride;",
+          "",
+          "uint32_t total = rows * rowlen;",
+          "write_block(fd, total, buf);"
+        ] },
+        java: { file: "stats-agg/Rollup.java", code: [
+          "int rows = run.count, rowlen = run.stride;",
+          "",
+          "int total = rows * rowlen;",
+          "writeBlock(fd, total, buf);"
+        ] },
+        cs: { file: "stats-agg/Rollup.cs", code: [
+          "uint rows = run.Count, rowlen = run.Stride;",
+          "",
+          "uint total = rows * rowlen;",
+          "WriteBlock(fd, total, buf);"
+        ] }
+      },
       context: {
         en: "Nightly stats rollup over our own warehouse — no client input reaches this job. The biggest runs carry up to 1 000 000 rows x 8 000 bytes. Runs are monitored (abort pages), every output is checked by the checksum job, and the 64-bit refactor is ticketed for sprint 42 (owner: platform-core).",
         fr: "Rollup de stats nocturne sur notre propre entrepôt — aucune donnée client n'atteint ce job. Les plus gros traitements portent jusqu'à 1 000 000 lignes x 8 000 octets. Les runs sont supervisés (abort = pager), chaque sortie est contrôlée par le job de checksum, et la réécriture 64 bits est planifiée sprint 42 (responsable : platform-core)."
@@ -989,13 +1085,27 @@
         { file: "atlas.c", line: "140:17", text: "w * h", step: "2" },
         { file: "atlas.c", line: "141:15", text: "malloc(pixels * 4)", tag: "SINK", step: "3" }
       ],
-      codeFile: "render/atlas.c", codeFirst: 138, codeHot: 140,
-      code: [
-        "unsigned w = hdr.width & 0x00000fffu;     // PNG header",
-        "unsigned h = hdr.height & 0x00000fffu;",
-        "int pixels = w * h;",
-        "uint8_t *atlas = malloc(pixels * 4);"
-      ],
+      codeFirst: 138, codeHot: 140,
+      variants: {
+        c: { file: "render/atlas.c", code: [
+          "unsigned w = hdr.width & 0x00000fffu;     // PNG header",
+          "unsigned h = hdr.height & 0x00000fffu;",
+          "int pixels = w * h;",
+          "uint8_t *atlas = malloc(pixels * 4);"
+        ] },
+        java: { file: "render/Atlas.java", code: [
+          "int w = hdr.width & 0x00000fff;          // PNG header",
+          "int h = hdr.height & 0x00000fff;",
+          "int pixels = w * h;",
+          "byte[] atlas = new byte[pixels * 4];"
+        ] },
+        cs: { file: "render/Atlas.cs", code: [
+          "uint w = hdr.width & 0x00000fffu;        // PNG header",
+          "uint h = hdr.height & 0x00000fffu;",
+          "int pixels = (int)(w * h);",
+          "byte[] atlas = new byte[pixels * 4];"
+        ] }
+      },
       context: {
         en: "Texture-atlas builder for the catalogue thumbnails. The PNG header is client-controlled (sellers upload their own images), about 3 000 builds a day.",
         fr: "Constructeur d'atlas de textures pour les vignettes du catalogue. L'en-tête PNG est contrôlé par le client (les vendeurs téléversent leurs propres images), ~3 000 builds par jour."
@@ -1019,13 +1129,27 @@
         { file: "RowBuffer.java", line: "205:20", text: "rows * ROW_SIZE", step: "2" },
         { file: "RowBuffer.java", line: "206:5", text: "new byte[bytes]", tag: "SINK", step: "3" }
       ],
-      codeFile: "report-api/RowBuffer.java", codeFirst: 203, codeHot: 205,
-      code: [
-        "int rows = query.rowCount();          // ReportQuery — LIMIT 5000",
-        "final int ROW_SIZE = 4096;            // fixed record",
-        "int bytes = rows * ROW_SIZE;",
-        "byte[] buf = new byte[bytes];"
-      ],
+      codeFirst: 203, codeHot: 205,
+      variants: {
+        c: { file: "report-api/row_buffer.c", code: [
+          "int rows = query_row_count(query);    // report_query.c — LIMIT 5000",
+          "const int ROW_SIZE = 4096;            // fixed record",
+          "int bytes = rows * ROW_SIZE;",
+          "uint8_t *buf = malloc(bytes);"
+        ] },
+        java: { file: "report-api/RowBuffer.java", code: [
+          "int rows = query.rowCount();          // ReportQuery — LIMIT 5000",
+          "final int ROW_SIZE = 4096;            // fixed record",
+          "int bytes = rows * ROW_SIZE;",
+          "byte[] buf = new byte[bytes];"
+        ] },
+        cs: { file: "report-api/RowBuffer.cs", code: [
+          "int rows = query.RowCount();          // ReportQuery — LIMIT 5000",
+          "const int ROW_SIZE = 4096;            // fixed record",
+          "int bytes = rows * ROW_SIZE;",
+          "byte[] buf = new byte[bytes];"
+        ] }
+      },
       context: {
         en: "Audit-report export over the last 5 000 rows: the query is fixed (SELECT … LIMIT 5000) and the record is 4 096 bytes by storage format. The report runs on demand from the back office.",
         fr: "Export du rapport d'audit sur les 5 000 dernières lignes : la requête est fixe (SELECT … LIMIT 5000) et l'enregistrement fait 4 096 octets par format de stockage. Le rapport tourne à la demande depuis le back office."
@@ -1049,13 +1173,27 @@
         { file: "ReconcileJob.java", line: "132:22", text: "qty * priceCents", step: "2" },
         { file: "ReconcileJob.java", line: "133:5", text: "ledger.save(reconcile(row, total))", tag: "SINK", step: "3" }
       ],
-      codeFile: "admin-tools/ReconcileJob.java", codeFirst: 130, codeHot: 132,
-      code: [
-        "int qty = row.getQuantity();          // reconciliation CSV",
-        "int priceCents = row.getPriceCents();",
-        "int total = qty * priceCents;",
-        "ledger.save(reconcile(row, total));"
-      ],
+      codeFirst: 130, codeHot: 132,
+      variants: {
+        c: { file: "admin-tools/reconcile_job.c", code: [
+          "int qty = row_get_quantity(row);      // reconciliation CSV",
+          "int price_cents = row_get_price(row);",
+          "int total = qty * price_cents;",
+          "ledger_save(reconcile(row, total));"
+        ] },
+        java: { file: "admin-tools/ReconcileJob.java", code: [
+          "int qty = row.getQuantity();          // reconciliation CSV",
+          "int priceCents = row.getPriceCents();",
+          "int total = qty * priceCents;",
+          "ledger.save(reconcile(row, total));"
+        ] },
+        cs: { file: "admin-tools/ReconcileJob.cs", code: [
+          "int qty = row.Quantity;               // reconciliation CSV",
+          "int priceCents = row.PriceCents;",
+          "int total = qty * priceCents;",
+          "ledger.Save(Reconcile(row, total));"
+        ] }
+      },
       context: {
         en: "Month-end reconciliation, run by two named operators from the admin console — no Internet exposure. Every total is reviewed line by line before posting, and the 64-bit rewrite is ticketed for sprint 42 (owner: platform-core). Biggest uploads: 250 000 lines, prices up to 9 000 cents.",
         fr: "Rapprochement de fin de mois, lancé par deux opérateurs nommés depuis la console d'admin — aucune exposition Internet. Chaque total est relu ligne à ligne avant comptabilisation, et la réécriture 64 bits est planifiée sprint 42 (responsable : platform-core). Plus gros imports : 250 000 lignes, prix jusqu'à 9 000 centimes."
@@ -1066,12 +1204,12 @@
       cwe: "CWE-190", cvss: "8.0", epss: "3 %", epssPct: 0.9,
       service: "img-pipe", where: "frames.c:64",
       title: {
-        en: "Heap-based Buffer Overflow in frames.c",
-        fr: "Débordement de tampon (heap) dans frames.c"
+        en: "{{mem}} in frames.c",
+        fr: "{{mem}} dans frames.c"
       },
       summary: {
-        en: "Unsanitized input from <i class='fsrc'>the animation header</i> flows into <i class='fsink'>a size computation</i> passed to the allocator. This may result in a Heap-based Buffer Overflow.",
-        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>l'en-tête d'animation</i>, arrive dans <i class='fsink'>un calcul de taille</i> transmis à l'allocation. Résultat possible : un débordement de tampon (heap)."
+        en: "Unsanitized input from <i class='fsrc'>the animation header</i> flows into <i class='fsink'>a size computation</i> passed to the allocator. This may result in {{memcons}}.",
+        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>l'en-tête d'animation</i>, arrive dans <i class='fsink'>un calcul de taille</i> transmis à l'allocation. Résultat possible : {{memcons}}."
       },
       flowLabel: "through", flowSteps: 3, flowFiles: 2,
       flow: [
@@ -1079,12 +1217,24 @@
         { file: "frames.c", line: "64:15", text: "safe_alloc(nmemb, itemsize)", tag: "SINK", step: "2" },
         { file: "alloc.c", line: "31:5", text: "if (itemsize && nmemb > SIZE_MAX / itemsize) return NULL;", tag: "CHECK", step: "3" }
       ],
-      codeFile: "img-pipe/frames.c", codeFirst: 63, codeHot: 64,
-      code: [
-        "uint32_t nmemb = hdr.frames, itemsize = hdr.stride;",
-        "uint8_t *buf = safe_alloc(nmemb, itemsize);",
-        "for (uint32_t i = 0; i < nmemb; i++) write_frame(buf, i);"
-      ],
+      codeFirst: 63, codeHot: 64,
+      variants: {
+        c: { file: "img-pipe/frames.c", code: [
+          "uint32_t nmemb = hdr.frames, itemsize = hdr.stride;",
+          "uint8_t *buf = safe_alloc(nmemb, itemsize);",
+          "for (uint32_t i = 0; i < nmemb; i++) write_frame(buf, i);"
+        ] },
+        java: { file: "img-pipe/Frames.java", code: [
+          "int nmemb = hdr.frames, itemsize = hdr.stride;",
+          "byte[] buf = SafeAlloc.alloc(nmemb, itemsize);",
+          "for (int i = 0; i < nmemb; i++) writeFrame(buf, i);"
+        ] },
+        cs: { file: "img-pipe/Frames.cs", code: [
+          "uint nmemb = hdr.frames, itemsize = hdr.stride;",
+          "byte[] buf = SafeAlloc.Alloc(nmemb, itemsize);",
+          "for (uint i = 0; i < nmemb; i++) WriteFrame(buf, i);"
+        ] }
+      },
       context: {
         en: "Animated previews built from client-supplied GIF headers (internet-facing gallery). Every decoder allocates through the platform's shared helper, alloc.c.",
         fr: "Aperçus animés construits depuis des en-têtes GIF fournis par le client (galerie exposée). Chaque décodeur alloue via l'aide partagée de la plateforme, alloc.c."
@@ -1106,7 +1256,7 @@
      sits next to the dev's explicit request — and two buttons decide:
      ACCEPT the request, or REJECT it. Some requests hold (a real proof,
      a real acceptance contract), some must be refused (a fallacy:
-     "we check malloc", "no one complained", "never happens in practice").
+     "we check {{alloc}}", "no one complained", "never happens in practice").
      The decision lives ONLY in answers.json: `claim` is what the dev
      says, never what the lead must answer.
      ================================================================= */
@@ -1115,23 +1265,23 @@
       id: "IR-401", claim: "fp",
       author: { name: "Nadia B.", team: "dev img-pipe" },
       request: {
-        en: "False positive, and I can point at the proof: the alert flags frames.c:64, but the allocation goes through safe_alloc() — not malloc(). The canonical guard lives in alloc.c:31 and refuses every wrapping pair (nmemb > SIZE_MAX / itemsize) BEFORE allocating. I replayed the header fuzzing from last quarter: no wrap ever reaches the copy. Ignore request, false positive.",
-        fr: "Faux positif, et je peux pointer la preuve : l'alerte vise frames.c:64, mais l'allocation passe par safe_alloc() — pas par malloc(). La garde canonique est dans alloc.c:31 : elle refuse tout couple qui déborderait (nmemb > SIZE_MAX / itemsize) AVANT d'allouer. J'ai rejoué le fuzzing d'en-tête du trimestre dernier : aucun wrap n'atteint la copie. Demande d'ignore, faux positif."
+        en: "False positive, and I can point at the proof: the alert flags frames.c:64, but the allocation goes through safe_alloc() — not the raw one. The canonical guard lives in alloc.c:31 and refuses every wrapping pair (nmemb > SIZE_MAX / itemsize) BEFORE allocating. I replayed the header fuzzing from last quarter: no wrap ever reaches the copy. Ignore request, false positive.",
+        fr: "Faux positif, et je peux pointer la preuve : l'alerte vise frames.c:64, mais l'allocation passe par safe_alloc() — pas l'allocation brute. La garde canonique est dans alloc.c:31 : elle refuse tout couple qui déborderait (nmemb > SIZE_MAX / itemsize) AVANT d'allouer. J'ai rejoué le fuzzing d'en-tête du trimestre dernier : aucun wrap n'atteint la copie. Demande d'ignore, faux positif."
       },
       issue: {
         source: "SNYK CODE", sev: "High", cwe: "CWE-190", cvss: "8.0", epss: "3 %", epssPct: 0.9,
         service: "img-pipe", where: "frames.c:64",
         title: {
-          en: "Heap-based Buffer Overflow in frames.c",
-          fr: "Débordement de tampon (heap) dans frames.c"
+          en: "{{mem}} in frames.c",
+          fr: "{{mem}} dans frames.c"
         },
         summary: {
-          en: "Unsanitized input from the animation header flows into a size computation passed to the allocator. This may result in a Heap-based Buffer Overflow.",
-          fr: "Une donnée non contrôlée, venue de l'en-tête d'animation, arrive dans un calcul de taille transmis à l'allocation. Résultat possible : un débordement de tampon (heap)."
+          en: "Unsanitized input from the animation header flows into a size computation passed to the allocator. This may result in {{memcons}}.",
+          fr: "Une donnée non contrôlée, venue de l'en-tête d'animation, arrive dans un calcul de taille transmis à l'allocation. Résultat possible : {{memcons}}."
         },
         impact: {
-          en: "A crafted GIF header leads to a heap overflow in the preview builder, then code execution on the render workers.",
-          fr: "Un en-tête GIF forgé mène à un débordement du tas dans le constructeur d'aperçus, puis à l'exécution de code sur les workers de rendu."
+          en: "A crafted GIF header leads to {{memcons}} in the preview builder.",
+          fr: "Un en-tête GIF forgé mène à {{memcons}} dans le constructeur d'aperçus."
         },
         context: {
           en: "Animated previews from client-supplied GIF headers (internet-facing gallery). Every decoder allocates through the platform helper.",
@@ -1140,22 +1290,50 @@
       },
       files: [
         {
-          name: "img-pipe/frames.c", first: 63, hot: 64,
-          code: [
+          first: 63, hot: 64,
+          variants: {
+          c: { file: "img-pipe/frames.c", code: [
             "uint32_t nmemb = hdr.frames, itemsize = hdr.stride;  // GIF header",
             "uint8_t *buf = safe_alloc(nmemb, itemsize);",
             "for (uint32_t i = 0; i < nmemb; i++) write_frame(buf, i);"
-          ]
+          ] },
+          java: { file: "img-pipe/Frames.java", code: [
+            "int nmemb = hdr.frames, itemsize = hdr.stride;  // GIF header",
+            "byte[] buf = SafeAlloc.alloc(nmemb, itemsize);",
+            "for (int i = 0; i < nmemb; i++) writeFrame(buf, i);"
+          ] },
+          cs: { file: "img-pipe/Frames.cs", code: [
+            "uint nmemb = hdr.frames, itemsize = hdr.stride;  // GIF header",
+            "byte[] buf = SafeAlloc.Alloc(nmemb, itemsize);",
+            "for (uint i = 0; i < nmemb; i++) WriteFrame(buf, i);"
+          ] }
+        }
         },
         {
-          name: "img-pipe/alloc.c", first: 30, hot: 31,
-          code: [
+          first: 30, hot: 31,
+          variants: {
+          c: { file: "img-pipe/alloc.c", code: [
             "void *safe_alloc(size_t nmemb, size_t itemsize) {",
             "    if (itemsize != 0 && nmemb > SIZE_MAX / itemsize)",
             "        return NULL;                     // wrapping pairs refused",
             "    return calloc(nmemb, itemsize);",
             "}"
-          ]
+          ] },
+          java: { file: "img-pipe/Alloc.java", code: [
+            "static byte[] alloc(int nmemb, int itemsize) {",
+            "    if (itemsize != 0 && nmemb > Integer.MAX_VALUE / itemsize)",
+            "        return null;                     // wrapping pairs refused",
+            "    return new byte[nmemb * itemsize];",
+            "}"
+          ] },
+          cs: { file: "img-pipe/Alloc.cs", code: [
+            "static byte[] Alloc(uint nmemb, uint itemsize) {",
+            "    if (itemsize != 0 && nmemb > uint.MaxValue / itemsize)",
+            "        return null;                     // wrapping pairs refused",
+            "    return new byte[nmemb * itemsize];",
+            "}"
+          ] }
+        }
         }
       ]
     },
@@ -1163,23 +1341,23 @@
       id: "IR-402", claim: "fp",
       author: { name: "Thomas R.", team: "dev pdf-service" },
       request: {
-        en: "False positive for me. preview.c:41 checks the return of malloc and returns ERR_NOMEM: if the size computes to something silly we either get a block or we exit cleanly. The loop never writes without a buffer, so no overflow is possible. The scanner is doing theory again. Ignore request, false positive.",
-        fr: "Faux positif selon moi. preview.c:41 vérifie le retour de malloc et renvoie ERR_NOMEM : si la taille calcule n'importe quoi, on reçoit un bloc ou on sort proprement. La boucle n'écrit jamais sans buffer : aucun débordement possible. Le scanner rethéorise. Demande d'ignore, faux positif."
+        en: "False positive for me. preview.c:41 checks the return of {{alloc}} and returns ERR_NOMEM: if the size computes to something silly we either get a block or we exit cleanly. The loop never writes without a buffer, so no overflow is possible. The scanner is doing theory again. Ignore request, false positive.",
+        fr: "Faux positif selon moi. preview.c:41 vérifie le retour de {{alloc}} et renvoie ERR_NOMEM : si la taille calcule n'importe quoi, on reçoit un bloc ou on sort proprement. La boucle n'écrit jamais sans buffer : aucun débordement possible. Le scanner rethéorise. Demande d'ignore, faux positif."
       },
       issue: {
         source: "SNYK CODE", sev: "Critical", cwe: "CWE-190", cvss: "9.0", epss: "11 %", epssPct: 0.97,
         service: "pdf-service", where: "preview.c:39",
         title: {
-          en: "Heap-based Buffer Overflow in preview.c",
-          fr: "Débordement de tampon (heap) dans preview.c"
+          en: "{{mem}} in preview.c",
+          fr: "{{mem}} dans preview.c"
         },
         summary: {
-          en: "Unsanitized input from the PDF page descriptor flows into malloc, where it sizes the buffer. The fill loop then runs at the announced volume.",
-          fr: "Une donnée non contrôlée, venue du descripteur de page PDF, est transmise à malloc pour dimensionner le tampon. La boucle de remplissage tourne ensuite au volume annoncé."
+          en: "Unsanitized input from the PDF page descriptor flows into {{alloc}}, where it sizes the buffer. The fill loop then runs at the announced volume.",
+          fr: "Une donnée non contrôlée, venue du descripteur de page PDF, est transmise à {{alloc}} pour dimensionner le tampon. La boucle de remplissage tourne ensuite au volume annoncé."
         },
         impact: {
-          en: "A crafted client PDF leads to a heap overflow during preview generation, then code execution on the upload path.",
-          fr: "Un PDF client forgé mène à un débordement du tas pendant la génération d'aperçu, puis à l'exécution de code sur le chemin de téléversement."
+          en: "A crafted client PDF leads to {{memcons}} during preview generation.",
+          fr: "Un PDF client forgé mène à {{memcons}} pendant la génération d'aperçu."
         },
         context: {
           en: "PDF preview generation for client uploads (internet-facing). Frames and stride come from the file itself.",
@@ -1188,22 +1366,50 @@
       },
       files: [
         {
-          name: "pdf-service/preview.c", first: 38, hot: 39,
-          code: [
+          first: 38, hot: 39,
+          variants: {
+          c: { file: "pdf-service/preview.c", code: [
             "uint32_t nmemb = hdr.frames, itemsize = hdr.stride;",
             "uint32_t need = nmemb * itemsize;",
             "uint8_t *buf = malloc(need);",
             "if (!buf) return ERR_NOMEM;",
             "for (uint32_t i = 0; i < nmemb; i++) write_row(buf, i);"
-          ]
+          ] },
+          java: { file: "pdf-service/Preview.java", code: [
+            "int nmemb = hdr.frames, itemsize = hdr.stride;",
+            "int need = nmemb * itemsize;",
+            "byte[] buf = new byte[need];",
+            "if (buf == null) return ERR_NOMEM;",
+            "for (int i = 0; i < nmemb; i++) writeRow(buf, i);"
+          ] },
+          cs: { file: "pdf-service/Preview.cs", code: [
+            "uint nmemb = hdr.frames, itemsize = hdr.stride;",
+            "int need = unchecked((int)(nmemb * itemsize));",
+            "byte[] buf = new byte[need];",
+            "if (buf == null) return ERR_NOMEM;",
+            "for (uint i = 0; i < nmemb; i++) WriteRow(buf, i);"
+          ] }
+        }
         },
         {
-          name: "pdf-service/upload.c", first: 21, hot: 21,
-          code: [
+          first: 21, hot: 21,
+          variants: {
+          c: { file: "pdf-service/upload.c", code: [
             "hdr.frames = read_u32(req);        // client-controlled",
             "hdr.stride = read_u32(req);        // client-controlled",
             "return render_preview(&hdr);"
-          ]
+          ] },
+          java: { file: "pdf-service/Upload.java", code: [
+            "hdr.frames = readU32(req);         // client-controlled",
+            "hdr.stride = readU32(req);         // client-controlled",
+            "return renderPreview(hdr);"
+          ] },
+          cs: { file: "pdf-service/Upload.cs", code: [
+            "hdr.frames = ReadU32(req);         // client-controlled",
+            "hdr.stride = ReadU32(req);         // client-controlled",
+            "return RenderPreview(hdr);"
+          ] }
+        }
         }
       ]
     },
@@ -1236,21 +1442,47 @@
       },
       files: [
         {
-          name: "stats-agg/rollup.c", first: 55, hot: 57,
-          code: [
+          first: 55, hot: 57,
+          variants: {
+          c: { file: "stats-agg/rollup.c", code: [
             "uint32_t rows = run->count, rowlen = run->stride;",
             "",
             "uint32_t total = rows * rowlen;",
             "write_block(fd, total, buf);"
-          ]
+          ] },
+          java: { file: "stats-agg/Rollup.java", code: [
+            "int rows = run.count, rowlen = run.stride;",
+            "",
+            "int total = rows * rowlen;",
+            "writeBlock(fd, total, buf);"
+          ] },
+          cs: { file: "stats-agg/Rollup.cs", code: [
+            "uint rows = run.Count, rowlen = run.Stride;",
+            "",
+            "uint total = rows * rowlen;",
+            "WriteBlock(fd, total, buf);"
+          ] }
+        }
         },
         {
-          name: "stats-agg/checksum.c", first: 12, hot: 14,
-          code: [
+          first: 12, hot: 14,
+          variants: {
+          c: { file: "stats-agg/checksum.c", code: [
             "/* every rollup output is compared before publishing */",
             "uint64_t want = checksum(run->count, run->stride);",
             "if (checksum_of(out) != want) page_oncall(\"rollup mismatch\");"
-          ]
+          ] },
+          java: { file: "stats-agg/Checksum.java", code: [
+            "/* every rollup output is compared before publishing */",
+            "long want = checksum(run.count, run.stride);",
+            "if (checksumOf(out) != want) pageOnCall(\"rollup mismatch\");"
+          ] },
+          cs: { file: "stats-agg/Checksum.cs", code: [
+            "/* every rollup output is compared before publishing */",
+            "ulong want = Checksum(run.Count, run.Stride);",
+            "if (ChecksumOf(out) != want) PageOnCall(\"rollup mismatch\");"
+          ] }
+        }
         }
       ]
     },
@@ -1283,22 +1515,50 @@
       },
       files: [
         {
-          name: "shop-api/CheckoutController.java", first: 18, hot: 18,
-          code: [
+          first: 18, hot: 18,
+          variants: {
+          c: { file: "shop-api/checkout_controller.c", code: [
+            "/* POST /checkout -- internet-facing */",
+            "receipt_t *checkout(const checkout_req_t *req) {",
+            "    return checkout_service_total(req);",
+            "}"
+          ] },
+          java: { file: "shop-api/CheckoutController.java", code: [
             "@PostMapping(\"/checkout\")            // internet-facing",
             "public Receipt checkout(@RequestBody CheckoutReq req) {",
             "    return checkoutService.total(req);",
             "}"
-          ]
+          ] },
+          cs: { file: "shop-api/CheckoutController.cs", code: [
+            "[HttpPost(\"/checkout\")]            // internet-facing",
+            "public Receipt Checkout([FromBody] CheckoutReq req) {",
+            "    return checkoutService.Total(req);",
+            "}"
+          ] }
+        }
         },
         {
-          name: "shop-api/Checkout.java", first: 71, hot: 73,
-          code: [
+          first: 71, hot: 73,
+          variants: {
+          c: { file: "shop-api/checkout.c", code: [
+            "int qty = req_get_quantity(req);        // request body",
+            "int price_cents = req_get_unit_price(req);",
+            "int total = qty * price_cents;",
+            "ledger_save(receipt_for(req, total));"
+          ] },
+          java: { file: "shop-api/Checkout.java", code: [
             "int qty = req.getQuantity();            // request body",
             "int priceCents = req.getUnitPriceCents();",
             "int total = qty * priceCents;",
             "ledger.save(receiptFor(req, total));"
-          ]
+          ] },
+          cs: { file: "shop-api/Checkout.cs", code: [
+            "int qty = req.Quantity;                 // request body",
+            "int priceCents = req.UnitPriceCents;",
+            "int total = qty * priceCents;",
+            "ledger.Save(ReceiptFor(req, total));"
+          ] }
+        }
         }
       ]
     },
@@ -1331,23 +1591,53 @@
       },
       files: [
         {
-          name: "billing-catalog/RefundCalculator.java", first: 94, hot: 96,
-          code: [
+          first: 94, hot: 96,
+          variants: {
+          c: { file: "billing-catalog/refund_calculator.c", code: [
+            "int qty = req_get_quantity(req);        // POST /refunds (client)",
+            "int unit = req_get_unit_price(req);",
+            "int refund_cents = qty * unit;",
+            "if (refund_cents < 0) log_warn(\"negative: %d\", refund_cents);",
+            "ledger_write(refund_for(req, refund_cents));"
+          ] },
+          java: { file: "billing-catalog/RefundCalculator.java", code: [
             "int qty = req.getQuantity();            // POST /refunds (client)",
             "int unit = req.getUnitPriceCents();",
             "int refundCents = qty * unit;",
             "if (refundCents < 0) log.warn(\"negative: \" + refundCents);",
             "ledger.write(refundFor(req, refundCents));"
-          ]
+          ] },
+          cs: { file: "billing-catalog/RefundCalculator.cs", code: [
+            "int qty = req.Quantity;                 // POST /refunds (client)",
+            "int unit = req.UnitPriceCents;",
+            "int refundCents = qty * unit;",
+            "if (refundCents < 0) log.Warn(\"negative: \" + refundCents);",
+            "ledger.Write(RefundFor(req, refundCents));"
+          ] }
+        }
         },
         {
-          name: "billing-catalog/RefundController.java", first: 25, hot: 25,
-          code: [
+          first: 25, hot: 25,
+          variants: {
+          c: { file: "billing-catalog/refund_controller.c", code: [
+            "/* POST /refunds -- client portal + CSV upload */",
+            "void refunds(const refund_req_t *batch, size_t n) {",
+            "    for (size_t i = 0; i < n; i++) refund_apply(&batch[i]);",
+            "}"
+          ] },
+          java: { file: "billing-catalog/RefundController.java", code: [
             "@PostMapping(\"/refunds\")               // client portal + CSV upload",
             "public List<Credit> refunds(@RequestBody List<RefundReq> batch) {",
             "    return batch.stream().map(refundCalculator::apply).toList();",
             "}"
-          ]
+          ] },
+          cs: { file: "billing-catalog/RefundController.cs", code: [
+            "[HttpPost(\"/refunds\")]               // client portal + CSV upload",
+            "public List<Credit> Refunds([FromBody] List<RefundReq> batch) {",
+            "    return batch.Select(refundCalculator.Apply).ToList();",
+            "}"
+          ] }
+        }
         }
       ]
     },
@@ -1380,23 +1670,53 @@
       },
       files: [
         {
-          name: "shop-api/CartTotal.java", first: 68, hot: 70,
-          code: [
+          first: 68, hot: 70,
+          variants: {
+          c: { file: "shop-api/cart_total.c", code: [
+            "int qty = item_get_quantity(item);            // item_dto.c — validated",
+            "int unit_price_cents = item_get_unit(item);   // catalogue: max 9 999 999",
+            "int total = qty * unit_price_cents;",
+            "cart_set_total(total);"
+          ] },
+          java: { file: "shop-api/CartTotal.java", code: [
             "int qty = item.getQuantity();                  // ItemDto — @Valid",
             "int unitPriceCents = item.getUnitPriceCents(); // catalogue: max 9 999 999",
             "int total = qty * unitPriceCents;",
             "cart.setTotal(total);"
-          ]
+          ] },
+          cs: { file: "shop-api/CartTotal.cs", code: [
+            "int qty = item.Quantity;                      // ItemDto — validated",
+            "int unitPriceCents = item.UnitPriceCents;     // catalogue: max 9 999 999",
+            "int total = qty * unitPriceCents;",
+            "cart.SetTotal(total);"
+          ] }
+        }
         },
         {
-          name: "shop-api/ItemDto.java", first: 12, hot: 13,
-          code: [
+          first: 12, hot: 13,
+          variants: {
+          c: { file: "shop-api/item_dto.c", code: [
+            "typedef struct {",
+            "  int quantity;                        // 1..200, enforced at the controller",
+            "  int unit_price_cents;                // capped by the catalogue: 9 999 999",
+            "} item_t;",
+            "/* the controller rejects any value outside the bound */"
+          ] },
+          java: { file: "shop-api/ItemDto.java", code: [
             "public class ItemDto {",
             "  @Min(1) @Max(200)                    // enforced by @Valid at the controller",
             "  private int quantity;",
             "  private int unitPriceCents;          // capped by the catalogue: 9 999 999",
             "}"
-          ]
+          ] },
+          cs: { file: "shop-api/ItemDto.cs", code: [
+            "public class ItemDto {",
+            "  [Range(1, 200)]                      // enforced at the controller",
+            "  private int quantity;",
+            "  private int unitPriceCents;          // capped by the catalogue: 9 999 999",
+            "}"
+          ] }
+        }
         }
       ]
     }

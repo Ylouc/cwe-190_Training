@@ -17,7 +17,8 @@
    Test hooks (smoke only): window.ACT0SCENE._test
    ===================================================================== */
 (function () {
-  const A = window.APP, $ = A.$, t = A.t, pick = A.pick;
+  const A = window.APP, $ = A.$, t = A.t, CL = window.SPRINT_CODE;
+  const pick = (x) => CL.gloss(A.pick(x));
   const I = window.SPRINT_I18N;
   const C = window.SPRINT_CONTENT;
   const LAB = C.LAB;
@@ -36,7 +37,8 @@
 
   /* ---------------- utils ---------------- */
   function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+    const g = window.SPRINT_CODE ? window.SPRINT_CODE.gloss(s) : s;
+    return String(g == null ? "" : g).replace(/[&<>"']/g, c => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
   }
@@ -298,7 +300,7 @@
       + "<div class='lab-chain-item'>"
       +   "<span class='lab-chain-k'>" + esc(pick(LAB.chain.allocated)) + "</span>"
       +   "<b class='lab-chain-n'>" + nfmt(S.wrapped) + " " + esc(pick(LAB.mem.bytes)) + "</b>"
-      +   "<i class='lab-chain-u'>malloc</i>"
+      +   "<i class='lab-chain-u'>" + esc("{{alloc}}") + "</i>"
       + "</div>"
       + "<span class='lab-chain-arrow' aria-hidden='true'>→</span>"
       + "<div class='lab-chain-item" + (st.a3ok ? " bad" : " pending") + "'>"
@@ -313,9 +315,11 @@
   }
 
   function codeHTML() {
+    const CLX = window.SPRINT_CODE;
+    const lines = (LAB.codeVariants && CLX && (LAB.codeVariants[CLX.getLang()] || LAB.codeVariants.c)) || LAB.code;
     return "<div class='lab-code'>"
       + "<div class='lab-code-head'>" + esc(pick(LAB.chain.codeTitle)) + "</div>"
-      + "<pre><code>" + LAB.code.map(l => "<span class='cl'>" + l + "</span>").join("") + "</code></pre>"
+      + "<pre><code>" + lines.map(l => "<span class='cl'>" + l + "</span>").join("") + "</code></pre>"
       + "</div>";
   }
 

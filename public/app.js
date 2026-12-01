@@ -37,6 +37,10 @@ function applyStatic() {
   document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
   document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.setAttribute("placeholder", t(el.dataset.i18nPh)); });
   document.querySelectorAll("[data-i18n-title]").forEach(el => { el.setAttribute("title", t(el.dataset.i18nTitle)); });
+  const CLX = window.SPRINT_CODE;
+  if (CLX) document.querySelectorAll("[data-cl]").forEach(b => {
+    b.classList.toggle("on", b.dataset.cl === CLX.getLang());
+  });
   const sub = $("brand-sub");
   if (sub) sub.textContent = t("brand.sub", { v: MY.version || "—" });
   const langBtn = $("btn-lang");
@@ -229,6 +233,15 @@ function initCore() {
   const nameClose = $("name-close");
   if (nameClose) nameClose.addEventListener("click", () => { $("name-modal").hidden = true; });
   $("btn-reset").addEventListener("click", resetScore);
+
+  /* code language (C | Java | C#) — one choice, the whole app follows */
+  const CLX = window.SPRINT_CODE;
+  if (CLX) document.querySelectorAll("[data-cl]").forEach(b => {
+    b.addEventListener("click", () => {
+      CLX.setLang(b.dataset.cl);
+      rebuildAll();                       // same path as FR/EN: no state is lost
+    });
+  });
 
   /* tabs */
   document.querySelectorAll(".tab[data-act]").forEach(b => {

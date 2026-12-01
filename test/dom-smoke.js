@@ -409,6 +409,46 @@ test("smoke — Acts 2 & 3 practice and failed correction: the button explains i
   assert.ok(toastTxt.indexOf("restart") >= 0 || toastTxt.indexOf("redémarre") >= 0, "the failure explains: restart the server");
 });
 
+test("smoke — the code-language selector switches every snippet, state intact", async () => {
+  const CL = window.SPRINT_CODE;
+  const S = window.ACT2._test;
+  S.reset();
+  S.open("IGN-306"); S.judge("IGN-306", "fp"); S.proof("IGN-306", "the guard lives in alloc.c:31");
+  let row = $("a2-lab").querySelector(".trow.open");
+  assert.ok(text(row.querySelector(".tsnip")).indexOf("safe_alloc") >= 0, "C by default");
+  const sel = document.querySelector(".codesel");
+  assert.ok(sel, "the selector sits in the top-right header");
+  const btns = sel.querySelectorAll("[data-cl]");
+  assert.strictEqual(btns.length, 3, "three languages: C, Java, C#");
+
+  btns[1].dispatch("click", {});                       // Java
+  assert.strictEqual(CL.getLang(), "java", "one click = the whole app follows");
+  row = $("a2-lab").querySelector(".trow.open");
+  assert.ok(text(row.querySelector(".tsnip")).indexOf("SafeAlloc.alloc") >= 0, "the Java snippet");
+  assert.ok(text(row.querySelector(".tsnip")).indexOf("byte[]") >= 0, "the Java types");
+  assert.ok(text(row.querySelector(".acode-head")).indexOf("Frames.java") >= 0, "the Java file name");
+  assert.ok(text(row.querySelector(".tbody")).indexOf("Alloc.java:31") >= 0, "the prose citations follow");
+  assert.strictEqual(S.state().verdicts["IGN-306"], "fp", "verdict kept across the switch");
+  assert.strictEqual(S.state().proofs["IGN-306"], "the guard lives in alloc.c:31", "proof kept verbatim");
+
+  btns[2].dispatch("click", {});                       // C#
+  row = $("a2-lab").querySelector(".trow.open");
+  assert.ok(text(row.querySelector(".tsnip")).indexOf("SafeAlloc.Alloc") >= 0, "the C# snippet");
+  assert.ok(text(row.querySelector(".tbody")).indexOf("Alloc.cs:31") >= 0, "the C# citations");
+
+  /* the lead-dev review follows too — code tabs included */
+  const S3 = window.ACT3._test;
+  S3.reset(); S3.open("IR-401");
+  let r3 = $("a3-lab").querySelector(".trow.open");
+  assert.ok(text(r3.querySelector(".ftabs")).indexOf("Alloc.cs") >= 0, "the Act 3 file tabs switch too");
+  S3.reset();
+
+  btns[0].dispatch("click", {});                       // back to C
+  row = $("a2-lab").querySelector(".trow.open");
+  assert.ok(text(row.querySelector(".tsnip")).indexOf("safe_alloc") >= 0, "back to C");
+  S.reset();
+});
+
 test("smoke — beat 1: a wrong answer retries, the wrapped 32,704 reveals the buffer", () => {
   const S = window.ACT0SCENE._test;
   S.answer1("exact");
