@@ -1730,6 +1730,458 @@
     }
   };
 
-  root.SPRINT_CONTENT = { STORY, CVES, EX_META, GUIDED, ALERTS, TRIAGE, STATIONS, LAB, IGNORES, IGNORE, REVIEWS, REVIEW };
+
+  /* =================================================================
+     Act 4 — SPRINT FIX. Five real bugs; for each one, the vulnerable code
+     and FOUR candidate remediations in code. The dev picks the one that
+     holds: the fix written BEFORE the computation, in the widest type,
+     that REFUSES — while the three others are the classic repairs that
+     run too late, check the wrong thing, or are dead on arrival.
+     The right pick lives ONLY in answers.json (`right` is never here):
+     options are just labelled a/b/c/d.
+     ================================================================= */
+  const FIXES = [
+    {
+      id: "FIX-501", title: { en: "The ghost allocation", fr: "L'allocation fantôme" },
+      where: "img-core/resize.c:21",
+      context: {
+        en: "Thumbnail builder: w and h come from the uploaded PNG header, the buffer receives w × h × 4 bytes (RGBA).",
+        fr: "Constructeur de vignettes : w et h viennent de l'en-tête PNG téléversé, le buffer reçoit w × h × 4 octets (RGBA)."
+      },
+      first: 20, hot: 21,
+      variants: {
+        c: { file: "img-core/resize.c", code: [
+          "uint32_t w = hdr.width, h = hdr.height;",
+          "uint8_t *buf = malloc(w * h * 4);      // RGBA",
+          "for (uint32_t y = 0; y < h; y++) fill_row(buf, y);"
+        ] },
+        java: { file: "img-core/Resize.java", code: [
+          "int w = hdr.width, h = hdr.height;",
+          "byte[] buf = new byte[w * h * 4];      // RGBA",
+          "for (int y = 0; y < h; y++) fillRow(buf, y);"
+        ] },
+        cs: { file: "img-core/Resize.cs", code: [
+          "uint w = hdr.width, h = hdr.height;",
+          "byte[] buf = new byte[w * h * 4];      // RGBA",
+          "for (uint y = 0; y < h; y++) FillRow(buf, y);"
+        ] }
+      },
+      options: [
+        { id: "a",
+          variants: {
+          c: { file: "img-core/resize.c", code: [
+            "uint8_t *buf = malloc(w * h * 4);",
+            "if (!buf) return ERR_NOMEM;               // we check malloc"
+          ] },
+          java: { file: "img-core/Resize.java", code: [
+            "byte[] buf = new byte[w * h * 4];",
+            "if (buf == null) return ERR_NOMEM;        // we check the allocation"
+          ] },
+          cs: { file: "img-core/Resize.cs", code: [
+            "byte[] buf = new byte[w * h * 4];",
+            "if (buf == null) return ERR_NOMEM;        // we check the allocation"
+          ] }
+        } },
+        { id: "b",
+          variants: {
+          c: { file: "img-core/resize.c", code: [
+            "uint8_t *buf = malloc((size_t)(w * h * 4));   // widen... after"
+          ] },
+          java: { file: "img-core/Resize.java", code: [
+            "byte[] buf = new byte[(int) ((long) w * h * 4)];   // widen... after"
+          ] },
+          cs: { file: "img-core/Resize.cs", code: [
+            "byte[] buf = new byte[checked((int)((long) w * h * 4))];   // widen... after"
+          ] }
+        } },
+        { id: "c",
+          variants: {
+          c: { file: "img-core/resize.c", code: [
+            "if (h != 0 && w > SIZE_MAX / h / 4) return ERR_TOO_LARGE;",
+            "uint8_t *buf = malloc((size_t)w * h * 4);"
+          ] },
+          java: { file: "img-core/Resize.java", code: [
+            "if (h != 0 && w > Integer.MAX_VALUE / h / 4) throw new TooLarge();",
+            "byte[] buf = new byte[w * h * 4];"
+          ] },
+          cs: { file: "img-core/Resize.cs", code: [
+            "if (h != 0 && w > int.MaxValue / h / 4) throw new TooLarge();",
+            "byte[] buf = new byte[w * h * 4];"
+          ] }
+        } },
+        { id: "d",
+          variants: {
+          c: { file: "img-core/resize.c", code: [
+            "if (w > 65535) w = 65535;               // we cap the width",
+            "uint8_t *buf = malloc(w * h * 4);"
+          ] },
+          java: { file: "img-core/Resize.java", code: [
+            "if (w > 65535) w = 65535;               // we cap the width",
+            "byte[] buf = new byte[w * h * 4];"
+          ] },
+          cs: { file: "img-core/Resize.cs", code: [
+            "if (w > 65535) w = 65535;               // we cap the width",
+            "byte[] buf = new byte[w * h * 4];"
+          ] }
+        } }
+      ]
+    },
+    {
+      id: "FIX-502", title: { en: "The negative credit", fr: "L'avoir négatif" },
+      where: "billing-core/RefundTotal.java:65",
+      context: {
+        en: "Credit-note line total: qty and price come from the client CSV, the total is written to the ledger as computed.",
+        fr: "Total de ligne d'avoir : qty et price viennent du CSV client, le total est écrit au grand livre tel quel."
+      },
+      first: 64, hot: 65,
+      variants: {
+        c: { file: "billing-core/refund_total.c", code: [
+          "int qty = line_get_quantity(line);          // client CSV",
+          "int total = qty * line_get_price(line);",
+          "ledger_write(credit_for(line, total));"
+        ] },
+        java: { file: "billing-core/RefundTotal.java", code: [
+          "int qty = line.getQuantity();          // client CSV",
+          "int total = qty * line.getUnitPriceCents();",
+          "ledger.write(creditFor(line, total));"
+        ] },
+        cs: { file: "billing-core/RefundTotal.cs", code: [
+          "int qty = line.Quantity;          // client CSV",
+          "int total = qty * line.UnitPriceCents;",
+          "ledger.Write(CreditFor(line, total));"
+        ] }
+      },
+      options: [
+        { id: "a",
+          variants: {
+          c: { file: "billing-core/refund_total.c", code: [
+            "int64_t total = (int64_t)qty * price;",
+            "if (total > MAX_CREDIT) return reject(line);"
+          ] },
+          java: { file: "billing-core/RefundTotal.java", code: [
+            "long total = (long) qty * price;",
+            "if (total > MAX_CREDIT) return reject(line);"
+          ] },
+          cs: { file: "billing-core/RefundTotal.cs", code: [
+            "long total = (long) qty * price;",
+            "if (total > MAX_CREDIT) return reject(line);"
+          ] }
+        } },
+        { id: "b",
+          variants: {
+          c: { file: "billing-core/refund_total.c", code: [
+            "int total = qty * price;",
+            "if (total < 0) log_warn(\"negative: %d\", total);"
+          ] },
+          java: { file: "billing-core/RefundTotal.java", code: [
+            "int total = qty * price;",
+            "if (total < 0) log.warn(\"negative: \" + total);"
+          ] },
+          cs: { file: "billing-core/RefundTotal.cs", code: [
+            "int total = qty * price;",
+            "if (total < 0) log.Warn(\"negative: \" + total);"
+          ] }
+        } },
+        { id: "c",
+          variants: {
+          c: { file: "billing-core/refund_total.c", code: [
+            "int total = abs(qty * price);          // never negative"
+          ] },
+          java: { file: "billing-core/RefundTotal.java", code: [
+            "int total = Math.abs(qty * price);     // never negative"
+          ] },
+          cs: { file: "billing-core/RefundTotal.cs", code: [
+            "int total = Math.Abs(qty * price);     // never negative"
+          ] }
+        } },
+        { id: "d",
+          variants: {
+          c: { file: "billing-core/refund_total.c", code: [
+            "int64_t total = (int64_t)(qty * price);   // widen... after"
+          ] },
+          java: { file: "billing-core/RefundTotal.java", code: [
+            "long total = (long) (qty * price);         // widen... after"
+          ] },
+          cs: { file: "billing-core/RefundTotal.cs", code: [
+            "long total = (long) (qty * price);         // widen... after"
+          ] }
+        } }
+      ]
+    },
+    {
+      id: "FIX-503", title: { en: "The offset that comes back to zero", fr: "L'offset qui revient à zéro" },
+      where: "export-core/dump_offset.c:13",
+      context: {
+        en: "Nightly export: chunk_len accumulates into the write offset. Runs now exceed 4 GB.",
+        fr: "Export nocturne : chunk_len s'accumule dans l'offset d'écriture. Les traitements dépassent désormais 4 Go."
+      },
+      first: 12, hot: 13,
+      variants: {
+        c: { file: "export-core/dump_offset.c", code: [
+          "uint32_t offset = 0;",
+          "offset += chunk_len;                 // run size > 4 GB",
+          "write_at(fd, offset, chunk);"
+        ] },
+        java: { file: "export-core/DumpOffset.java", code: [
+          "int offset = 0;",
+          "offset += chunkLen;                  // run size > 4 GB",
+          "writeAt(fd, offset, chunk);"
+        ] },
+        cs: { file: "export-core/DumpOffset.cs", code: [
+          "uint offset = 0;",
+          "offset += chunkLen;                  // run size > 4 GB",
+          "WriteAt(fd, offset, chunk);"
+        ] }
+      },
+      options: [
+        { id: "a",
+          variants: {
+          c: { file: "export-core/dump_offset.c", code: [
+            "if (chunk_len == 0) return 0;",
+            "offset += chunk_len;"
+          ] },
+          java: { file: "export-core/DumpOffset.java", code: [
+            "if (chunkLen == 0) return 0;",
+            "offset += chunkLen;"
+          ] },
+          cs: { file: "export-core/DumpOffset.cs", code: [
+            "if (chunkLen == 0) return 0;",
+            "offset += chunkLen;"
+          ] }
+        } },
+        { id: "b",
+          variants: {
+          c: { file: "export-core/dump_offset.c", code: [
+            "offset += chunk_len;",
+            "if (offset > UINT32_MAX) return -1;    // we check the overflow"
+          ] },
+          java: { file: "export-core/DumpOffset.java", code: [
+            "offset += chunkLen;",
+            "if (offset > 4294967295L) return -1;   // we check the overflow"
+          ] },
+          cs: { file: "export-core/DumpOffset.cs", code: [
+            "offset += chunkLen;",
+            "if (offset > uint.MaxValue) return -1; // we check the overflow"
+          ] }
+        } },
+        { id: "c",
+          variants: {
+          c: { file: "export-core/dump_offset.c", code: [
+            "if (chunk_len > 100 * 1024 * 1024) chunk_len = 100 * 1024 * 1024;",
+            "offset += chunk_len;"
+          ] },
+          java: { file: "export-core/DumpOffset.java", code: [
+            "if (chunkLen > 100 * 1024 * 1024) chunkLen = 100 * 1024 * 1024;",
+            "offset += chunkLen;"
+          ] },
+          cs: { file: "export-core/DumpOffset.cs", code: [
+            "if (chunkLen > 100 * 1024 * 1024) chunkLen = 100 * 1024 * 1024;",
+            "offset += chunkLen;"
+          ] }
+        } },
+        { id: "d",
+          variants: {
+          c: { file: "export-core/dump_offset.c", code: [
+            "uint64_t offset = 0;",
+            "offset += chunk_len;"
+          ] },
+          java: { file: "export-core/DumpOffset.java", code: [
+            "long offset = 0;",
+            "offset += chunkLen;"
+          ] },
+          cs: { file: "export-core/DumpOffset.cs", code: [
+            "ulong offset = 0;",
+            "offset += chunkLen;"
+          ] }
+        } }
+      ]
+    },
+    {
+      id: "FIX-504", title: { en: "The doubling", fr: "Le doublement" },
+      where: "search-core/GrowthBuffer.java:31",
+      context: {
+        en: "In-memory index buffer that doubles when full. Large indexes push len close to 2^31.",
+        fr: "Buffer d'index en mémoire qui double quand il est plein. Les gros index rapprochent len de 2^31."
+      },
+      first: 30, hot: 31,
+      variants: {
+        c: { file: "search-core/growth_buffer.c", code: [
+          "uint32_t len = buf_len;",
+          "uint8_t *bigger = realloc(buf, len * 2);   // doubling",
+          "if (!bigger) return buf;"
+        ] },
+        java: { file: "search-core/GrowthBuffer.java", code: [
+          "int len = buf.length;",
+          "byte[] bigger = new byte[len * 2];    // doubling",
+          "System.arraycopy(buf, 0, bigger, 0, len);"
+        ] },
+        cs: { file: "search-core/GrowthBuffer.cs", code: [
+          "int len = buf.Length;",
+          "byte[] bigger = new byte[len * 2];    // doubling",
+          "Buffer.BlockCopy(buf, 0, bigger, 0, len);"
+        ] }
+      },
+      options: [
+        { id: "a",
+          variants: {
+          c: { file: "search-core/growth_buffer.c", code: [
+            "if (len > UINT32_MAX / 2) return ERR_FULL;",
+            "uint8_t *bigger = realloc(buf, (size_t)len * 2);"
+          ] },
+          java: { file: "search-core/GrowthBuffer.java", code: [
+            "if (len > Integer.MAX_VALUE / 2) throw new FullException();",
+            "byte[] bigger = new byte[len * 2];"
+          ] },
+          cs: { file: "search-core/GrowthBuffer.cs", code: [
+            "if (len > int.MaxValue / 2) throw new FullException();",
+            "byte[] bigger = new byte[len * 2];"
+          ] }
+        } },
+        { id: "b",
+          variants: {
+          c: { file: "search-core/growth_buffer.c", code: [
+            "uint8_t *bigger = realloc(buf, len * 2);",
+            "if (!bigger) return buf;               // silently stay small"
+          ] },
+          java: { file: "search-core/GrowthBuffer.java", code: [
+            "byte[] bigger = null;",
+            "try { bigger = new byte[len * 2]; } catch (RuntimeException e) { return buf; }"
+          ] },
+          cs: { file: "search-core/GrowthBuffer.cs", code: [
+            "byte[] bigger = null;",
+            "try { bigger = new byte[len * 2]; } catch (Exception) { return buf; }"
+          ] }
+        } },
+        { id: "c",
+          variants: {
+          c: { file: "search-core/growth_buffer.c", code: [
+            "uint8_t *bigger = realloc(buf, (size_t)(len * 2));"
+          ] },
+          java: { file: "search-core/GrowthBuffer.java", code: [
+            "byte[] bigger = new byte[(int) (len * 2L)];   // the long cast protects us"
+          ] },
+          cs: { file: "search-core/GrowthBuffer.cs", code: [
+            "byte[] bigger = new byte[(int) (len * 2L)];   // the long cast protects us"
+          ] }
+        } },
+        { id: "d",
+          variants: {
+          c: { file: "search-core/growth_buffer.c", code: [
+            "uint8_t *bigger = calloc(len * 2, 1);",
+            "if (!bigger) return buf;"
+          ] },
+          java: { file: "search-core/GrowthBuffer.java", code: [
+            "byte[] bigger = new byte[len * 2];",
+            "if (bigger == null) return buf;        // we check the allocation"
+          ] },
+          cs: { file: "search-core/GrowthBuffer.cs", code: [
+            "byte[] bigger = new byte[len * 2];",
+            "if (bigger == null) return buf;        // we check the allocation"
+          ] }
+        } }
+      ]
+    },
+    {
+      id: "FIX-505", title: { en: "The accumulator", fr: "L'accumulateur" },
+      where: "ledger-core/running_total.c:89",
+      context: {
+        en: "Batch total: the loop adds every line (qty × price) into one int. Big month-end batches carry hundreds of thousands of lines.",
+        fr: "Total de lot : la boucle additionne chaque ligne (qty × price) dans un int. Les gros lots de fin de mois portent des centaines de milliers de lignes."
+      },
+      first: 87, hot: 89,
+      variants: {
+        c: { file: "ledger-core/running_total.c", code: [
+          "int total = 0;",
+          "for (row_t *r = rows; r; r = r->next)",
+          "    total += r->qty * r->price_cents;   // month-end batch"
+        ] },
+        java: { file: "ledger-core/RunningTotal.java", code: [
+          "int total = 0;",
+          "for (Row r : rows)",
+          "    total += r.qty * r.priceCents;   // month-end batch"
+        ] },
+        cs: { file: "ledger-core/RunningTotal.cs", code: [
+          "int total = 0;",
+          "foreach (Row r in rows)",
+          "    total += r.qty * r.priceCents;   // month-end batch"
+        ] }
+      },
+      options: [
+        { id: "a",
+          variants: {
+          c: { file: "ledger-core/running_total.c", code: [
+            "total += r->qty * r->price_cents;",
+            "if (total < 0) return ERR_BAD_TOTAL;   // checked!"
+          ] },
+          java: { file: "ledger-core/RunningTotal.java", code: [
+            "total += r.qty * r.priceCents;",
+            "if (total < 0) return ERR_BAD_TOTAL;   // checked!"
+          ] },
+          cs: { file: "ledger-core/RunningTotal.cs", code: [
+            "total += r.qty * r.priceCents;",
+            "if (total < 0) return ERR_BAD_TOTAL;   // checked!"
+          ] }
+        } },
+        { id: "b",
+          variants: {
+          c: { file: "ledger-core/running_total.c", code: [
+            "int64_t total = 0;",
+            "if (r->qty > INT_MAX / r->price_cents) return ERR_LINE;",
+            "total += (int64_t)r->qty * r->price_cents;"
+          ] },
+          java: { file: "ledger-core/RunningTotal.java", code: [
+            "long total = 0;",
+            "if (r.qty > Integer.MAX_VALUE / r.priceCents) return ERR_LINE;",
+            "total += (long) r.qty * r.priceCents;"
+          ] },
+          cs: { file: "ledger-core/RunningTotal.cs", code: [
+            "long total = 0;",
+            "if (r.qty > int.MaxValue / r.priceCents) return ERR_LINE;",
+            "total += (long) r.qty * r.priceCents;"
+          ] }
+        } },
+        { id: "c",
+          variants: {
+          c: { file: "ledger-core/running_total.c", code: [
+            "if (count > 10000) return ERR_TOO_MANY;   // a batch stays reasonable",
+            "total += r->qty * r->price_cents;"
+          ] },
+          java: { file: "ledger-core/RunningTotal.java", code: [
+            "if (count > 10000) return ERR_TOO_MANY;   // a batch stays reasonable",
+            "total += r.qty * r.priceCents;"
+          ] },
+          cs: { file: "ledger-core/RunningTotal.cs", code: [
+            "if (count > 10000) return ERR_TOO_MANY;   // a batch stays reasonable",
+            "total += r.qty * r.priceCents;"
+          ] }
+        } },
+        { id: "d",
+          variants: {
+          c: { file: "ledger-core/running_total.c", code: [
+            "unsigned int total = 0;",
+            "total += r->qty * r->price_cents;      // unsigned never goes negative"
+          ] },
+          java: { file: "ledger-core/RunningTotal.java", code: [
+            "using uint total = 0;",
+            "total += r.qty * r.priceCents;         // unsigned never goes negative"
+          ] },
+          cs: { file: "ledger-core/RunningTotal.cs", code: [
+            "uint total = 0;",
+            "total += r.qty * r.priceCents;         // unsigned never goes negative"
+          ] }
+        } }
+      ]
+    }
+  ];
+
+  /* the one sentence Act 4 must leave in the room (debrief) */
+  const FIX = {
+    takeaway: {
+      en: "A fix that holds refuses BEFORE the computation — it never repairs after.",
+      fr: "Un correctif qui tient refuse AVANT le calcul — il ne répare jamais après."
+    }
+  };
+
+  root.SPRINT_CONTENT = { STORY, CVES, EX_META, GUIDED, ALERTS, TRIAGE, STATIONS, LAB, IGNORES, IGNORE, REVIEWS, REVIEW, FIXES, FIX };
   if (typeof module !== "undefined" && module.exports) module.exports = root.SPRINT_CONTENT;
 })(typeof self !== "undefined" ? self : this);

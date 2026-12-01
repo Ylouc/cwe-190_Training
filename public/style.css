@@ -2352,3 +2352,39 @@ main{padding-bottom:0}
 .codesel button:hover{background:var(--yellow-soft);color:var(--ink)}
 .codesel button.on{background:var(--yellow);color:#101827}
 .codesel button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+
+/* ---------- Act 4 — sprint fix: vulnerable code + candidate fixes ---------- */
+.fix-vuln{border:1.5px solid var(--ink);background:var(--card);box-shadow:var(--soft-shadow);overflow:hidden}
+.fix-vuln-head{
+  background:#dc2626;color:#fff;font:800 11px var(--mono);letter-spacing:.06em;
+  padding:8px 14px;text-transform:uppercase
+}
+.fix-vuln .tsnip.big{margin:0}
+.fix-k{
+  font:800 11px var(--mono);letter-spacing:.06em;color:var(--muted);
+  text-transform:uppercase;margin:16px 0 8px
+}
+.fixgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.fixopt{
+  display:block;text-align:left;border:1.5px solid var(--line2);background:var(--card);
+  padding:0;cursor:pointer;box-shadow:var(--soft-shadow)
+}
+.fixopt:hover{background:var(--yellow-soft)}
+.fixopt:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.fixopt.sel{border-color:var(--ink);outline:3px solid var(--yellow)}
+.fixletter{
+  display:inline-block;margin:9px 0 0 12px;padding:2px 9px;border:1px solid var(--line2);
+  font:800 11px var(--mono);color:var(--muted);background:var(--paper-2)
+}
+.fixopt.sel .fixletter{background:var(--yellow);color:#101827;border-color:var(--ink)}
+.fixopt .tsnip.mini{margin:8px 12px 12px;padding:8px 10px;font-size:12.5px}
+.tsnip.mini{max-height:none}
+.fixres{border:1.5px solid var(--line2);background:var(--paper-2);padding:0 0 10px}
+.fixres.good{border-color:#16a34a;background:rgba(22,163,74,.06)}
+.fixres-k{
+  padding:9px 12px 0;font:800 11px var(--mono);letter-spacing:.05em;color:var(--muted);text-transform:uppercase
+}
+.fixres.good .fixres-k{color:#15803d}
+.fixres .tsnip.mini{margin:8px 12px 0}
+.fixres-why{margin:8px 12px 0;font:italic 400 12.5px/1.55 var(--sans);color:var(--ink2);overflow-wrap:anywhere}
+@media (max-width:720px){ .fixgrid{grid-template-columns:1fr} }

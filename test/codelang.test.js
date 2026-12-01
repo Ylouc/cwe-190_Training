@@ -47,9 +47,13 @@ test("every code snippet in the app carries C, Java AND C# variants", () => {
   });
   assert.strictEqual(fixed, 1, "exactly one fixed artifact (the base-image Dockerfile)");
 
-  /* Act 2 issues + Act 3 review files */
+  /* Act 2 issues + Act 3 review files + Act 4 bugs and candidate fixes */
   C.IGNORES.forEach(x => sameLines(x.variants, x.id));
   C.REVIEWS.forEach(r => r.files.forEach(f => sameLines(f.variants, r.id + "/" + (f.variants.c.file))));
+  C.FIXES.forEach(x => {
+    sameLines(x.variants, x.id + " (vulnerable)");
+    x.options.forEach(o => sameLines(o.variants, x.id + "/" + o.id));
+  });
 });
 
 test("the line numbers are IDENTICAL across languages (tickets quote them)", () => {

@@ -140,3 +140,37 @@ test("arithmetic contracts — the canonical guard refuses exactly the wrapping 
   assert.equal(firesU(42950n, 100000n), true);    // 42 950 × 100 000 = 2^32 + 32 704
   assert.equal(firesU(42949n, 100000n), false);   // 42 949 × 100 000 = 4 294 900 000 (fits)
 });
+
+test("Act 4 — five bugs, four candidate fixes each, in 3 languages", () => {
+  assert.equal(C.FIXES.length, 5, "five bugs to fix");
+  const ids = C.FIXES.map(x => x.id);
+  assert.equal(new Set(ids).size, 5, "unique bug ids");
+  C.FIXES.forEach(x => {
+    ["title", "context"].forEach(k => {
+      assert.ok(x[k] && x[k].en && x[k].fr, x.id + "." + k + " must be bilingual");
+    });
+    assert.ok(x.where && x.where.indexOf("/") > 0, x.id + " points at file:line");
+    assert.ok(x.first > 0 && x.hot >= x.first, x.id + " flags the vulnerable line");
+    const v = x.variants;
+    assert.ok(v && v.c && v.java && v.cs, x.id + " vulnerable code in 3 languages");
+    assert.strictEqual(v.c.code.length, v.java.code.length, x.id + " same line count in Java");
+    assert.strictEqual(v.java.code.length, v.cs.code.length, x.id + " same line count in C#");
+    assert.ok(Array.isArray(x.options) && (x.options.length === 3 || x.options.length === 4),
+      x.id + " carries 3-4 candidate fixes");
+    x.options.forEach(o => {
+      assert.ok(/^[a-d]$/.test(o.id), x.id + " options are neutrally labelled a/b/c/d");
+      NO_ANSWER.concat(["right"]).forEach(k => {
+        assert.ok(!(k in o), x.id + "/" + o.id + " must not carry '" + k + "'");
+      });
+      const ov = o.variants;
+      assert.ok(ov && ov.c && ov.java && ov.cs, x.id + "/" + o.id + " in 3 languages");
+      assert.strictEqual(ov.c.code.length, ov.java.code.length, x.id + "/" + o.id + " same line count in Java");
+      assert.strictEqual(ov.java.code.length, ov.cs.code.length, x.id + "/" + o.id + " same line count in C#");
+      assert.ok(ov.c.code.length >= 1 && ov.c.code.length <= 4, x.id + "/" + o.id + " stays a fragment");
+    });
+  });
+  NO_ANSWER.concat(["right"]).forEach(k => {
+    C.FIXES.forEach(x => assert.ok(!(k in x), x.id + " must not carry '" + k + "'"));
+  });
+  assert.ok(C.FIX && C.FIX.takeaway && C.FIX.takeaway.en && C.FIX.takeaway.fr, "the Act 4 takeaway exists");
+});

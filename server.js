@@ -18,7 +18,7 @@ const PORT = Number(process.env.PORT || 8080);
 const PUB = path.join(__dirname, "public");
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const STATE_FILE = path.join(DATA_DIR, "state.json");
-const VERSION = "0.12.1";
+const VERSION = "0.13.0";
 const CONF_START = 50, CONF_CAP = 100;
 const SESSION_TTL_MS = 48 * 3600 * 1000; // anonymous leftovers are purged after 48 h
 
@@ -44,6 +44,7 @@ let ANSWERS = loadAnswers();
 const GRADED = () => !!(ANSWERS.data && ANSWERS.data.exercises && ANSWERS.data.alerts);
 const GRADED_A2 = () => !!(ANSWERS.data && ANSWERS.data.ignore);    // Act 2 — the written requests
 const GRADED_A3 = () => !!(ANSWERS.data && ANSWERS.data.reviews);   // Act 3 — the lead-dev review
+const GRADED_A4 = () => !!(ANSWERS.data && ANSWERS.data.fixes);     // Act 4 — the fix sprint
 
 /* ------------------------------------------------------------------ */
 /* État persistant                                                     */
@@ -185,6 +186,7 @@ async function api(req, res, route) {
     if (actsOut.a1) actsOut.a1 = sanitizeAct(actsOut.a1);
     if (actsOut.a2) actsOut.a2 = sanitizeAct(actsOut.a2);
     if (actsOut.a3) actsOut.a3 = sanitizeAct(actsOut.a3);
+    if (actsOut.a4) actsOut.a4 = sanitizeAct(actsOut.a4);
     return send(res, 200, {
       ok: true, name: s.name, conf: s.conf,
       lab: Object.keys(s.lab), acts: actsOut,
@@ -359,6 +361,48 @@ async function api(req, res, route) {
     if (!a3 || !a3.result) return send(res, 400, { ok: false, messageKey: "err.reviewIncomplete" });
     if (!a3.revealed) { a3.revealed = true; scheduleSave(); }
     return send(res, 200, { ok: true, graded: true, result: a3.result });
+  }
+
+  /* ----- POST /api/fix/submit : Act 4 (sprint fix) — AUCUNE réponse ----- */
+  if (method === "POST" && route === "/api/fix/submit") {
+    const body = await readBody(req);
+    if (!session) return send(res, 400, { ok: false, messageKey: "err.noSession" });
+    const reasons = normVerdictReasons(body.verdicts, null);
+    if (!GRADED_A4()) {
+      session.acts.a4 = { at: Date.now(), submitted: true, revealed: true, practice: true, reasons };
+      scheduleSave();
+      return send(res, 200, { ok: true, graded: false, practice: true, submitted: true });
+    }
+    const answersFix = ANSWERS.data.fixes;
+    const ids = Object.keys(answersFix);
+    const picks = (body.verdicts && typeof body.verdicts === "object") ? body.verdicts : {};
+    const valid = (v) => ["a", "b", "c", "d"].indexOf(String(v)) >= 0;
+    if (ids.length === 0 || ids.some(id => !valid(picks[id]))) {
+      return send(res, 400, { ok: false, messageKey: "err.fixIncomplete" });
+    }
+    if (session.acts.a4 && session.acts.a4.revealed) {
+      return send(res, 400, { ok: false, messageKey: "err.locked" });   // correction ouverte = choix finaux
+    }
+    const graded = G.gradeValidity(answersFix, picks);
+    session.acts.a4 = {
+      at: Date.now(), submitted: true, revealed: false, reasons,
+      result: {
+        per: graded.per,
+        total: graded.total, max: graded.max, percent: graded.percent
+      }
+    };
+    scheduleSave();
+    return send(res, 200, { ok: true, graded: true, submitted: true });
+  }
+
+  /* ----- POST /api/fix/correction : LA révélation Act 4 (une fois, puis verrouillée) ----- */
+  if (method === "POST" && route === "/api/fix/correction") {
+    if (!session) return send(res, 400, { ok: false, messageKey: "err.noSession" });
+    if (!GRADED_A4()) return send(res, 200, { ok: true, graded: false, practice: true });
+    const a4 = (session.acts || {}).a4;
+    if (!a4 || !a4.result) return send(res, 400, { ok: false, messageKey: "err.fixIncomplete" });
+    if (!a4.revealed) { a4.revealed = true; scheduleSave(); }
+    return send(res, 200, { ok: true, graded: true, result: a4.result });
   }
 
   /* ----- POST /api/reset : réinit. du progrès de la session courante ----- */

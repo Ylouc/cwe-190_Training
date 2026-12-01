@@ -133,7 +133,8 @@
         truth,
         ok,
         pts: ok ? (Number(key.points) || 2) : 0,
-        why: key.why || { en: "", fr: "" }
+        why: key.why || { en: "", fr: "" },
+        whyNot: key.whyNot || null           // Act 4: one line per trap
       };
     });
     const total = per.reduce((s, r) => s + r.pts, 0);

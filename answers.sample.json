@@ -45,7 +45,15 @@
     "reviews.<ID>.points:    points for a correct decision (default 2).",
     "reviews.<ID>.why:       {en, fr} — the lead's analysis: why the request holds",
     "                          (a proof, an acceptance contract) or why it falls",
-    "                          (a fallacy). Revealed in the correction only."
+    "                          (a fallacy). Revealed in the correction only.",
+    "",
+    "fixes.<ID>.decision: 'a'|'b'|'c'|'d' — THE remediation to merge for Act 4",
+    "                          (5 bugs FIX-501…FIX-505 in content.js FIXES, each with",
+    "                          4 candidate fixes labelled a/b/c/d). Never in content.js.",
+    "fixes.<ID>.points:      points for a correct pick (default 2).",
+    "fixes.<ID>.why:         {en, fr} — why the winning fix holds.",
+    "fixes.<ID>.whyNot:      { a|b|c|d: {en, fr} } — one line per trap (too late,",
+    "                          wrong target, dead check…)."
   ],
   "exercises": {
     "D1": {
@@ -144,5 +152,30 @@
       }
     },
     "_doc_ids": "…one entry per request id defined in content.js REVIEWS…"
+  },
+  "fixes": {
+    "FIX-501": {
+      "decision": "<a|b|c|d>",
+      "points": 2,
+      "why": {
+        "en": "(facilitator text) why the fix holds…",
+        "fr": "(texte animateur) pourquoi le correctif tient…"
+      },
+      "whyNot": {
+        "a": {
+          "en": "…",
+          "fr": "…"
+        },
+        "b": {
+          "en": "…",
+          "fr": "…"
+        },
+        "c": {
+          "en": "…",
+          "fr": "…"
+        }
+      }
+    },
+    "_doc_ids": "…one entry per bug id defined in content.js FIXES…"
   }
 }

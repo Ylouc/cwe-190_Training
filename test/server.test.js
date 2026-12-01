@@ -36,6 +36,10 @@ function fakeKey() {
     ignore: {
       "IGN-FAKE-1": { verdict: "fp", points: 2, why: { en: "HOLDS-ONE", fr: "HOLDS-ONE" } },
       "IGN-FAKE-2": { verdict: "tp", points: 2, why: { en: "HOLDS-TWO", fr: "HOLDS-TWO" } }
+    },
+    fixes: {
+      "FIX-FAKE-1": { decision: "c", points: 2, why: { en: "MERGE-C", fr: "MERGE-C" }, whyNot: { a: { en: "n", fr: "n" } } },
+      "FIX-FAKE-2": { decision: "a", points: 2, why: { en: "MERGE-A", fr: "MERGE-A" } }
     }
   };
 }
@@ -182,6 +186,40 @@ test("server — Act 2 ignore requests: silent submit, ONE reveal, then locked",
     method: "POST", body: JSON.stringify({ verdicts: { "IGN-FAKE-1": "tp", "IGN-FAKE-2": "tp" }, proofs: {} })
   });
   assert.equal(locked.data.messageKey, "err.locked", "no rewriting after the correction");
+});
+
+test("server — Act 4 sprint fix: silent submit, ONE reveal, then locked", async () => {
+  cookie = "";
+  await call(PORT_A, "/api/state");
+
+  const sub = await call(PORT_A, "/api/fix/submit", {
+    method: "POST", body: JSON.stringify({ verdicts: { "FIX-FAKE-1": "c", "FIX-FAKE-2": "c" } })
+  });
+  assert.deepEqual(Object.keys(sub.data).sort(), ["graded", "ok", "submitted"], "a silent submit");
+
+  const st = await call(PORT_A, "/api/state");
+  const a4 = st.data.acts.a4;
+  assert.equal(a4.submitted, true);
+  assert.ok(!("total" in a4), "the score does not travel before the correction");
+  assert.equal(a4.reasons[0].verdict, "c");
+
+  const bad = await call(PORT_A, "/api/fix/submit", {
+    method: "POST", body: JSON.stringify({ verdicts: { "FIX-FAKE-1": "e" }, })
+  });
+  assert.equal(bad.data.messageKey, "err.fixIncomplete", "only a/b/c/d are picks");
+
+  const corr = await call(PORT_A, "/api/fix/correction", { method: "POST", body: "{}" });
+  const res = corr.data.result;
+  assert.equal(res.max, 4);
+  assert.equal(res.total, 2, "1 of 2 correct with the fake key");
+  assert.equal(res.per[0].truth, "c");
+  assert.equal(res.per[0].why.en, "MERGE-C", "the fix that holds is revealed");
+  assert.equal(res.per[0].whyNot.a.en, "n", "the traps come with one-liners");
+
+  const locked = await call(PORT_A, "/api/fix/submit", {
+    method: "POST", body: JSON.stringify({ verdicts: { "FIX-FAKE-1": "a", "FIX-FAKE-2": "a" } })
+  });
+  assert.equal(locked.data.messageKey, "err.locked", "no re-picking after the correction");
 });
 
 test("server — PRACTICE=1: playable, graded:false, no answer ever", async () => {

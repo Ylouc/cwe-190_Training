@@ -19,7 +19,7 @@
     <button class="tab" data-act="a1"><span class="num">1</span> <span data-i18n="tab.triage">Priorisation</span></button>
     <button class="tab" data-act="a2"><span class="num">2</span> <span data-i18n="tab.ignore">Ignore request</span></button>
     <button class="tab" data-act="a3"><span class="num">3</span> <span data-i18n="tab.review">Lead review</span></button>
-    <button class="tab locked" disabled data-i18n-title="tab.locked">🔒 <span data-i18n="tab.fix">Fix sprint</span></button>
+    <button class="tab" data-act="a4"><span class="num">4</span> <span data-i18n="tab.fix">Sprint fix</span></button>
   </nav>
   <div class="hright">
     <span class="api-dot" id="api-dot" title="Server connection"></span>
@@ -298,6 +298,13 @@
 </section>
 </div><!-- /act-a3 -->
 
+<!-- ================= ACT 4 : sprint fix ================= -->
+<div id="act-a4" hidden>
+<section id="a4" class="mod lab-mode">
+  <div id="a4-scene"></div>
+</section>
+</div><!-- /act-a4 -->
+
 <!-- ================= result card ================= -->
 <section id="res" class="mod m-path lab-mode" hidden>
   <header class="mhead">
@@ -344,6 +351,7 @@
 <script src="/act1.js"></script>
 <script src="/act2.js"></script>
 <script src="/act3.js"></script>
+<script src="/act4.js"></script>
 <script src="/ui.js"></script>
 </body>
 </html>

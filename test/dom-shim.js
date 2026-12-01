@@ -338,6 +338,7 @@ function boot() {
   /* canned API responses (the facilitator answer key lives outside git) */
   const lastIgnore = {};     // the participant's Act 2 picks (stub correction echoes them)
   const lastReview = {};     // the participant's Act 3 decisions (same trick)
+  const lastFix = {};        // the participant's Act 4 picks (same trick)
   const CHECK = {
     A0Q1: { graded: true, solved: true, first: true, points: 2, conf: 54, explain: { en: "32 bits kept, the rest thrown away.", fr: "32 bits tenus, le reste jeté." } },
     A0Q2: { graded: true, solved: true, first: true, points: 2, conf: 56, explain: { en: "The loop iterates on nmemb.", fr: "La boucle itère sur nmemb." } },
@@ -403,6 +404,25 @@ function boot() {
       });
       const total = per.reduce((s, p) => s + p.pts, 0);
       data = { ok: true, graded: true, result: { per, total, max: 12, percent: Math.round(100 * total / 12) } };
+    } else if (u.indexOf("/api/fix/submit") >= 0) {
+      try {
+        const b = JSON.parse(opts.body);
+        Object.assign(lastFix, (b && b.verdicts) || {});
+      } catch (e) {}
+      data = { ok: true, graded: true, submitted: true };   // no answer in the response
+    } else if (u.indexOf("/api/fix/correction") >= 0) {
+      /* FAKE key (uniform truths) — the real answers.json never enters git */
+      const ids = ["FIX-501", "FIX-502", "FIX-503", "FIX-504", "FIX-505"];
+      const per = ids.map(id => {
+        const you = lastFix[id] || "";
+        const ok = you === "b";
+        const whyNot = { en: "FAKE TRAP — smoke stub.", fr: "PIÈGE FACTICE — stub smoke." };
+        return { id, you, truth: "b", ok, pts: ok ? 2 : 0,
+                 why: { en: "FAKE FIX — smoke stub.", fr: "CORRECTIF FACTICE — stub smoke." },
+                 whyNot: { a: whyNot, c: whyNot, d: whyNot } };
+      });
+      const total = per.reduce((s, p) => s + p.pts, 0);
+      data = { ok: true, graded: true, result: { per, total, max: 10, percent: Math.round(100 * total / 10) } };
     }
     return makeResponse(data);
   };

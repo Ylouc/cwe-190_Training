@@ -44,12 +44,18 @@
     "RefundController.java": { c: "refund_controller.c", java: "RefundController.java", cs: "RefundController.cs" },
     "CartTotal.java":       { c: "cart_total.c", java: "CartTotal.java", cs: "CartTotal.cs" },
     "ItemDto.java":         { c: "item_dto.c", java: "ItemDto.java", cs: "ItemDto.cs" },
+    "resize.c":             { c: "resize.c", java: "Resize.java", cs: "Resize.cs" },
+    "RefundTotal.java":     { c: "refund_total.c", java: "RefundTotal.java", cs: "RefundTotal.cs" },
+    "dump_offset.c":        { c: "dump_offset.c", java: "DumpOffset.java", cs: "DumpOffset.cs" },
+    "GrowthBuffer.java":    { c: "growth_buffer.c", java: "GrowthBuffer.java", cs: "GrowthBuffer.cs" },
+    "running_total.c":      { c: "running_total.c", java: "RunningTotal.java", cs: "RunningTotal.cs" },
 
     /* quoted expressions and helper names in the prose */
     "safe_alloc":           { c: "safe_alloc", java: "SafeAlloc.alloc", cs: "SafeAlloc.Alloc" },
     "SIZE_MAX / itemsize":  { c: "SIZE_MAX / itemsize", java: "Integer.MAX_VALUE / itemsize", cs: "int.MaxValue / itemsize" },
     "SIZE_MAX / nmemb":     { c: "SIZE_MAX / nmemb", java: "Integer.MAX_VALUE / nmemb", cs: "int.MaxValue / nmemb" },
     "SIZE_MAX / sizeof(row_t)": { c: "SIZE_MAX / sizeof(row_t)", java: "Integer.MAX_VALUE / ROW_SIZE", cs: "int.MaxValue / ROW_SIZE" },
+    "SIZE_MAX / h / 4":     { c: "SIZE_MAX / h / 4", java: "Integer.MAX_VALUE / h / 4", cs: "int.MaxValue / h / 4" },
     "Integer.MAX_VALUE / price": { c: "INT_MAX / price", java: "Integer.MAX_VALUE / price", cs: "int.MaxValue / price" },
     "Math.multiplyExact":   { c: "the 64-bit widening", java: "Math.multiplyExact", cs: "checked { }" },
     "malloc(pixels * 4)":   { c: "malloc(pixels * 4)", java: "new byte[pixels * 4]", cs: "new byte[pixels * 4]" }

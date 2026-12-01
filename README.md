@@ -13,7 +13,7 @@ Two acts are playable, **FR/EN switchable**, guided step-by-step. Zero npm depen
 | **Act 1 · Prioritise** | ✅ | 5 Snyk-style alerts (severity square · CVSS · EPSS+percentile · data flow · code — the priority score stays hidden), submit → server debrief with the platform order and its reasons — *la priorisation : 5 alertes, carte Snyk, flèches, débrief serveur* |
 | **Act 2 · Qualification d'alerte** | ✅ | **the dev's justification IS the ticket**: 6 Snyk issues, each opening on a loud qualification card ([Faux positif] / [Vrai positif] + an explicit 100-600 char justification, guided by the verdict — FP: the code proof; TP: the proof AND the decision, fix or accept the risk). Silent submit → debrief shows the six qualifications AS WRITTEN → correction reveals the qualification THAT HOLDS once and locks — *qualification d'alerte : FP = la preuve de code ; TP = la preuve ET la décision (corriger, ou accepter le risque)* |
 | **Act 3 · Lead dev review** | ✅ | **you are the lead dev**: 6 ignore requests from your teammates — a large code panel (several files, tabs) on the left, the dev's explicit request on the right, then **[✓ Accept] / [✕ Reject]**. Some hold (a real proof, a real contract), some fall ("we check malloc", "nobody complained", "never happens in practice"). Silent submit → debrief of YOUR six decisions → correction reveals the lead's analysis once and locks — *revue lead dev : le code en onglets, la demande du dev, accepter ou refuser* |
-| Act 4 · Fix sprint | 🔒 next | placing the fixes under a dev-day budget — *placer les correctifs sous budget* |
+| **Act 4 · Sprint fix** | ✅ | **5 bugs, the vulnerable code + 4 candidate fixes in code** — the dev merges the one that holds (the fix that refuses BEFORE the computation, in the wide type). Traps: the check after the wrap, the cast after the multiply, the dead check, the dead null-check. Silent submit → debrief of YOUR picks → correction shows the winning fix + one line per trap, once, then locked — *sprint fix : refuser avant, ou réparer après* |
 
 ## Run it — *le lancer*
 
@@ -44,7 +44,7 @@ Without it: *practice mode* — everything is playable, nothing is graded, nothi
 
 ## The answer key — *la clé de réponses* ⚠️
 
-`answers.json` (git-ignored) holds **exercise rules + solutions, alert risk /1000 + rationale (Act 1), issue verdicts FP/TP + the qualification that holds (Act 2), request decisions accept/reject + the lead's analysis (Act 3)**.
+`answers.json` (git-ignored) holds **exercise rules + solutions, alert risk /1000 + rationale (Act 1), issue verdicts FP/TP + the qualification that holds (Act 2), request decisions accept/reject + the lead's analysis (Act 3), fix picks a/b/c/d + the fix that holds and its traps (Act 4)**.
 `answers.sample.json` (committed) documents the format.
 
 - Participants clone the repo **without** the key → nothing to spoil by accident.
@@ -100,6 +100,8 @@ Local-first model (each participant runs their own instance): no central scorebo
 | `POST /api/ignore/correction` | session | THE Act 2 reveal (once): the qualification that holds + score — then locked |
 | `POST /api/review/submit` | session | grade the Act 3 lead decisions (6 requests, accept/reject) — answers NOTHING |
 | `POST /api/review/correction` | session | THE Act 3 reveal (once): the lead's analysis + score — then locked |
+| `POST /api/fix/submit` | session | grade the Act 4 picks (5 bugs, a/b/c/d) — answers NOTHING |
+| `POST /api/fix/correction` | session | THE Act 4 reveal (once): the fix that holds + the traps + score — then locked |
 | `POST /api/reset` | session | reset one's own progress |
 
 ## Dev notes — *notes de dev*
@@ -117,7 +119,7 @@ Local-first model (each participant runs their own instance): no central scorebo
 
 ### FR — En bref
 
-Quatre actes jouables (**Comprendre CWE-190** + **Priorisation** + **Qualification d'alerte** + **Revue lead dev**), bilingue FR/EN,
+Les cinq actes sont jouables (**Comprendre CWE-190** + **Priorisation** + **Qualification d'alerte** + **Revue lead dev** + **Sprint fix**), bilingue FR/EN,
 parcours guidé bloquant puis mode libre, notation serveur via une clé hors dépôt, fiche résultat
 exportable pour le débrief collectif. Chaque acte noté suit le même contrat : soumission muette →
 débrief = tes réponses → « Voir la correction » révèle la vérité UNE fois et verrouille.

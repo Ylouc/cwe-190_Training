@@ -26,6 +26,7 @@ function bootAll() {
   require(path.join(__dirname, "..", "public", "act1.js"));
   require(path.join(__dirname, "..", "public", "act2.js"));
   require(path.join(__dirname, "..", "public", "act3.js"));
+  require(path.join(__dirname, "..", "public", "act4.js"));
   fireDCL();
   booted = true;
 }
@@ -448,6 +449,105 @@ test("smoke — the code-language selector switches every snippet, state intact"
   row = $("a2-lab").querySelector(".trow.open");
   assert.ok(text(row.querySelector(".tsnip")).indexOf("safe_alloc") >= 0, "back to C");
   S.reset();
+});
+
+const A4_IDS = ["FIX-501", "FIX-502", "FIX-503", "FIX-504", "FIX-505"];
+
+test("smoke — Act 4: the fix sprint — vulnerable code, 4 candidate fixes, merge one", async () => {
+  const S = window.ACT4._test;
+  const lab = $("a4-lab");
+  assert.ok(lab, "Act 4 lab mounts");
+  assert.strictEqual(lab.querySelectorAll(".trow").length, 5, "five bugs in the sprint");
+  assert.ok(text($("a4-top")).indexOf("Sprint fix") >= 0 || text($("a4-top")).indexOf("sprint fix") >= 0, "act title");
+
+  S.open("FIX-501");
+  let row = lab.querySelector(".trow.open");
+  assert.ok(row, "FIX-501 expanded");
+
+  /* the vulnerable code on top, flagged line highlighted */
+  const vuln = row.querySelector(".fix-vuln");
+  assert.ok(vuln, "THE VULNERABLE CODE panel");
+  const vtxt = text(vuln.querySelector(".fix-vuln-head")).toUpperCase();
+  assert.ok(vtxt.indexOf("VULNERABLE") >= 0 || vtxt.indexOf("VULNÉRABLE") >= 0, "labelled as vulnerable");
+  assert.ok(vuln.querySelector(".cl.hot"), "the vulnerable line is highlighted");
+
+  /* four candidate fixes below, neutrally labelled */
+  const opts = row.querySelector(".fixgrid").querySelectorAll(".fixopt");
+  assert.strictEqual(opts.length, 4, "four candidate fixes");
+  assert.strictEqual(text(opts[0].querySelector(".fixletter")), "A", "neutrally labelled A");
+  assert.ok(text(row.querySelector(".fix-k")).indexOf("merge") >= 0 || text(row.querySelector(".fix-k")).indexOf("merges") >= 0,
+    "the question is: which fix do you merge?");
+
+  /* one click = the pick */
+  opts[2].dispatch("click", {});                       // C
+  assert.strictEqual(S.state().picks["FIX-501"], "c", "the pick is stored");
+  row = $("a4-lab").querySelector(".trow.open");
+  assert.ok(row.querySelectorAll(".fixopt")[2].getAttribute("aria-checked") === "true", "the chosen fix is marked");
+
+  /* gate: a pick on every bug */
+  await S.submit();
+  assert.strictEqual(S.state().submitted, false, "not all bugs decided");
+  assert.ok(text($("a4-rail").querySelector(".creason")).length > 0, "the rail says what is missing");
+  A4_IDS.slice(1).forEach(id => S.pick(id, "b"));      // 4 right (stub truth b), FIX-501 stays wrong (C)
+
+  /* submit → debrief = YOUR five picks, zero answer */
+  await S.submit();
+  assert.ok(S.state().submitted, "five picks submitted");
+  const recap = text($("a4-stage"));
+  assert.ok(recap.indexOf("your five picks") >= 0 || recap.indexOf("tes cinq choix") >= 0, "the picks panel");
+  assert.ok(recap.indexOf("FAKE FIX") < 0 && recap.indexOf("CORRECTIF FACTICE") < 0, "the winning fix stays behind the correction");
+  assert.ok(text($("a4-rail")).indexOf("/10") < 0, "no score in the debrief rail");
+
+  /* the correction = THE fix that holds + a line per trap — once, then locked */
+  $("a4-rail").querySelector("[data-correction]").dispatch("click", {});
+  await tick();
+  assert.strictEqual(S.state().view, "correction", "correction view open");
+  assert.strictEqual(S.state().locked, true, "opening the correction locks the picks");
+  const corrStage = $("a4-stage");
+  const good = corrStage.querySelectorAll(".fixres.good");
+  const bad = corrStage.querySelectorAll(".fixres.bad");
+  assert.strictEqual(good.length, 5, "one winning fix per bug");
+  assert.strictEqual(bad.length, 15, "three traps per bug, each explained");
+  const corr = text(corrStage);
+  assert.ok(corr.indexOf("FAKE FIX") >= 0 || corr.indexOf("CORRECTIF FACTICE") >= 0, "why the fix holds is revealed");
+  assert.ok(corr.indexOf("FAKE TRAP") >= 0 || corr.indexOf("PIÈGE FACTICE") >= 0, "each trap gets its one-liner");
+  assert.ok(text($("a4-rail")).indexOf("8/10") >= 0, "the score appears only with the correction");
+  assert.strictEqual($("a4-rail").querySelector("[data-retry]"), null, "no re-doing the sprint once open");
+
+  $("a4-rail").querySelector("[data-debrief]").dispatch("click", {});
+  assert.strictEqual(S.state().view, "debrief", "back to the debrief");
+  assert.ok(text($("a4-stage")).indexOf("B") >= 0, "your picks again");
+});
+
+test("smoke — Act 4 practice and failed correction: the button explains instead of dying", async () => {
+  const S = window.ACT4._test;
+  S.reset();
+  A4_IDS.forEach(id => S.pick(id, "a"));
+  const realApi = window.APP.api;
+  window.APP.api = (u, o) => (String(u).indexOf("/api/fix/") >= 0
+    ? Promise.resolve({ status: 200, data: { ok: true, graded: false, practice: true, submitted: true } })
+    : realApi(u, o));
+  await S.submit();
+  window.APP.api = realApi;
+  assert.ok(S.state().practice, "practice flag stored");
+  $("a4-rail").querySelector("[data-correction]").dispatch("click", {});
+  await tick();
+  assert.strictEqual(S.state().view, "debrief", "no correction without a key");
+  assert.ok(text($("a4-rail").querySelector(".creason")).indexOf("answers.json") >= 0, "the button explains: no answer key");
+
+  /* stale API: the failure is announced, nothing gets locked */
+  S.reset();
+  A4_IDS.forEach(id => S.pick(id, "a"));
+  window.APP.api = (u, o) => (String(u).indexOf("/api/fix/submit") >= 0
+    ? Promise.resolve({ status: 200, data: { ok: true, graded: true, submitted: true } })
+    : Promise.resolve({ status: 404, data: { ok: false, messageKey: "err.unknownRoute" } }));
+  await S.submit();
+  await S.correction();
+  window.APP.api = realApi;
+  assert.strictEqual(S.state().view, "debrief", "no correction without a payload");
+  assert.strictEqual(S.state().locked, false, "a failed correction does not lock the picks");
+  const toastTxt = text($("toast"));
+  assert.ok(toastTxt.indexOf("restart") >= 0 || toastTxt.indexOf("redémarre") >= 0, "the failure explains: restart the server");
 });
 
 test("smoke — beat 1: a wrong answer retries, the wrapped 32,704 reveals the buffer", () => {
