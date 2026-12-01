@@ -1534,7 +1534,7 @@ td.risk{font-weight:800;color:var(--warn)}
 }
 #res.lab-mode{margin-bottom:40px}
 main{padding-bottom:0}
-.mod.lab-mode > #a0-scene,.mod.lab-mode > #a1-scene,.mod.lab-mode > #a2-scene,.mod.lab-mode > #a3-scene{margin:0}
+.mod.lab-mode > #a0-scene,.mod.lab-mode > #a1-scene,.mod.lab-mode > #a2-scene,.mod.lab-mode > #a3-scene,.mod.lab-mode > #a4-scene,.mod.lab-mode > #a5-recap{margin:0}
 .lab-metric{
   border:1px solid var(--chrome-line);padding:5px 10px;
   font:700 9px var(--mono);text-transform:uppercase;letter-spacing:.1em;
