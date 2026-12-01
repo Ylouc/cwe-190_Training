@@ -1,33 +1,36 @@
 "use strict";
 /* =====================================================================
-   Ambassador Sprint — Act 2 « FP ou TP ? » (validité)
+   Ambassador Sprint — Act 3 « Ignore request » (Snyk workflow)
 
-   Six dev tickets cut from Snyk issues, each on a CWE-190. The card
-   shows what a ticket shows: the scanner's claim, the data flow, the
-   code (the proof lives in it) and the business context. The verdict —
-   false positive or true positive — lives ONLY in answers.json: nothing
-   on screen hints at it before the correction.
+   The ticket IS the ignore request. At the top of every Snyk issue sits
+   the developer's request card — the thing to write: a qualification
+   (Faux positif / Vrai positif) and a FULL, explicit description (why it
+   is a false positive — the code proof — or why the risk is accepted —
+   compensating control, named owner, expiry). Not a one-liner: the dev's
+   description is the artifact of this act.
 
-   Flow: expand each ticket (accordion) → two buttons (Faux positif /
-   Vrai positif) + one line of proof (the code line that decides) →
-   submit → debrief (YOUR verdicts and YOUR proofs only) → correction
-   (the truth + why, revealed ONCE — it locks the verdicts).
+   The verdict lives ONLY in answers.json: nothing on screen hints at it
+   before the correction, where THE REQUEST THAT HOLDS is revealed (the
+   model description), once — then the requests are locked (client AND
+   server).
    Practice mode: playable; no truth is ever revealed (no key).
    Test hooks (smoke only): window.ACT2._test
    ===================================================================== */
 (function () {
   const A = window.APP, $ = A.$, t = A.t, pick = A.pick;
   const C = window.SPRINT_CONTENT;
-  const TK = C.TICKETS;
+  const TK = C.IGNORES;
+  const DESC_MIN = 100;             // "very explicit": 2-3 sentences minimum
+  const DESC_MAX = 600;
 
   let host = null, top = null, rail = null, stage = null;
-  let opened = {};                  // {id:true} — read tickets
+  let opened = {};                  // {id:true} — read issues
   let verdicts = {};                // {id:"fp"|"tp"}
-  let proofs = {};                  // {id:text} — the code line that decides
-  let openId = null;                // currently expanded ticket
+  let proofs = {};                  // {id:text} — THE dev description
+  let openId = null;
   let result = null, submitted = false;
   let view = "debrief";             // "debrief" | "correction"
-  let locked = false;               // opening the correction locks the verdicts
+  let locked = false;               // opening the correction locks the requests
   let practice = false;             // no key on this instance
 
   /* ---------------- utils ---------------- */
@@ -37,6 +40,7 @@
     }[c]));
   }
   const byId = (id) => TK.find(x => x.id === id);
+  const descLen = (id) => ((proofs[id] || "").trim().length);
   function sevLetter(s) { return String(s || "?").charAt(0).toUpperCase(); }
   function infoBtn(key) {
     const tip = esc(t(key));
@@ -59,7 +63,10 @@
     return t(a.flowLabel === "through" ? "a1.flowHeadThrough" : "a1.flowHeadData") + " · " + flowCount(a);
   }
   function verdictLabel(v) { return v === "tp" ? t("a2.tpBtn") : t("a2.fpBtn"); }
-  function judgedCount() { return TK.filter(x => verdicts[x.id]).length; }
+  function descPh(v) { return v === "tp" ? t("a2.descPhTp") : v === "fp" ? t("a2.descPhFp") : t("a2.descPh"); }
+  function descHelp(v) { return v === "tp" ? t("a2.helpTp") : v === "fp" ? t("a2.helpFp") : t("a2.helpGeneric"); }
+  function filedCount() { return TK.filter(x => verdicts[x.id]).length; }
+  function writtenCount() { return TK.filter(x => descLen(x.id) >= DESC_MIN).length; }
 
   /* light syntax colouring for the code excerpts (trusted content, escaped) */
   function hlLine(line) {
@@ -71,16 +78,16 @@
       if (hi >= 0) {
         const end = line.indexOf("*/", hi);
         code = line.slice(0, hi);
-        comment = end >= 0 ? line.slice(hi) : line.slice(hi);
+        comment = line.slice(hi);
         if (end >= 0) { code += line.slice(end + 2); }
       }
     }
     let html = esc(code)
       .replace(/(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)/g, "<span class='tok-s'>$1</span>")
-      .replace(/\b(uint32_t|uint64_t|uint8_t|size_t|unsigned|int|char|long|void|static|FILE|var|FROM)\b/g, "<span class='tok-t'>$1</span>")
-      .replace(/\b(if|else|for|while|return)\b/g, "<span class='tok-k'>$1</span>")
-      .replace(/\b(malloc|memcpy|free|sizeof|fprintf|write_row|log\.warn|ledger\.write|refundFor|cart\.setTotal)\b/g, "<span class='tok-f'>$1</span>")
-      .replace(/\b(SIZE_MAX|NULL|INT_MAX|UINT32_MAX|ERR_NOMEM)\b/g, "<span class='tok-c'>$1</span>")
+      .replace(/\b(uint32_t|uint64_t|uint8_t|size_t|unsigned|int|char|long|void|static|FILE|final|byte|var|FROM|SELECT)\b/g, "<span class='tok-t'>$1</span>")
+      .replace(/\b(if|else|for|while|return|throw|new)\b/g, "<span class='tok-k'>$1</span>")
+      .replace(/\b(malloc|memcpy|free|sizeof|fprintf|write_block|write_frame|safe_alloc|ledger\.save|reconcile|invoice\.add)\b/g, "<span class='tok-f'>$1</span>")
+      .replace(/\b(SIZE_MAX|NULL|INT_MAX|UINT32_MAX|Integer\.MAX_VALUE)\b/g, "<span class='tok-c'>$1</span>")
       .replace(/\b(\d[\d_]*)\b/g, "<span class='tok-n'>$1</span>");
     if (comment) html += "<span class='tok-m'>" + esc(comment) + "</span>";
     return html;
@@ -123,7 +130,7 @@
       ? "<span class='lab-metric metric-ok'>" + esc(t("a2.score", { t: result.total, m: result.max })) + "</span>"
       : (submitted
         ? "<span class='lab-metric'>" + esc(t("a2.submittedChip")) + "</span>"
-        : "<span class='lab-metric'>" + esc(t("a2.judged")) + " " + judgedCount() + "/" + TK.length + "</span>");
+        : "<span class='lab-metric'>" + esc(t("a2.written")) + " " + writtenCount() + "/" + TK.length + "</span>");
     top.innerHTML =
       "<div class='lab-brand'>"
       +   "<span class='lab-kicker'>" + esc(t("a2.kicker")) + "</span>"
@@ -136,7 +143,7 @@
 
   /* ---------------- rail: the ONE instruction ---------------- */
   function paintRail() {
-    const dots = TK.map(x => "<i class='tdot" + (verdicts[x.id] ? " on" : "") + "'></i>").join("");
+    const dots = TK.map(x => "<i class='tdot" + (descLen(x.id) >= DESC_MIN ? " on" : "") + "'></i>").join("");
     let bottom;
     if (submitted) {
       const score = (result && typeof result.total === "number")
@@ -159,7 +166,7 @@
       "<div class='lab-rail-in'>"
       + "<h3 class='lab-h3'>" + esc(t("a2.railH")) + "</h3>"
       + "<p class='lab-lead'>" + esc(t("a2.hint")) + "</p>"
-      + "<div class='tread'>" + dots + "<span class='tnote'>" + esc(t("a2.judged")) + " " + judgedCount() + "/" + TK.length + "</span></div>"
+      + "<div class='tread'>" + dots + "<span class='tnote'>" + esc(t("a2.written")) + " " + writtenCount() + "/" + TK.length + "</span></div>"
       + (A.state().graded ? "" : "<div class='lab-fb hint'>" + esc(t("a2.practice")) + "</div>")
       + "<div class='creason'></div>"
       + bottom
@@ -180,13 +187,13 @@
 
   function showReason(key) {
     const el = rail.querySelector(".creason");
-    if (el) { el.textContent = t(key); el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 3200); }
+    if (el) { el.textContent = t(key); el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 3600); }
     else A.toast(t(key), 3000);
   }
 
-  /* ---------------- the ticket list (accordion) ---------------- */
+  /* ---------------- the issue list (accordion) ---------------- */
   function paintList() {
-    stage.innerHTML = "<ol class='tlist' id='t2-list'>"
+    stage.innerHTML = "<ol class='tlist' id='t3-list'>"
       + TK.map(x => rowHTML(x)).join("")
       + "</ol>";
     bindList();
@@ -195,6 +202,7 @@
   function rowHTML(a) {
     const isOpen = openId === a.id;
     const v = verdicts[a.id];
+    const done = descLen(a.id) >= DESC_MIN;
     return "<li class='trow" + (isOpen ? " open" : "") + "' data-id='" + a.id + "'>"
       + "<div class='ttop' role='button' tabindex='0' aria-expanded='" + isOpen + "'"
       + " aria-label='" + esc(t("a2.open")) + " · " + esc(pick(a.title)) + "'>"
@@ -207,12 +215,36 @@
       +       " · " + esc(a.service) + " · <span class='mono'>" + esc(a.where) + "</span></span>"
       +     "</div>"
       +     (v ? "<span class='vchip mini " + v + "'>" + esc(verdictLabel(v)) + "</span>" : "")
+      +     (done ? "<span class='ign-flag'>📝</span>" : "")
       +     "<span class='tdetails'>" + esc(t("a1.details")) + "</span>"
       +   "</div>"
       +   "<div class='tsum'>" + pick(a.summary) + "<span class='tsum-flow'>" + esc(flowCount(a)) + "</span></div>"
       + "</div>"
       + (isOpen ? bodyHTML(a) : "")
       + "</li>";
+  }
+
+  /* THE artifact: the dev's ignore request card — at the top, big and loud */
+  function requestHTML(a) {
+    const v = verdicts[a.id];
+    const len = descLen(a.id);
+    return "<div class='ign-card'>"
+      + "<div class='ign-head'>📝 " + esc(t("a2.formK")) + "</div>"
+      + "<span class='tjustif-k'>" + esc(t("a2.qualifK")) + "</span>"
+      + "<div class='vbtns' role='group' aria-label='" + esc(t("a2.verdictQ")) + "'>"
+      +   "<button type='button' class='vbtn fp" + (v === "fp" ? " sel" : "") + "' data-v='fp' data-vfor='" + a.id + "'"
+      +     " aria-pressed='" + (v === "fp") + "'>✕ " + esc(t("a2.fpBtn")) + "</button>"
+      +   "<button type='button' class='vbtn tp" + (v === "tp" ? " sel" : "") + "' data-v='tp' data-vfor='" + a.id + "'"
+      +     " aria-pressed='" + (v === "tp") + "'>⚠ " + esc(t("a2.tpBtn")) + "</button>"
+      + "</div>"
+      + "<span class='tjustif-k desc-k'>" + esc(t("a2.descK")) + "</span>"
+      + "<textarea class='tjustif ign-desc' rows='6' maxlength='" + DESC_MAX + "' data-p='" + a.id + "' placeholder='"
+      +   esc(descPh(v)) + "'>" + esc(proofs[a.id] || "") + "</textarea>"
+      + "<div class='ign-foot'>"
+      +   "<span class='ign-help'>" + esc(descHelp(v)) + "</span>"
+      +   "<span class='ign-count" + (len >= DESC_MIN ? "" : " short") + "' data-for='" + a.id + "'>" + len + "/" + DESC_MAX + "</span>"
+      + "</div>"
+      + "</div>";
   }
 
   function bodyHTML(a) {
@@ -229,7 +261,6 @@
               + (s.tag ? "<span class='atag " + s.tag.toLowerCase() + "'>" + s.tag + "</span>" : "")
               + "<span class='astepno'>" + esc(s.step) + "</span></div>").join("");
         }).join("")
-      + (a.reach ? "<div class='areach'>" + esc(pick(a.reach)) + "</div>" : "")
       + "</div>";
     const stats = "<div class='tstats'>"
       + "<div class='tstat'><span>" + esc(t("a1.sev")) + "</span><b class='sv " + a.sev.toLowerCase() + "'>"
@@ -239,20 +270,9 @@
       +   "<div class='epssbar'><i style='width:" + epssNum(a.epss) + "%'></i></div>"
       +   "<small class='epss-pct'>" + esc(t("a1.epssPct")) + " " + pctFmt(a.epssPct) + "</small></div>"
       + "</div>";
-    const v = verdicts[a.id];
-    const judge = "<div class='vjudge'>"
-      + "<span class='tjustif-k'>" + esc(t("a2.verdictQ")) + "</span>"
-      + "<div class='vbtns' role='group' aria-label='" + esc(t("a2.verdictQ")) + "'>"
-      +   "<button type='button' class='vbtn fp" + (v === "fp" ? " sel" : "") + "' data-v='fp' data-vfor='" + a.id + "'"
-      +     " aria-pressed='" + (v === "fp") + "'>✕ " + esc(t("a2.fpBtn")) + "</button>"
-      +   "<button type='button' class='vbtn tp" + (v === "tp" ? " sel" : "") + "' data-v='tp' data-vfor='" + a.id + "'"
-      +     " aria-pressed='" + (v === "tp") + "'>⚠ " + esc(t("a2.tpBtn")) + "</button>"
-      + "</div>"
-      + "<span class='tjustif-k proof-k'>" + esc(t("a2.proofLabel")) + "</span>"
-      +   "<textarea class='tjustif' rows='2' maxlength='240' data-p='" + a.id + "' placeholder='"
-      +   esc(t("a2.proofPh")) + "'>" + esc(proofs[a.id] || "") + "</textarea>"
-      + "</div>";
     return "<div class='tbody'>"
+      + requestHTML(a)                       /* the request FIRST: it is the ticket */
+      + "<div class='ign-ref'>" + esc(t("a2.refK")) + "</div>"
       + "<div class='adetail'>"
       +   "<div class='adleft'>" + flow + stats
       +     "<div class='tmeta'>🎫 " + esc(a.id) + " · " + esc(t("a2.statusOpen")) + " · " + esc(t("a2.reported"))
@@ -262,7 +282,6 @@
       +   "<div class='adright'><div class='acode'><div class='acode-head'>" + esc(a.codeFile) + "</div>"
       +     "<pre class='tsnip'>" + codeHTML(a) + "</pre></div></div>"
       + "</div>"
-      + judge
       + (nextUnread ? "<button class='tlink2' data-next-open='1'>" + esc(t("a2.next")) + "</button>" : "")
       + "</div>";
   }
@@ -278,13 +297,18 @@
       b.addEventListener("click", e => {
         e.stopPropagation();
         verdicts[b.dataset.vfor] = b.dataset.v;
-        render();                       // re-render only marks the chosen button
+        render();                       // marks the button AND relabels the description guide
       });
     });
     const nx = stage.querySelector("[data-next-open]");
     if (nx) nx.addEventListener("click", () => { const id = nextUnreadId(openId); if (id) toggleOpen(id); });
-    Array.prototype.forEach.call(stage.querySelectorAll(".tjustif"), ta => {
-      ta.addEventListener("input", () => { proofs[ta.dataset.p] = ta.value; });   // silent: no re-render
+    Array.prototype.forEach.call(stage.querySelectorAll(".ign-desc"), ta => {
+      ta.addEventListener("input", () => {
+        proofs[ta.dataset.p] = ta.value;              // silent: only the counter moves
+        const c = stage.querySelector(".ign-count[data-for='" + ta.dataset.p + "']");
+        const len = ta.value.trim().length;
+        if (c) { c.textContent = len + "/" + DESC_MAX; c.classList.toggle("short", len < DESC_MIN); }
+      });
       ta.addEventListener("keydown", e => e.stopPropagation());
     });
   }
@@ -309,10 +333,10 @@
   async function submit() {
     if (submitted) return;
     if (TK.some(x => !verdicts[x.id])) { showReason("a2.judgeAll"); return; }
-    if (TK.some(x => !(proofs[x.id] || "").trim())) { showReason("a2.proofAll"); return; }
+    if (TK.some(x => descLen(x.id) < DESC_MIN)) { showReason("a2.descShort"); return; }
     const btn = rail.querySelector("[data-submit]");
     if (btn) { btn.disabled = true; btn.textContent = t("a2.submitting"); }
-    const r = await A.api("/api/validity/submit", {
+    const r = await A.api("/api/ignore/submit", {
       method: "POST",
       body: JSON.stringify({ verdicts: verdicts, proofs: proofs })
     });
@@ -339,24 +363,24 @@
     if (result && result.per) { locked = true; view = "correction"; render(); return; }
     let d = {};
     try {
-      const r = await A.api("/api/validity/correction", { method: "POST", body: "{}" });
+      const r = await A.api("/api/ignore/correction", { method: "POST", body: "{}" });
       d = (r && r.data) || {};
     } catch (e) { d = {}; }
     if (d.practice === true || d.graded === false) { practice = true; showReason("a1.corrPractice"); return; }
     if (!d.result) {
       /* 404 (vieille API), perte réseau, pas de soumission… : on l'annonce */
-      A.toast(t(d.messageKey === "err.validityIncomplete" ? d.messageKey : "err.correction"), 5200);
+      A.toast(t(d.messageKey === "err.ignoreIncomplete" ? d.messageKey : "err.correction"), 5200);
       return;
     }
     result = d.result;
-    locked = true;                      // the verdicts are final once the answer is read
+    locked = true;                      // the requests are final once the answer is read
     view = "correction";
     A.refresh();                        // only now may the header show the score
     render();
     if (host.scrollIntoView) host.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
-  /* ---------------- the correction: the truth, and why ---------------- */
+  /* ---------------- the correction: the request that holds ---------------- */
   function vchip(v, truth) {
     return "<span class='vchip " + v + (truth ? " truth" : "") + "'>" + esc(verdictLabel(v)) + "</span>";
   }
@@ -369,10 +393,11 @@
         + "<div class='corr-main'>"
         +   "<div class='corr-head'>"
         +     "<span class='tsevbox sm " + a.sev.toLowerCase() + "'>" + sevLetter(a.sev) + "</span>"
-        +     "<b class='corr-title'>" + esc(pick(a.title)) + "</b>"
+        +     "<b class='corr-title'>" + esc(a.id) + " · " + esc(pick(a.title)) + "</b>"
         +     vchip(p.truth, true)
         +   "</div>"
-        +   "<p class='corr-why'>" + pick(p.why || { en: "", fr: "" }) + "</p>"
+        +   "<div class='ign-doc model'><b class='ign-k'>✅ " + esc(t("a2.modelK")) + "</b>"
+        +     "<p class='ign-text'>" + pick(p.why || { en: "", fr: "" }) + "</p></div>"
         +   "<div class='corr-you'>" + esc(t("a2.youSaid")) + " " + (p.you ? vchip(p.you) : "—")
         +     " <span class='rchip " + (p.ok ? "d0" : "dfar") + "'>" + esc(p.ok ? t("a2.right") : t("a2.wrong")) + "</span></div>"
         + "</div></div>";
@@ -382,34 +407,34 @@
       + "<div class='rhead'><h3>" + esc(t("a2.corrH")) + "</h3>"
       + "<p class='hint'>" + esc(t("a2.corrIntro")) + "</p></div>"
       + "<div class='corr-list'>" + rows + "</div>"
-      + "<div class='ttakeaway'>" + pick(C.VALIDITY.takeaway) + "</div>"
+      + "<div class='ttakeaway'>" + pick(C.IGNORE.takeaway) + "</div>"
       + "</div>";
   }
 
-  /* ---------------- the debrief: YOUR verdicts and YOUR proofs only ---------------- */
+  /* ---------------- the debrief: YOUR requests, big ---------------- */
   function paintRecap() {
     const mine = TK.map(a => {
       const v = verdicts[a.id];
-      const why = (proofs[a.id] || "").trim()
-        ? "<div class='rwhyyou'><b class='rwhyk'>" + esc(t("a2.yourProof")) + "</b>" + esc(proofs[a.id]) + "</div>"
-        : "<div class='rwhyyou empty'><b class='rwhyk'>" + esc(t("a2.yourProof")) + "</b>" + esc(t("a2.noProof")) + "</div>";
-      return "<li class='rrow'>"
-        + "<span class='rpos tkid'>" + esc(a.id) + "</span>"
-        + "<span class='tsevbox sm " + a.sev.toLowerCase() + "'>" + sevLetter(a.sev) + "</span>"
-        + "<b class='rt'>" + esc(pick(a.title)) + "</b>"
-        + (v ? vchip(v) : "<span class='vchip'>—</span>")
-        + why
-        + "</li>";
+      const body = (proofs[a.id] || "").trim()
+        ? "<p class='ign-text'>" + esc(proofs[a.id]) + "</p>"
+        : "<p class='ign-text empty'>" + esc(t("a2.noProof")) + "</p>";
+      return "<div class='corr ign-doc'>"
+        + "<span class='corr-num'>📝</span>"
+        + "<div class='corr-main'>"
+        +   "<div class='corr-head'>"
+        +     "<span class='tsevbox sm " + a.sev.toLowerCase() + "'>" + sevLetter(a.sev) + "</span>"
+        +     "<b class='corr-title'>" + esc(a.id) + " · " + esc(pick(a.title)) + "</b>"
+        +     (v ? vchip(v) : "<span class='vchip'>—</span>")
+        +   "</div>"
+        +   "<div class='ign-doc-body'><b class='ign-k'>" + esc(t("a2.yourRequest")) + "</b>" + body + "</div>"
+        + "</div></div>";
     }).join("");
     stage.innerHTML =
       "<div class='lab-stage-in'>"
       + "<div class='rhead'><h3>" + esc(t("a2.debriefH")) + "</h3>"
       + "<p class='hint'>" + esc(t("a2.resIntro")) + "</p></div>"
-      + "<div class='rgrid one'>"
-      +   "<div class='rpanel'><h4>" + esc(t("a2.yourVerdicts")) + "</h4>"
-      +     "<ol class='rrank'>" + mine + "</ol></div>"
-      + "</div>"
-      + "<div class='ttakeaway'>" + pick(C.VALIDITY.takeaway) + "</div>"
+      + "<div class='corr-list'>" + mine + "</div>"
+      + "<div class='ttakeaway'>" + pick(C.IGNORE.takeaway) + "</div>"
       + "</div>";
   }
 

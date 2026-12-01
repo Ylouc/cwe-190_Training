@@ -174,10 +174,10 @@ function resultCard() {
   } else {
     lines.push(t("res.act3none"));
   }
-  const iWhy = ((a3 && a3.reasons) || []).filter(p => p && p.why);
-  if (iWhy.length) {
+  const decs = ((a3 && a3.reasons) || []).filter(p => p && p.verdict);
+  if (decs.length) {
     lines.push("", t("res.act3why"));
-    iWhy.forEach(p => lines.push("- " + p.id + " [" + (p.verdict === "tp" ? "TP" : "FP") + "] — " + p.why));
+    decs.forEach(p => lines.push("- " + p.id + " [" + (p.verdict === "reject" ? "REJECT" : "ACCEPT") + "]"));
   }
   lines.push("", t("res.date", { date: new Date().toLocaleDateString(L() === "fr" ? "fr-FR" : "en-GB") }));
   return lines.join("\n");

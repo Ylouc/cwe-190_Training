@@ -123,3 +123,19 @@ test("Act 2 validity — verdict scoring (fp/tp), 2 pts per correct verdict", ()
   assert.equal(G.gradeValidity(key, {}).max, 5);
   assert.equal(G.gradeValidity(null, {}).max, 0);
 });
+
+test("Act 3 decisions — accept/reject grading reuses the same engine", () => {
+  const key = {
+    "IR-1": { decision: "accept", points: 2, why: { en: "e", fr: "f" } },
+    "IR-2": { decision: "reject", points: 2 }
+  };
+  const both = G.gradeValidity(key, { "IR-1": "accept", "IR-2": "reject" });
+  assert.equal(both.total, 4);
+  assert.equal(both.percent, 100);
+  assert.equal(both.per[0].truth, "accept");
+  const mixed = G.gradeValidity(key, { "IR-1": "reject", "IR-2": "reject" });
+  assert.equal(mixed.total, 2);
+  assert.equal(mixed.per[0].ok, false);
+  assert.equal(mixed.per[0].why.fr, "f", "the lead's analysis travels with the result");
+  assert.equal(G.gradeValidity(key, {}).total, 0);
+});

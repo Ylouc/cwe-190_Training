@@ -2252,3 +2252,40 @@ main{padding-bottom:0}
   margin-top:8px;padding:10px 12px;border-left:4px solid var(--yellow);background:var(--paper-2)
 }
 .ign-doc.model{border-left:4px solid #16a34a;background:rgba(22,163,74,.07);padding:10px 12px;margin-top:8px}
+
+/* ---------- Act 3 — lead dev review: CODE | the dev's request | the call ---------- */
+.rev-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.rev-code{
+  border:1.5px solid var(--ink);background:var(--card);box-shadow:var(--soft-shadow);
+  min-width:0;overflow:hidden
+}
+.ftabs{display:flex;flex-wrap:wrap;border-bottom:1.5px solid var(--ink);background:var(--paper-2)}
+.ftab{
+  padding:9px 14px;border:0;border-right:1px solid var(--line2);background:transparent;
+  font:700 12px var(--mono);color:var(--muted);cursor:pointer
+}
+.ftab:hover{background:var(--yellow-soft);color:var(--ink)}
+.ftab.on{background:var(--yellow);color:#101827}
+.ftab:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.rev-code .acode{border-left:0}
+.tsnip.big{font-size:14px;line-height:1.7;padding:14px 16px;margin:0}
+.rev-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.rev-side .ign-card{margin-bottom:0}
+.req-claim{margin:10px 14px 0}
+.req-text{margin:10px 14px 12px;font-size:14px;line-height:1.7}
+.rev-side .tjustif-k{display:block;margin:4px 2px 0}
+.rev-side .vbtns{margin:6px 0 0}
+.vbtn.acc.sel{background:#16a34a;color:#fff;border-color:#16a34a;box-shadow:none}
+.vbtn.rej.sel{background:#dc2626;color:#fff;border-color:#dc2626;box-shadow:none}
+.vchip.dec.acc{background:rgba(22,163,74,.12);border-color:#16a34a;color:#15803d}
+.vchip.dec.rej{background:rgba(220,38,38,.10);border-color:#dc2626;color:#b91c1c}
+.vchip.dec.truth.acc{background:#16a34a;color:#fff;border-color:#16a34a}
+.vchip.dec.truth.rej{background:#dc2626;color:#fff;border-color:#dc2626}
+.vchip.claim{margin-left:auto;background:var(--paper-2)}
+.rrow .vchip.claim{margin-left:auto}
+.rrow .vchip.dec{margin-left:0}
+.ref-detail{margin-top:0;box-shadow:none}
+.ref-detail .adleft{flex:1 1 100%}
+@media (max-width:900px){
+  .rev-grid{grid-template-columns:1fr}
+}

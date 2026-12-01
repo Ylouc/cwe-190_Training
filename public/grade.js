@@ -124,7 +124,7 @@
     const V = (v) => String(v == null ? "" : v).trim().toLowerCase();
     const per = ids.map(id => {
       const key = keys[id] || {};
-      const truth = V(key.verdict);
+      const truth = V(key.verdict != null ? key.verdict : key.decision);   // fp/tp or accept/reject
       const you = V((verdicts || {})[id]);
       const ok = !!truth && you === truth;
       return {

@@ -900,213 +900,7 @@
   };
 
   /* =================================================================
-     Act 2 — the dev ticket queue: SIX tickets cut from Snyk issues.
-     Each one is a REAL dev ticket on a CWE-190: some are true positives,
-     some are false positives. The verdict lives ONLY in answers.json —
-     nothing here says fp or tp: the proof is in the code, the judgment
-     is the participant's. Evidence is fair game, the answer is not.
-     ================================================================= */
-  const TICKETS = [
-    {
-      id: "TCK-201", kind: "SAST", source: "SNYK CODE", sev: "High",
-      cwe: "CWE-190", cvss: "7.5", epss: "6 %", epssPct: 0.91,
-      service: "billing-core", where: "RefundCalculator.java:96",
-      title: {
-        en: "Integer Overflow in RefundCalculator.java",
-        fr: "Dépassement d'entier dans RefundCalculator.java"
-      },
-      summary: {
-        en: "Unsanitized input from <i class='fsrc'>the refund request</i> flows into <i class='fsink'>an int multiplication</i>, where it can wrap past 2³¹. The wrapped amount is then written to the ledger.",
-        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>la demande de remboursement</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui peut dépasser 2³¹ et repasser en négatif. Le montant tronqué est ensuite écrit dans le grand livre."
-      },
-      flowLabel: "data", flowSteps: 3, flowFiles: 1,
-      flow: [
-        { file: "RefundCalculator.java", line: "94:18", text: "req.getQuantity() ← POST /refunds", tag: "SOURCE", step: "1" },
-        { file: "RefundCalculator.java", line: "96:26", text: "qty * unit", step: "2" },
-        { file: "RefundCalculator.java", line: "98:5", text: "ledger.write(refundFor(req, refundCents))", tag: "SINK", step: "3" }
-      ],
-      codeFile: "billing-core/RefundCalculator.java", codeFirst: 94, codeHot: 96,
-      code: [
-        "int qty = req.getQuantity();            // POST /refunds (client)",
-        "int unit = req.getUnitPriceCents();",
-        "int refundCents = qty * unit;",
-        "if (refundCents < 0) log.warn(\"negative: \" + refundCents);",
-        "ledger.write(refundFor(req, refundCents));"
-      ],
-      context: {
-        en: "Refund endpoint exposed to the client portal: support agents bulk-refund from CSV uploads. The ledger is written as computed, and the nightly job closes the accounting day on those amounts.",
-        fr: "Endpoint de remboursement exposé au portail client : le support fait des remboursements en lot depuis des CSV. Le grand livre est écrit tel quel, et le job nocturne clôture la journée comptable sur ces montants."
-      }
-    },
-    {
-      id: "TCK-202", kind: "SAST", source: "SNYK CODE", sev: "High",
-      cwe: "CWE-190", cvss: "8.1", epss: "2 %", epssPct: 0.87,
-      service: "media-core", where: "decode.c:76",
-      title: {
-        en: "Heap-based Buffer Overflow in decode.c",
-        fr: "Débordement de tampon (heap) dans decode.c"
-      },
-      summary: {
-        en: "Unsanitized input from <i class='fsrc'>the image header</i> flows into <i class='fsink'>a size computation</i> used by malloc. This may result in a Heap-based Buffer Overflow.",
-        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>l'en-tête d'image</i>, arrive dans <i class='fsink'>un calcul de taille</i> utilisé par malloc. Résultat possible : un débordement de tampon (heap)."
-      },
-      flowLabel: "data", flowSteps: 3, flowFiles: 1,
-      flow: [
-        { file: "decode.c", line: "69:22", text: "hdr.frames, hdr.stride ← the upload header", tag: "SOURCE", step: "1" },
-        { file: "decode.c", line: "76:18", text: "nmemb * itemsize", step: "2" },
-        { file: "decode.c", line: "77:15", text: "malloc(need)", tag: "SINK", step: "3" }
-      ],
-      codeFile: "media-core/decode.c", codeFirst: 72, codeHot: 76,
-      code: [
-        "if (nmemb != 0 && itemsize > SIZE_MAX / nmemb) {",
-        "    return NULL;",
-        "}",
-        "",
-        "size_t need = nmemb * itemsize;",
-        "uint8_t *buf = malloc(need);"
-      ],
-      context: {
-        en: "Thumbnail decoder for the media service. nmemb and itemsize come from the upload header — client-controlled. The file is vendored but maintained (upstream 2.3).",
-        fr: "Décodeur de vignettes du service média. nmemb et itemsize viennent de l'en-tête du téléversement — contrôlé par le client. Le fichier est vendorisé mais maintenu (upstream 2.3)."
-      }
-    },
-    {
-      id: "TCK-203", kind: "SAST", source: "SNYK CODE", sev: "Medium",
-      cwe: "CWE-190", cvss: "5.3", epss: "0,4 %", epssPct: 0.62,
-      service: "render", where: "thumb.c:214",
-      title: {
-        en: "Integer Overflow in thumb.c",
-        fr: "Dépassement d'entier dans thumb.c"
-      },
-      summary: {
-        en: "Unsanitized input from <i class='fsrc'>the PNG width</i> flows into <i class='fsink'>a multiplication in int</i> that sizes the thumbnail buffer. This may wrap past 2³¹.",
-        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>la largeur PNG</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui dimensionne le buffer de vignette. Elle peut dépasser 2³¹."
-      },
-      flowLabel: "data", flowSteps: 3, flowFiles: 1,
-      flow: [
-        { file: "thumb.c", line: "213:22", text: "hdr.width ← the PNG header", tag: "SOURCE", step: "1" },
-        { file: "thumb.c", line: "214:17", text: "w * 4", step: "2" },
-        { file: "thumb.c", line: "215:15", text: "malloc(bytes)", tag: "SINK", step: "3" }
-      ],
-      codeFile: "render/thumb.c", codeFirst: 213, codeHot: 214,
-      code: [
-        "unsigned w = hdr.width & 0x0000ffffu;   // width from the PNG header",
-        "int bytes = w * 4;                      // RGBA",
-        "uint8_t *thumb = malloc(bytes);"
-      ],
-      context: {
-        en: "Catalogue preview thumbnails. The header is client-controlled (sellers upload their own PNGs). About 3 000 images a day.",
-        fr: "Vignettes d'aperçu du catalogue. L'en-tête est contrôlé par le client (les vendeurs téléversent leurs propres PNG). Environ 3 000 images par jour."
-      }
-    },
-    {
-      id: "TCK-204", kind: "SAST", source: "SNYK CODE", sev: "Critical",
-      cwe: "CWE-190", cvss: "9.0", epss: "11 %", epssPct: 0.97,
-      service: "pdf-service", where: "preview.c:39",
-      title: {
-        en: "Heap-based Buffer Overflow in preview.c",
-        fr: "Débordement de tampon (heap) dans preview.c"
-      },
-      summary: {
-        en: "Unsanitized input from <i class='fsrc'>the PDF page descriptor</i> flows into <i class='fsink'>malloc</i>, where it sizes the buffer. The fill loop then runs at the announced volume.",
-        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>descripteur de page PDF</i>, est transmise à <i class='fsink'>malloc</i> pour dimensionner le tampon. La boucle de remplissage tourne ensuite au volume annoncé."
-      },
-      flowLabel: "data", flowSteps: 3, flowFiles: 1,
-      flow: [
-        { file: "preview.c", line: "38:22", text: "hdr.frames, hdr.stride ← the uploaded PDF", tag: "SOURCE", step: "1" },
-        { file: "preview.c", line: "39:21", text: "nmemb * itemsize", step: "2" },
-        { file: "preview.c", line: "42:5", text: "write_row(buf, i) × nmemb", tag: "SINK", step: "3" }
-      ],
-      codeFile: "pdf-service/preview.c", codeFirst: 38, codeHot: 39,
-      code: [
-        "uint32_t nmemb = hdr.frames, itemsize = hdr.stride;",
-        "uint32_t need = nmemb * itemsize;",
-        "uint8_t *buf = malloc(need);",
-        "if (!buf) return ERR_NOMEM;",
-        "for (uint32_t i = 0; i < nmemb; i++) write_row(buf, i);"
-      ],
-      context: {
-        en: "PDF preview generation for client uploads (internet-facing). Frames and stride come from the file itself. Allocation failures are handled — line 41.",
-        fr: "Génération d'aperçus PDF pour les téléversements clients (exposé à Internet). Frames et stride viennent du fichier lui-même. Les échecs d'allocation sont gérés — ligne 41."
-      }
-    },
-    {
-      id: "TCK-205", kind: "SAST", source: "SNYK CODE", sev: "High",
-      cwe: "CWE-190", cvss: "7.5", epss: "1 %", epssPct: 0.79,
-      service: "shop-api", where: "CartTotal.java:70",
-      title: {
-        en: "Integer Overflow in CartTotal.java",
-        fr: "Dépassement d'entier dans CartTotal.java"
-      },
-      summary: {
-        en: "Unsanitized input from <i class='fsrc'>the cart payload</i> flows into <i class='fsink'>an int multiplication</i> that computes the cart total. This may wrap past 2³¹.",
-        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>panier</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui calcule le total du panier. Elle peut dépasser 2³¹."
-      },
-      flowLabel: "through", flowSteps: 3, flowFiles: 2,
-      flow: [
-        { file: "ItemDto.java", line: "14:3", text: "@Max(200) quantity — enforced by @Valid at the controller", tag: "SOURCE", step: "1" },
-        { file: "CartTotal.java", line: "70:22", text: "qty * unitPriceCents", step: "2" },
-        { file: "CartTotal.java", line: "71:5", text: "cart.setTotal(total)", tag: "SINK", step: "3" }
-      ],
-      codeFile: "shop-api/CartTotal.java", codeFirst: 68, codeHot: 70,
-      code: [
-        "int qty = item.getQuantity();                 // ItemDto — @Valid at the controller",
-        "int unitPriceCents = item.getUnitPriceCents(); // catalogue: max 9 999 999",
-        "int total = qty * unitPriceCents;",
-        "cart.setTotal(total);"
-      ],
-      context: {
-        en: "Cart endpoint of the shop API. Quantities are typed in by the client and validated at the controller. Unit prices come from the catalogue service (price list capped at €99 999.99).",
-        fr: "Endpoint panier de la shop API. Les quantités sont saisies par le client et validées au contrôleur. Les prix unitaires viennent du service catalogue (barème plafonné à 99 999,99 €)."
-      }
-    },
-    {
-      id: "TCK-206", kind: "SAST", source: "SNYK CODE", sev: "Medium",
-      cwe: "CWE-190", cvss: "6.0", epss: "0,2 %", epssPct: 0.41,
-      service: "export-legacy", where: "csvdump.c:179",
-      title: {
-        en: "Integer Overflow in csvdump.c",
-        fr: "Dépassement d'entier dans csvdump.c"
-      },
-      summary: {
-        en: "Unsanitized input from <i class='fsrc'>the row counter</i> flows into <i class='fsink'>a 32-bit size computation</i> written into the footer of the export. This may wrap past 4 GB.",
-        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>compteur de lignes</i>, arrive dans <i class='fsink'>un calcul de taille 32 bits</i> écrit dans le pied de l'export. Il peut dépasser 4 Go."
-      },
-      flowLabel: "data", flowSteps: 3, flowFiles: 1,
-      flow: [
-        { file: "csvdump.c", line: "178:35", text: "rows, rowlen — build_footer()", tag: "SOURCE", step: "1" },
-        { file: "csvdump.c", line: "179:22", text: "rows * rowlen", step: "2" },
-        { file: "csvdump.c", line: "180:5", text: "fprintf(f, …, total)", tag: "SINK", step: "3" }
-      ],
-      reach: {
-        en: "REACHABILITY · build_footer() · callers: none found (0 imports of export-legacy)",
-        fr: "ATTEIGNABILITÉ · build_footer() · appelants : aucun trouvé (0 import d'export-legacy)"
-      },
-      codeFile: "export-legacy/csvdump.c", codeFirst: 177, codeHot: 179,
-      code: [
-        "/* csvdump — legacy footer for the flat-file exporter */",
-        "static void build_footer(FILE *f, uint32_t rows, uint32_t rowlen) {",
-        "    uint32_t total = rows * rowlen;",
-        "    fprintf(f, \"rows=%u bytes=%u\\n\", rows, total);",
-        "}"
-      ],
-      context: {
-        en: "Flat-file exports moved to the v4.2 rewrite (EXP-900). The module still compiles in the tree. Who calls this today? Check reachability before you spend dev-hours.",
-        fr: "Les exports fichiers plats sont partis sur la réécriture v4.2 (EXP-900). Le module compile encore dans l'arbre. Qui l'appelle aujourd'hui ? Vérifie l'atteignabilité avant d'engager des h-dev."
-      }
-    }
-  ];
-
-  /* the one sentence Act 2 must leave in the room (debrief) */
-  const VALIDITY = {
-    takeaway: {
-      en: "An alert is not a verdict: the proof is always a line of code — read it before you spend dev-hours.",
-      fr: "Une alerte n'est pas un verdict : la preuve est toujours une ligne de code — lis-la avant d'engager des h-dev."
-    }
-  };
-
-  /* =================================================================
-     Act 3 — Snyk IGNORE REQUESTS. The participant IS the developer:
+     Act 2 — Snyk IGNORE REQUESTS. The participant IS the developer:
      from the Snyk issue, they qualify the alert (fp / tp) and write the
      one-line reason that goes into the ignore request — why it is a
      false positive, or why the risk is accepted (control, owner, expiry).
@@ -1298,7 +1092,7 @@
     }
   ];
 
-  /* the one sentence Act 3 must leave in the room (debrief) */
+  /* the one sentence Act 2 must leave in the room (debrief) */
   const IGNORE = {
     takeaway: {
       en: "An ignore request that holds = a proof (false positive) or a contract (accepted risk: control, owner, expiry).",
@@ -1306,6 +1100,292 @@
     }
   };
 
-  root.SPRINT_CONTENT = { STORY, CVES, EX_META, GUIDED, ALERTS, TRIAGE, STATIONS, LAB, TICKETS, VALIDITY, IGNORES, IGNORE };
+  /* =================================================================
+     Act 3 — LEAD DEV REVIEW. The participant is the lead dev: on each
+     ignore request filed by a teammate, the code (several files, tabs)
+     sits next to the dev's explicit request — and two buttons decide:
+     ACCEPT the request, or REJECT it. Some requests hold (a real proof,
+     a real acceptance contract), some must be refused (a fallacy:
+     "we check malloc", "no one complained", "never happens in practice").
+     The decision lives ONLY in answers.json: `claim` is what the dev
+     says, never what the lead must answer.
+     ================================================================= */
+  const REVIEWS = [
+    {
+      id: "IR-401", claim: "fp",
+      author: { name: "Nadia B.", team: "dev img-pipe" },
+      request: {
+        en: "False positive, and I can point at the proof: the alert flags frames.c:64, but the allocation goes through safe_alloc() — not malloc(). The canonical guard lives in alloc.c:31 and refuses every wrapping pair (nmemb > SIZE_MAX / itemsize) BEFORE allocating. I replayed the header fuzzing from last quarter: no wrap ever reaches the copy. Ignore request, false positive.",
+        fr: "Faux positif, et je peux pointer la preuve : l'alerte vise frames.c:64, mais l'allocation passe par safe_alloc() — pas par malloc(). La garde canonique est dans alloc.c:31 : elle refuse tout couple qui déborderait (nmemb > SIZE_MAX / itemsize) AVANT d'allouer. J'ai rejoué le fuzzing d'en-tête du trimestre dernier : aucun wrap n'atteint la copie. Demande d'ignore, faux positif."
+      },
+      issue: {
+        source: "SNYK CODE", sev: "High", cwe: "CWE-190", cvss: "8.0", epss: "3 %", epssPct: 0.9,
+        service: "img-pipe", where: "frames.c:64",
+        title: {
+          en: "Heap-based Buffer Overflow in frames.c",
+          fr: "Débordement de tampon (heap) dans frames.c"
+        },
+        summary: {
+          en: "Unsanitized input from the animation header flows into a size computation passed to the allocator. This may result in a Heap-based Buffer Overflow.",
+          fr: "Une donnée non contrôlée, venue de l'en-tête d'animation, arrive dans un calcul de taille transmis à l'allocation. Résultat possible : un débordement de tampon (heap)."
+        },
+        context: {
+          en: "Animated previews from client-supplied GIF headers (internet-facing gallery). Every decoder allocates through the platform helper.",
+          fr: "Aperçus animés depuis des en-têtes GIF fournis par le client (galerie exposée). Chaque décodeur alloue via l'aide de la plateforme."
+        }
+      },
+      files: [
+        {
+          name: "img-pipe/frames.c", first: 63, hot: 64,
+          code: [
+            "uint32_t nmemb = hdr.frames, itemsize = hdr.stride;  // GIF header",
+            "uint8_t *buf = safe_alloc(nmemb, itemsize);",
+            "for (uint32_t i = 0; i < nmemb; i++) write_frame(buf, i);"
+          ]
+        },
+        {
+          name: "img-pipe/alloc.c", first: 30, hot: 31,
+          code: [
+            "void *safe_alloc(size_t nmemb, size_t itemsize) {",
+            "    if (itemsize != 0 && nmemb > SIZE_MAX / itemsize)",
+            "        return NULL;                     // wrapping pairs refused",
+            "    return calloc(nmemb, itemsize);",
+            "}"
+          ]
+        }
+      ]
+    },
+    {
+      id: "IR-402", claim: "fp",
+      author: { name: "Thomas R.", team: "dev pdf-service" },
+      request: {
+        en: "False positive for me. preview.c:41 checks the return of malloc and returns ERR_NOMEM: if the size computes to something silly we either get a block or we exit cleanly. The loop never writes without a buffer, so no overflow is possible. The scanner is doing theory again. Ignore request, false positive.",
+        fr: "Faux positif selon moi. preview.c:41 vérifie le retour de malloc et renvoie ERR_NOMEM : si la taille calcule n'importe quoi, on reçoit un bloc ou on sort proprement. La boucle n'écrit jamais sans buffer : aucun débordement possible. Le scanner rethéorise. Demande d'ignore, faux positif."
+      },
+      issue: {
+        source: "SNYK CODE", sev: "Critical", cwe: "CWE-190", cvss: "9.0", epss: "11 %", epssPct: 0.97,
+        service: "pdf-service", where: "preview.c:39",
+        title: {
+          en: "Heap-based Buffer Overflow in preview.c",
+          fr: "Débordement de tampon (heap) dans preview.c"
+        },
+        summary: {
+          en: "Unsanitized input from the PDF page descriptor flows into malloc, where it sizes the buffer. The fill loop then runs at the announced volume.",
+          fr: "Une donnée non contrôlée, venue du descripteur de page PDF, est transmise à malloc pour dimensionner le tampon. La boucle de remplissage tourne ensuite au volume annoncé."
+        },
+        context: {
+          en: "PDF preview generation for client uploads (internet-facing). Frames and stride come from the file itself.",
+          fr: "Génération d'aperçus PDF pour les téléversements clients (exposé à Internet). Frames et stride viennent du fichier lui-même."
+        }
+      },
+      files: [
+        {
+          name: "pdf-service/preview.c", first: 38, hot: 39,
+          code: [
+            "uint32_t nmemb = hdr.frames, itemsize = hdr.stride;",
+            "uint32_t need = nmemb * itemsize;",
+            "uint8_t *buf = malloc(need);",
+            "if (!buf) return ERR_NOMEM;",
+            "for (uint32_t i = 0; i < nmemb; i++) write_row(buf, i);"
+          ]
+        },
+        {
+          name: "pdf-service/upload.c", first: 21, hot: 21,
+          code: [
+            "hdr.frames = read_u32(req);        // client-controlled",
+            "hdr.stride = read_u32(req);        // client-controlled",
+            "return render_preview(&hdr);"
+          ]
+        }
+      ]
+    },
+    {
+      id: "IR-403", claim: "accept",
+      author: { name: "Inès K.", team: "dev stats-agg" },
+      request: {
+        en: "True positive — and I ask to accept the risk until sprint 42. The wrap is real: our biggest runs carry 1 000 000 rows x 8 000 bytes. But the job runs on our own warehouse with no client input at all, aborts page the on-call, and checksum.c compares every output before publishing. The 64-bit refactor is ticketed (EXP-1042, owner: platform-core) for sprint 42. Ignore request, risk accepted until that date.",
+        fr: "Vrai positif — et je demande d'accepter le risque jusqu'au sprint 42. Le wrap est réel : nos plus gros traitements portent 1 000 000 lignes x 8 000 octets. Mais le job tourne sur notre propre entrepôt, sans aucune entrée client, un abort déclenche le pager, et checksum.c compare chaque sortie avant publication. La réécriture 64 bits est ticketée (EXP-1042, responsable : platform-core) pour le sprint 42. Demande d'ignore, risque accepté jusqu'à cette date."
+      },
+      issue: {
+        source: "SNYK CODE", sev: "Medium", cwe: "CWE-190", cvss: "6.2", epss: "0,3 %", epssPct: 0.51,
+        service: "stats-agg", where: "rollup.c:57",
+        title: {
+          en: "Integer Overflow in rollup.c",
+          fr: "Dépassement d'entier dans rollup.c"
+        },
+        summary: {
+          en: "Unsanitized input from the row counter flows into a 32-bit size computation used to write the aggregate block. This may wrap past 4 GB.",
+          fr: "Une donnée non contrôlée, venue du compteur de lignes, arrive dans un calcul de taille 32 bits qui écrit le bloc agrégé. Il peut dépasser 4 Go."
+        },
+        context: {
+          en: "Nightly stats rollup over the internal warehouse. Runs are monitored; every output is checked before publishing.",
+          fr: "Rollup de stats nocturne sur l'entrepôt interne. Les runs sont supervisés ; chaque sortie est contrôlée avant publication."
+        }
+      },
+      files: [
+        {
+          name: "stats-agg/rollup.c", first: 55, hot: 57,
+          code: [
+            "uint32_t rows = run->count, rowlen = run->stride;",
+            "",
+            "uint32_t total = rows * rowlen;",
+            "write_block(fd, total, buf);"
+          ]
+        },
+        {
+          name: "stats-agg/checksum.c", first: 12, hot: 14,
+          code: [
+            "/* every rollup output is compared before publishing */",
+            "uint64_t want = checksum(run->count, run->stride);",
+            "if (checksum_of(out) != want) page_oncall(\"rollup mismatch\");"
+          ]
+        }
+      ]
+    },
+    {
+      id: "IR-404", claim: "accept",
+      author: { name: "Marc D.", team: "dev shop-api" },
+      request: {
+        en: "It is a true positive, but there is no hurry: nobody has ever reported a problem on checkout, and the team is already busy with the cart redesign. I suggest we accept the risk and revisit later — no fixed date for now, we will see next quarter. Ignore request, risk accepted.",
+        fr: "C'est un vrai positif, mais il n'y a pas d'urgence : personne n'a jamais signalé de problème sur le checkout, et l'équipe est déjà occupée par la refonte du panier. Je propose d'accepter le risque et de revoir ça plus tard — pas de date fixe pour l'instant, on verra le trimestre prochain. Demande d'ignore, risque accepté."
+      },
+      issue: {
+        source: "SNYK CODE", sev: "High", cwe: "CWE-190", cvss: "7.4", epss: "2 %", epssPct: 0.85,
+        service: "shop-api", where: "Checkout.java:73",
+        title: {
+          en: "Integer Overflow in Checkout.java",
+          fr: "Dépassement d'entier dans Checkout.java"
+        },
+        summary: {
+          en: "Unsanitized input from the checkout payload flows into an int multiplication that totals the order. This may wrap past 2³¹ and store a negative total.",
+          fr: "Une donnée non contrôlée, venue du payload de checkout, arrive dans une multiplication en int qui totalise la commande. Elle peut dépasser 2³¹ et stocker un total négatif."
+        },
+        context: {
+          en: "Public checkout endpoint. Quantities and prices come from the request body; totals are written to the ledger as computed.",
+          fr: "Endpoint de checkout public. Les quantités et prix viennent du corps de requête ; les totaux sont écrits au grand livre tels quels."
+        }
+      },
+      files: [
+        {
+          name: "shop-api/CheckoutController.java", first: 18, hot: 18,
+          code: [
+            "@PostMapping(\"/checkout\")            // internet-facing",
+            "public Receipt checkout(@RequestBody CheckoutReq req) {",
+            "    return checkoutService.total(req);",
+            "}"
+          ]
+        },
+        {
+          name: "shop-api/Checkout.java", first: 71, hot: 73,
+          code: [
+            "int qty = req.getQuantity();            // request body",
+            "int priceCents = req.getUnitPriceCents();",
+            "int total = qty * priceCents;",
+            "ledger.save(receiptFor(req, total));"
+          ]
+        }
+      ]
+    },
+    {
+      id: "IR-405", claim: "fp",
+      author: { name: "Karim A.", team: "dev billing-catalog" },
+      request: {
+        en: "False positive from where I stand. Refunds go through the client portal, but support never exceeds 5 units and prices are small cent amounts — the wrap is pure theory. The scanner alarms on maths that never happen in production. Ignore request, false positive.",
+        fr: "Faux positif vu d'ici. Les remboursements passent par le portail client, mais le support ne dépasse jamais 5 unités et les prix sont des petits centimes — le wrap relève de la théorie. Le scanner s'alarme sur des maths qui n'arrivent jamais en production. Demande d'ignore, faux positif."
+      },
+      issue: {
+        source: "SNYK CODE", sev: "High", cwe: "CWE-190", cvss: "7.5", epss: "6 %", epssPct: 0.91,
+        service: "billing-catalog", where: "RefundCalculator.java:96",
+        title: {
+          en: "Integer Overflow in RefundCalculator.java",
+          fr: "Dépassement d'entier dans RefundCalculator.java"
+        },
+        summary: {
+          en: "Unsanitized input from the refund request flows into an int multiplication that computes the refund. This may wrap past 2³¹ and write a negative credit.",
+          fr: "Une donnée non contrôlée, venue de la demande de remboursement, arrive dans une multiplication en int qui calcule le remboursement. Elle peut dépasser 2³¹ et écrire un avoir négatif."
+        },
+        context: {
+          en: "Refund endpoint exposed to the client portal, including CSV batch uploads. The ledger is written as computed.",
+          fr: "Endpoint de remboursement exposé au portail client, imports CSV en lot inclus. Le grand livre est écrit tel quel."
+        }
+      },
+      files: [
+        {
+          name: "billing-catalog/RefundCalculator.java", first: 94, hot: 96,
+          code: [
+            "int qty = req.getQuantity();            // POST /refunds (client)",
+            "int unit = req.getUnitPriceCents();",
+            "int refundCents = qty * unit;",
+            "if (refundCents < 0) log.warn(\"negative: \" + refundCents);",
+            "ledger.write(refundFor(req, refundCents));"
+          ]
+        },
+        {
+          name: "billing-catalog/RefundController.java", first: 25, hot: 25,
+          code: [
+            "@PostMapping(\"/refunds\")               // client portal + CSV upload",
+            "public List<Credit> refunds(@RequestBody List<RefundReq> batch) {",
+            "    return batch.stream().map(refundCalculator::apply).toList();",
+            "}"
+          ]
+        }
+      ]
+    },
+    {
+      id: "IR-406", claim: "fp",
+      author: { name: "Sofia L.", team: "dev shop-api" },
+      request: {
+        en: "False positive, and the arithmetic is checkable: the multiplication in CartTotal.java:70 only sees bounded operands. The quantity is validated at the controller by @Valid on ItemDto — @Max(200), see the other tab — and the catalogue caps the unit price at 9 999 999 cents. 200 x 9 999 999 = 1 999 999 800, below 2 147 483 647: the wrap is impossible. Ignore request, false positive.",
+        fr: "Faux positif, et l'arithmétique se vérifie : la multiplication de CartTotal.java:70 ne voit que des opérandes bornés. La quantité est validée au contrôleur par @Valid sur ItemDto — @Max(200), voir l'autre onglet — et le catalogue plafonne le prix unitaire à 9 999 999 centimes. 200 x 9 999 999 = 1 999 999 800, sous 2 147 483 647 : le wrap est impossible. Demande d'ignore, faux positif."
+      },
+      issue: {
+        source: "SNYK CODE", sev: "High", cwe: "CWE-190", cvss: "7.1", epss: "0,8 %", epssPct: 0.71,
+        service: "shop-api", where: "CartTotal.java:70",
+        title: {
+          en: "Integer Overflow in CartTotal.java",
+          fr: "Dépassement d'entier dans CartTotal.java"
+        },
+        summary: {
+          en: "Unsanitized input from the cart payload flows into an int multiplication that computes the cart total. This may wrap past 2³¹.",
+          fr: "Une donnée non contrôlée, venue du panier, arrive dans une multiplication en int qui calcule le total. Elle peut dépasser 2³¹."
+        },
+        context: {
+          en: "Cart endpoint of the shop API. Quantities are typed in by the client and validated at the controller; prices come from the catalogue service.",
+          fr: "Endpoint panier de la shop API. Les quantités sont saisies par le client et validées au contrôleur ; les prix viennent du service catalogue."
+        }
+      },
+      files: [
+        {
+          name: "shop-api/CartTotal.java", first: 68, hot: 70,
+          code: [
+            "int qty = item.getQuantity();                  // ItemDto — @Valid",
+            "int unitPriceCents = item.getUnitPriceCents(); // catalogue: max 9 999 999",
+            "int total = qty * unitPriceCents;",
+            "cart.setTotal(total);"
+          ]
+        },
+        {
+          name: "shop-api/ItemDto.java", first: 12, hot: 13,
+          code: [
+            "public class ItemDto {",
+            "  @Min(1) @Max(200)                    // enforced by @Valid at the controller",
+            "  private int quantity;",
+            "  private int unitPriceCents;          // capped by the catalogue: 9 999 999",
+            "}"
+          ]
+        }
+      ]
+    }
+  ];
+
+  /* the one sentence Act 3 must leave in the room (debrief) */
+  const REVIEW = {
+    takeaway: {
+      en: "Accepting an ignore request = checking a proof (false positive) or a contract (control, owner, expiry). \"In practice\" and \"we'll see later\" are refused.",
+      fr: "Accepter une demande d'ignore = vérifier une preuve (faux positif) ou un contrat (contrôle, responsable, expiration). « En pratique » et « on verra plus tard », c'est refusé."
+    }
+  };
+
+  root.SPRINT_CONTENT = { STORY, CVES, EX_META, GUIDED, ALERTS, TRIAGE, STATIONS, LAB, IGNORES, IGNORE, REVIEWS, REVIEW };
   if (typeof module !== "undefined" && module.exports) module.exports = root.SPRINT_CONTENT;
 })(typeof self !== "undefined" ? self : this);

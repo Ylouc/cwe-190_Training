@@ -1,36 +1,36 @@
 "use strict";
 /* =====================================================================
-   Ambassador Sprint — Act 3 « Ignore request » (Snyk workflow)
+   Ambassador Sprint — Act 3 « Lead dev review » (Snyk ignore requests)
 
-   The ticket IS the ignore request. At the top of every Snyk issue sits
-   the developer's request card — the thing to write: a qualification
-   (Faux positif / Vrai positif) and a FULL, explicit description (why it
-   is a false positive — the code proof — or why the risk is accepted —
-   compensating control, named owner, expiry). Not a one-liner: the dev's
-   description is the artifact of this act.
+   The participant is the LEAD DEV. On each ignore request filed by a
+   teammate, the screen shows what a lead looks at: the CODE (several
+   files, tabs — big panel on the left) next to the DEV'S REQUEST (their
+   explicit explanation, on the right) — and two buttons decide:
+   [✓ Accept the request] / [✕ Reject it].
 
-   The verdict lives ONLY in answers.json: nothing on screen hints at it
-   before the correction, where THE REQUEST THAT HOLDS is revealed (the
-   model description), once — then the requests are locked (client AND
-   server).
-   Practice mode: playable; no truth is ever revealed (no key).
+   Some requests hold: a real code proof, or a real acceptance contract
+   (control, owner, expiry). Others must be refused: "we check malloc",
+   "nobody complained", "never happens in practice".
+   The decision lives ONLY in answers.json — `claim` on screen is what
+   the dev says, never what the lead must answer. Silent submit →
+   debrief (YOUR six decisions) → correction (the lead's analysis,
+   revealed ONCE — then the decisions are locked, client AND server).
+   Practice mode: playable; no analysis is ever revealed (no key).
    Test hooks (smoke only): window.ACT3._test
    ===================================================================== */
 (function () {
   const A = window.APP, $ = A.$, t = A.t, pick = A.pick;
   const C = window.SPRINT_CONTENT;
-  const TK = C.IGNORES;
-  const DESC_MIN = 100;             // "very explicit": 2-3 sentences minimum
-  const DESC_MAX = 600;
+  const TK = C.REVIEWS;
 
   let host = null, top = null, rail = null, stage = null;
-  let opened = {};                  // {id:true} — read issues
-  let verdicts = {};                // {id:"fp"|"tp"}
-  let proofs = {};                  // {id:text} — THE dev description
+  let opened = {};                  // {id:true} — read requests
+  let decisions = {};               // {id:"accept"|"reject"}
+  let openFile = {};                // {id:fileIndex} — the active code tab
   let openId = null;
   let result = null, submitted = false;
   let view = "debrief";             // "debrief" | "correction"
-  let locked = false;               // opening the correction locks the requests
+  let locked = false;               // opening the correction locks the decisions
   let practice = false;             // no key on this instance
 
   /* ---------------- utils ---------------- */
@@ -40,33 +40,14 @@
     }[c]));
   }
   const byId = (id) => TK.find(x => x.id === id);
-  const descLen = (id) => ((proofs[id] || "").trim().length);
   function sevLetter(s) { return String(s || "?").charAt(0).toUpperCase(); }
   function infoBtn(key) {
     const tip = esc(t(key));
     return "<button type='button' class='info-i' data-tip='" + tip + "' aria-label='" + tip + "'>i</button>";
   }
-  function pctFmt(p) {
-    if (p == null) return "—";
-    return pick({ en: String(p), fr: String(p).replace(".", ",") });
-  }
-  function epssNum(str) {
-    const n = Number(String(str || "").replace(/[^\d,.]/g, "").replace(",", "."));
-    return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0;
-  }
   function plural(n, one, many) { return n + " " + t(n === 1 ? one : many); }
-  function flowCount(a) {
-    return plural(a.flowSteps, "a1.step1", "a1.steps") + " " + t("a1.inWord") + " "
-         + plural(a.flowFiles, "a1.file1", "a1.files");
-  }
-  function flowHead(a) {
-    return t(a.flowLabel === "through" ? "a1.flowHeadThrough" : "a1.flowHeadData") + " · " + flowCount(a);
-  }
-  function verdictLabel(v) { return v === "tp" ? t("a2.tpBtn") : t("a2.fpBtn"); }
-  function descPh(v) { return v === "tp" ? t("a3.descPhTp") : v === "fp" ? t("a3.descPhFp") : t("a3.descPh"); }
-  function descHelp(v) { return v === "tp" ? t("a3.helpTp") : v === "fp" ? t("a3.helpFp") : t("a3.helpGeneric"); }
-  function filedCount() { return TK.filter(x => verdicts[x.id]).length; }
-  function writtenCount() { return TK.filter(x => descLen(x.id) >= DESC_MIN).length; }
+  function decLabel(d) { return d === "accept" ? t("a3.acceptShort") : d === "reject" ? t("a3.rejectShort") : "—"; }
+  function decidedCount() { return TK.filter(x => decisions[x.id]).length; }
 
   /* light syntax colouring for the code excerpts (trusted content, escaped) */
   function hlLine(line) {
@@ -84,18 +65,18 @@
     }
     let html = esc(code)
       .replace(/(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)/g, "<span class='tok-s'>$1</span>")
-      .replace(/\b(uint32_t|uint64_t|uint8_t|size_t|unsigned|int|char|long|void|static|FILE|final|byte|var|FROM|SELECT)\b/g, "<span class='tok-t'>$1</span>")
-      .replace(/\b(if|else|for|while|return|throw|new)\b/g, "<span class='tok-k'>$1</span>")
-      .replace(/\b(malloc|memcpy|free|sizeof|fprintf|write_block|write_frame|safe_alloc|ledger\.save|reconcile|invoice\.add)\b/g, "<span class='tok-f'>$1</span>")
-      .replace(/\b(SIZE_MAX|NULL|INT_MAX|UINT32_MAX|Integer\.MAX_VALUE)\b/g, "<span class='tok-c'>$1</span>")
+      .replace(/\b(uint32_t|uint64_t|uint8_t|size_t|unsigned|int|char|long|void|static|FILE|final|byte|public|private|class|var|return|List)\b/g, "<span class='tok-t'>$1</span>")
+      .replace(/\b(if|else|for|while|throw|new|@PostMapping|@Min|@Max|@Valid|@RequestBody)\b/g, "<span class='tok-k'>$1</span>")
+      .replace(/\b(malloc|calloc|memcpy|free|sizeof|fprintf|write_block|write_row|write_frame|safe_alloc|ledger\.save|ledger\.write|reconcile|page_oncall|checksum|checksum_of|log\.warn|refundFor|receiptFor|cart\.setTotal)\b/g, "<span class='tok-f'>$1</span>")
+      .replace(/\b(SIZE_MAX|NULL|INT_MAX|UINT32_MAX|Integer\.MAX_VALUE|ERR_NOMEM)\b/g, "<span class='tok-c'>$1</span>")
       .replace(/\b(\d[\d_]*)\b/g, "<span class='tok-n'>$1</span>");
     if (comment) html += "<span class='tok-m'>" + esc(comment) + "</span>";
     return html;
   }
-  function codeHTML(a) {
-    return (a.code || []).map((line, i) => {
-      const n = (a.codeFirst || 1) + i;
-      return "<div class='cl" + (n === a.codeHot ? " hot" : "") + "'>"
+  function codeHTML(f) {
+    return (f.code || []).map((line, i) => {
+      const n = (f.first || 1) + i;
+      return "<div class='cl" + (n === f.hot ? " hot" : "") + "'>"
         + "<span class='cln'>" + n + "</span><span class='cc'>" + hlLine(line) + "</span></div>";
     }).join("");
   }
@@ -130,7 +111,7 @@
       ? "<span class='lab-metric metric-ok'>" + esc(t("a3.score", { t: result.total, m: result.max })) + "</span>"
       : (submitted
         ? "<span class='lab-metric'>" + esc(t("a3.submittedChip")) + "</span>"
-        : "<span class='lab-metric'>" + esc(t("a3.written")) + " " + writtenCount() + "/" + TK.length + "</span>");
+        : "<span class='lab-metric'>" + esc(t("a3.decided")) + " " + decidedCount() + "/" + TK.length + "</span>");
     top.innerHTML =
       "<div class='lab-brand'>"
       +   "<span class='lab-kicker'>" + esc(t("a3.kicker")) + "</span>"
@@ -143,7 +124,7 @@
 
   /* ---------------- rail: the ONE instruction ---------------- */
   function paintRail() {
-    const dots = TK.map(x => "<i class='tdot" + (descLen(x.id) >= DESC_MIN ? " on" : "") + "'></i>").join("");
+    const dots = TK.map(x => "<i class='tdot" + (decisions[x.id] ? " on" : "") + "'></i>").join("");
     let bottom;
     if (submitted) {
       const score = (result && typeof result.total === "number")
@@ -166,7 +147,7 @@
       "<div class='lab-rail-in'>"
       + "<h3 class='lab-h3'>" + esc(t("a3.railH")) + "</h3>"
       + "<p class='lab-lead'>" + esc(t("a3.hint")) + "</p>"
-      + "<div class='tread'>" + dots + "<span class='tnote'>" + esc(t("a3.written")) + " " + writtenCount() + "/" + TK.length + "</span></div>"
+      + "<div class='tread'>" + dots + "<span class='tnote'>" + esc(t("a3.decided")) + " " + decidedCount() + "/" + TK.length + "</span></div>"
       + (A.state().graded ? "" : "<div class='lab-fb hint'>" + esc(t("a2.practice")) + "</div>")
       + "<div class='creason'></div>"
       + bottom
@@ -191,97 +172,89 @@
     else A.toast(t(key), 3000);
   }
 
-  /* ---------------- the issue list (accordion) ---------------- */
+  /* ---------------- the request list (accordion) ---------------- */
   function paintList() {
-    stage.innerHTML = "<ol class='tlist' id='t3-list'>"
+    stage.innerHTML = "<ol class='tlist' id='t4-list'>"
       + TK.map(x => rowHTML(x)).join("")
       + "</ol>";
     bindList();
   }
 
+  function claimChip(claim) {
+    return claim === "accept"
+      ? "<span class='vchip tp claim'>" + esc(t("a3.claimAccept")) + "</span>"
+      : "<span class='vchip fp claim'>" + esc(t("a3.claimFp")) + "</span>";
+  }
+
   function rowHTML(a) {
     const isOpen = openId === a.id;
-    const v = verdicts[a.id];
-    const done = descLen(a.id) >= DESC_MIN;
+    const d = decisions[a.id];
+    const iss = a.issue;
     return "<li class='trow" + (isOpen ? " open" : "") + "' data-id='" + a.id + "'>"
       + "<div class='ttop' role='button' tabindex='0' aria-expanded='" + isOpen + "'"
-      + " aria-label='" + esc(t("a3.open")) + " · " + esc(pick(a.title)) + "'>"
+      + " aria-label='" + esc(t("a3.open")) + " · " + esc(pick(iss.title)) + "'>"
       +   "<div class='theader'>"
       +     "<span class='tpos tkid' title='" + esc(t("a3.ticket")) + "'>" + esc(a.id) + "</span>"
-      +     "<span class='tsevbox " + a.sev.toLowerCase() + "'>" + sevLetter(a.sev) + "</span>"
+      +     "<span class='tsevbox " + iss.sev.toLowerCase() + "'>" + sevLetter(iss.sev) + "</span>"
       +     "<div class='ttitle-wrap'>"
-      +       "<b class='ttitle'>" + esc(pick(a.title)) + "</b>"
-      +       "<span class='tsub'>" + esc(a.source) + " · <b class='tcwe'>CWE-190</b>" + infoBtn("a1.cweInfo")
-      +       " · " + esc(a.service) + " · <span class='mono'>" + esc(a.where) + "</span></span>"
+      +       "<b class='ttitle'>" + esc(pick(iss.title)) + "</b>"
+      +       "<span class='tsub'>" + esc(iss.source) + " · <b class='tcwe'>CWE-190</b>" + infoBtn("a1.cweInfo")
+      +       " · " + esc(iss.service) + " · <span class='mono'>" + esc(iss.where) + "</span></span>"
       +     "</div>"
-      +     (v ? "<span class='vchip mini " + v + "'>" + esc(verdictLabel(v)) + "</span>" : "")
-      +     (done ? "<span class='ign-flag'>📝</span>" : "")
+      +     claimChip(a.claim)
+      +     (d ? "<span class='vchip mini dec " + d + "'>" + esc(decLabel(d)) + "</span>" : "")
       +     "<span class='tdetails'>" + esc(t("a1.details")) + "</span>"
       +   "</div>"
-      +   "<div class='tsum'>" + pick(a.summary) + "<span class='tsum-flow'>" + esc(flowCount(a)) + "</span></div>"
+      +   "<div class='tsum'>" + esc(t("a3.reqFrom")) + " <b>" + esc(a.author.name) + "</b> · " + esc(a.author.team)
+      +     "<span class='tsum-flow'>" + esc(plural(a.files.length, "a3.file1", "a3.files")) + "</span></div>"
       + "</div>"
       + (isOpen ? bodyHTML(a) : "")
       + "</li>";
   }
 
-  /* THE artifact: the dev's ignore request card — at the top, big and loud */
-  function requestHTML(a) {
-    const v = verdicts[a.id];
-    const len = descLen(a.id);
-    return "<div class='ign-card'>"
-      + "<div class='ign-head'>📝 " + esc(t("a3.formK")) + "</div>"
-      + "<span class='tjustif-k'>" + esc(t("a3.qualifK")) + "</span>"
-      + "<div class='vbtns' role='group' aria-label='" + esc(t("a2.verdictQ")) + "'>"
-      +   "<button type='button' class='vbtn fp" + (v === "fp" ? " sel" : "") + "' data-v='fp' data-vfor='" + a.id + "'"
-      +     " aria-pressed='" + (v === "fp") + "'>✕ " + esc(t("a2.fpBtn")) + "</button>"
-      +   "<button type='button' class='vbtn tp" + (v === "tp" ? " sel" : "") + "' data-v='tp' data-vfor='" + a.id + "'"
-      +     " aria-pressed='" + (v === "tp") + "'>⚠ " + esc(t("a2.tpBtn")) + "</button>"
-      + "</div>"
-      + "<span class='tjustif-k desc-k'>" + esc(t("a3.descK")) + "</span>"
-      + "<textarea class='tjustif ign-desc' rows='6' maxlength='" + DESC_MAX + "' data-p='" + a.id + "' placeholder='"
-      +   esc(descPh(v)) + "'>" + esc(proofs[a.id] || "") + "</textarea>"
-      + "<div class='ign-foot'>"
-      +   "<span class='ign-help'>" + esc(descHelp(v)) + "</span>"
-      +   "<span class='ign-count" + (len >= DESC_MIN ? "" : " short") + "' data-for='" + a.id + "'>" + len + "/" + DESC_MAX + "</span>"
-      + "</div>"
-      + "</div>";
-  }
-
   function bodyHTML(a) {
     const nextUnread = nextUnreadId(a.id);
-    const files = [];
-    a.flow.forEach(s => { if (files.indexOf(s.file) < 0) files.push(s.file); });
-    const flow = "<div class='aflow'><div class='aflow-head'>" + esc(flowHead(a)) + "</div>"
-      + files.map(f => {
-          const steps = a.flow.filter(s => s.file === f);
-          return "<div class='aflow-file'>" + esc(f) + "<span>" + esc(plural(steps.length, "a1.step1", "a1.steps")) + "</span></div>"
-            + steps.map(s => "<div class='astep'>"
-              + "<span class='aline'>" + esc(s.line) + "</span>"
-              + "<span class='atext'>" + esc(s.text) + "</span>"
-              + (s.tag ? "<span class='atag " + s.tag.toLowerCase() + "'>" + s.tag + "</span>" : "")
-              + "<span class='astepno'>" + esc(s.step) + "</span></div>").join("");
-        }).join("")
+    const idx = openFile[a.id] || 0;
+    const f = a.files[idx] || a.files[0];
+    const tabs = "<div class='ftabs' role='tablist'>"
+      + a.files.map((x, i) => "<button type='button' class='ftab" + (i === idx ? " on" : "") + "' role='tab'"
+      +   " aria-selected='" + (i === idx) + "' data-file='" + i + "' data-for='" + a.id + "' title='"
+      +   esc(x.name) + "'>" + esc(x.name.split("/").pop()) + "</button>").join("")
       + "</div>";
-    const stats = "<div class='tstats'>"
-      + "<div class='tstat'><span>" + esc(t("a1.sev")) + "</span><b class='sv " + a.sev.toLowerCase() + "'>"
-      +   a.sev + "</b></div>"
-      + "<div class='tstat'><span>" + esc(t("a1.cvss")) + "</span><b>" + a.cvss + "</b></div>"
-      + "<div class='tstat'><span>" + esc(t("a1.epss")) + infoBtn("a1.epssInfo") + "</span><b>" + a.epss + "</b>"
-      +   "<div class='epssbar'><i style='width:" + epssNum(a.epss) + "%'></i></div>"
-      +   "<small class='epss-pct'>" + esc(t("a1.epssPct")) + " " + pctFmt(a.epssPct) + "</small></div>"
-      + "</div>";
-    return "<div class='tbody'>"
-      + requestHTML(a)                       /* the request FIRST: it is the ticket */
-      + "<div class='ign-ref'>" + esc(t("a3.refK")) + "</div>"
-      + "<div class='adetail'>"
-      +   "<div class='adleft'>" + flow + stats
-      +     "<div class='tmeta'>🎫 " + esc(a.id) + " · " + esc(t("a2.statusOpen")) + " · " + esc(t("a2.reported"))
-      +     " " + esc(a.source) + " · " + esc(a.service) + " · <span class='mono'>" + esc(a.where) + "</span></div>"
-      +     "<p class='tctx'>" + pick(a.context) + "</p>"
-      +   "</div>"
-      +   "<div class='adright'><div class='acode'><div class='acode-head'>" + esc(a.codeFile) + "</div>"
-      +     "<pre class='tsnip'>" + codeHTML(a) + "</pre></div></div>"
+    const codePanel = "<div class='rev-code'>" + tabs
+      + "<div class='acode'><div class='acode-head'>" + esc(f.name) + "</div>"
+      + "<pre class='tsnip big'>" + codeHTML(f) + "</pre></div></div>";
+
+    const d = decisions[a.id];
+    const requestCard = "<div class='rev-side'>"
+      + "<div class='ign-card'>"
+      +   "<div class='ign-head'>📨 " + esc(t("a3.reqFrom")) + " " + esc(a.author.name) + " — " + esc(a.author.team) + "</div>"
+      +   "<div class='req-claim'>" + claimChip(a.claim) + "</div>"
+      +   "<p class='ign-text req-text'>" + pick(a.request) + "</p>"
       + "</div>"
+      + "<span class='tjustif-k'>" + esc(t("a3.decisionK")) + "</span>"
+      + "<div class='vbtns' role='group' aria-label='" + esc(t("a3.decisionK")) + "'>"
+      +   "<button type='button' class='vbtn acc" + (d === "accept" ? " sel" : "") + "' data-d='accept' data-dfor='" + a.id + "'"
+      +     " aria-pressed='" + (d === "accept") + "'>✓ " + esc(t("a3.acceptBtn")) + "</button>"
+      +   "<button type='button' class='vbtn rej" + (d === "reject" ? " sel" : "") + "' data-d='reject' data-dfor='" + a.id + "'"
+      +     " aria-pressed='" + (d === "reject") + "'>✕ " + esc(t("a3.rejectBtn")) + "</button>"
+      + "</div>"
+      + "</div>";
+
+    const iss = a.issue;
+    const ref = "<div class='ign-ref'>" + esc(t("a2.refK")) + "</div>"
+      + "<div class='adetail ref-detail'>"
+      +   "<div class='adleft'>"
+      +     "<div class='tmeta'>🎫 " + esc(a.id) + " · " + esc(t("a2.statusOpen")) + " · " + esc(t("a2.reported"))
+      +     " " + esc(iss.source) + " · " + esc(iss.service) + " · <span class='mono'>" + esc(iss.where) + "</span></div>"
+      +     "<div class='tsum ref-sum'>" + pick(iss.summary) + "</div>"
+      +     "<p class='tctx'>" + pick(iss.context) + "</p>"
+      +   "</div>"
+      + "</div>";
+
+    return "<div class='tbody'>"
+      + "<div class='rev-grid'>" + codePanel + requestCard + "</div>"
+      + ref
       + (nextUnread ? "<button class='tlink2' data-next-open='1'>" + esc(t("a3.next")) + "</button>" : "")
       + "</div>";
   }
@@ -293,24 +266,22 @@
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleOpen(h.parentElement.dataset.id); }
       });
     });
-    Array.prototype.forEach.call(stage.querySelectorAll("[data-v]"), b => {
+    Array.prototype.forEach.call(stage.querySelectorAll("[data-d]"), b => {
       b.addEventListener("click", e => {
         e.stopPropagation();
-        verdicts[b.dataset.vfor] = b.dataset.v;
-        render();                       // marks the button AND relabels the description guide
+        decisions[b.dataset.dfor] = b.dataset.d;
+        render();                       // marks the chosen button
+      });
+    });
+    Array.prototype.forEach.call(stage.querySelectorAll(".ftab"), b => {
+      b.addEventListener("click", e => {
+        e.stopPropagation();
+        openFile[b.dataset.for] = Number(b.dataset.file) || 0;
+        render();                       // switch the code file
       });
     });
     const nx = stage.querySelector("[data-next-open]");
     if (nx) nx.addEventListener("click", () => { const id = nextUnreadId(openId); if (id) toggleOpen(id); });
-    Array.prototype.forEach.call(stage.querySelectorAll(".ign-desc"), ta => {
-      ta.addEventListener("input", () => {
-        proofs[ta.dataset.p] = ta.value;              // silent: only the counter moves
-        const c = stage.querySelector(".ign-count[data-for='" + ta.dataset.p + "']");
-        const len = ta.value.trim().length;
-        if (c) { c.textContent = len + "/" + DESC_MAX; c.classList.toggle("short", len < DESC_MIN); }
-      });
-      ta.addEventListener("keydown", e => e.stopPropagation());
-    });
   }
 
   function toggleOpen(id) {
@@ -332,13 +303,12 @@
   /* ---------------- submit + debrief ---------------- */
   async function submit() {
     if (submitted) return;
-    if (TK.some(x => !verdicts[x.id])) { showReason("a3.judgeAll"); return; }
-    if (TK.some(x => descLen(x.id) < DESC_MIN)) { showReason("a3.descShort"); return; }
+    if (TK.some(x => !decisions[x.id])) { showReason("a3.judgeAll"); return; }
     const btn = rail.querySelector("[data-submit]");
     if (btn) { btn.disabled = true; btn.textContent = t("a3.submitting"); }
-    const r = await A.api("/api/ignore/submit", {
+    const r = await A.api("/api/review/submit", {
       method: "POST",
-      body: JSON.stringify({ verdicts: verdicts, proofs: proofs })
+      body: JSON.stringify({ verdicts: decisions })
     });
     if (btn) { btn.disabled = false; btn.textContent = t("a3.submit"); }
     const d = r.data || {};
@@ -356,49 +326,50 @@
     if (host.scrollIntoView) host.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
-  /* ---------------- the correction: fetch THE answer, once ---------------- */
+  /* ---------------- the correction: fetch THE analysis, once ---------------- */
   async function openCorrection() {
     if (!submitted) return;
     if (practice) { showReason("a1.corrPractice"); return; }
     if (result && result.per) { locked = true; view = "correction"; render(); return; }
     let d = {};
     try {
-      const r = await A.api("/api/ignore/correction", { method: "POST", body: "{}" });
+      const r = await A.api("/api/review/correction", { method: "POST", body: "{}" });
       d = (r && r.data) || {};
     } catch (e) { d = {}; }
     if (d.practice === true || d.graded === false) { practice = true; showReason("a1.corrPractice"); return; }
     if (!d.result) {
       /* 404 (vieille API), perte réseau, pas de soumission… : on l'annonce */
-      A.toast(t(d.messageKey === "err.ignoreIncomplete" ? d.messageKey : "err.correction"), 5200);
+      A.toast(t(d.messageKey === "err.reviewIncomplete" ? d.messageKey : "err.correction"), 5200);
       return;
     }
     result = d.result;
-    locked = true;                      // the requests are final once the answer is read
+    locked = true;                      // the decisions are final once the analysis is read
     view = "correction";
     A.refresh();                        // only now may the header show the score
     render();
     if (host.scrollIntoView) host.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
-  /* ---------------- the correction: the request that holds ---------------- */
-  function vchip(v, truth) {
-    return "<span class='vchip " + v + (truth ? " truth" : "") + "'>" + esc(verdictLabel(v)) + "</span>";
+  /* ---------------- the correction: the lead's analysis ---------------- */
+  function decChip(d, truth) {
+    return "<span class='vchip dec " + d + (truth ? " truth" : "") + "'>" + esc(decLabel(d)) + "</span>";
   }
 
   function paintCorrection() {
     const rows = result.per.map((p, i) => {
       const a = byId(p.id);
+      const iss = a ? a.issue : { title: { en: p.id, fr: p.id }, sev: "High" };
       return "<div class='corr'>"
         + "<span class='corr-num'>" + (i + 1) + "</span>"
         + "<div class='corr-main'>"
         +   "<div class='corr-head'>"
-        +     "<span class='tsevbox sm " + a.sev.toLowerCase() + "'>" + sevLetter(a.sev) + "</span>"
-        +     "<b class='corr-title'>" + esc(a.id) + " · " + esc(pick(a.title)) + "</b>"
-        +     vchip(p.truth, true)
+        +     "<span class='tsevbox sm " + iss.sev.toLowerCase() + "'>" + sevLetter(iss.sev) + "</span>"
+        +     "<b class='corr-title'>" + esc(p.id) + " · " + esc(pick(iss.title)) + "</b>"
+        +     decChip(p.truth, true)
         +   "</div>"
-        +   "<div class='ign-doc model'><b class='ign-k'>✅ " + esc(t("a3.modelK")) + "</b>"
+        +   "<div class='ign-doc model'><b class='ign-k'>⚖ " + esc(t("a3.modelK")) + "</b>"
         +     "<p class='ign-text'>" + pick(p.why || { en: "", fr: "" }) + "</p></div>"
-        +   "<div class='corr-you'>" + esc(t("a2.youSaid")) + " " + (p.you ? vchip(p.you) : "—")
+        +   "<div class='corr-you'>" + esc(t("a3.youDecided")) + " " + (p.you ? decChip(p.you) : "—")
         +     " <span class='rchip " + (p.ok ? "d0" : "dfar") + "'>" + esc(p.ok ? t("a2.right") : t("a2.wrong")) + "</span></div>"
         + "</div></div>";
     }).join("");
@@ -407,39 +378,36 @@
       + "<div class='rhead'><h3>" + esc(t("a3.corrH")) + "</h3>"
       + "<p class='hint'>" + esc(t("a3.corrIntro")) + "</p></div>"
       + "<div class='corr-list'>" + rows + "</div>"
-      + "<div class='ttakeaway'>" + pick(C.IGNORE.takeaway) + "</div>"
+      + "<div class='ttakeaway'>" + pick(C.REVIEW.takeaway) + "</div>"
       + "</div>";
   }
 
-  /* ---------------- the debrief: YOUR requests, big ---------------- */
+  /* ---------------- the debrief: YOUR six decisions ---------------- */
   function paintRecap() {
     const mine = TK.map(a => {
-      const v = verdicts[a.id];
-      const body = (proofs[a.id] || "").trim()
-        ? "<p class='ign-text'>" + esc(proofs[a.id]) + "</p>"
-        : "<p class='ign-text empty'>" + esc(t("a3.noProof")) + "</p>";
-      return "<div class='corr ign-doc'>"
-        + "<span class='corr-num'>📝</span>"
-        + "<div class='corr-main'>"
-        +   "<div class='corr-head'>"
-        +     "<span class='tsevbox sm " + a.sev.toLowerCase() + "'>" + sevLetter(a.sev) + "</span>"
-        +     "<b class='corr-title'>" + esc(a.id) + " · " + esc(pick(a.title)) + "</b>"
-        +     (v ? vchip(v) : "<span class='vchip'>—</span>")
-        +   "</div>"
-        +   "<div class='ign-doc-body'><b class='ign-k'>" + esc(t("a3.yourRequest")) + "</b>" + body + "</div>"
-        + "</div></div>";
+      const d = decisions[a.id];
+      return "<li class='rrow'>"
+        + "<span class='rpos tkid'>" + esc(a.id) + "</span>"
+        + "<span class='tsevbox sm " + a.issue.sev.toLowerCase() + "'>" + sevLetter(a.issue.sev) + "</span>"
+        + "<b class='rt'>" + esc(pick(a.issue.title)) + "</b>"
+        + claimChip(a.claim)
+        + (d ? decChip(d) : "<span class='vchip'>—</span>")
+        + "</li>";
     }).join("");
     stage.innerHTML =
       "<div class='lab-stage-in'>"
       + "<div class='rhead'><h3>" + esc(t("a3.debriefH")) + "</h3>"
       + "<p class='hint'>" + esc(t("a3.resIntro")) + "</p></div>"
-      + "<div class='corr-list'>" + mine + "</div>"
-      + "<div class='ttakeaway'>" + pick(C.IGNORE.takeaway) + "</div>"
+      + "<div class='rgrid one'>"
+      +   "<div class='rpanel'><h4>" + esc(t("a3.yourDecisions")) + "</h4>"
+      +     "<ol class='rrank'>" + mine + "</ol></div>"
+      + "</div>"
+      + "<div class='ttakeaway'>" + pick(C.REVIEW.takeaway) + "</div>"
       + "</div>";
   }
 
   function reset() {
-    submitted = false; result = null; opened = {}; verdicts = {}; proofs = {}; openId = null;
+    submitted = false; result = null; opened = {}; decisions = {}; openFile = {}; openId = null;
     view = "debrief"; locked = false; practice = false;
     render();
   }
@@ -448,10 +416,10 @@
   window.ACT3 = {
     init,
     _test: {
-      state: () => ({ opened, verdicts, proofs, openId, submitted, result, view, locked, practice }),
+      state: () => ({ opened, decisions, openFile, openId, submitted, result, view, locked, practice }),
       open: (id) => toggleOpen(id),
-      judge: (id, v) => { verdicts[id] = v; render(); },
-      proof: (id, text) => { proofs[id] = text; },
+      decide: (id, d) => { decisions[id] = d; render(); },
+      file: (id, i) => { openFile[id] = i; render(); },
       submit: () => submit(),
       correction: () => openCorrection(),
       debrief: () => { view = "debrief"; render(); },

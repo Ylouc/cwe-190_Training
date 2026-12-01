@@ -21,16 +21,11 @@
     "alerts.<ID>.why:     {en, fr} — the per-place rationale revealed in the",
     "                          CORRECTION view (why this alert sits at this position).",
     "                          Never shipped to the client.",
-    "The five Act 1 alerts and their priority scores (revealed at the debrief):",
     "",
-    "tickets.<ID>.verdict: 'fp' | 'tp'  — THE validity answer for Act 2 (dev tickets).",
     "                          Never in content.js and never sent before the",
     "                          POST /api/validity/correction reveal.",
-    "tickets.<ID>.points:    points for a correct verdict (default 2).",
-    "tickets.<ID>.why:       {en, fr} — the proof that decides (guard, mask,",
     "                          upstream bound, reachability…), revealed in the",
     "                          correction. Never shipped to the client.",
-    "The six Act 2 tickets (ids TCK-201…TCK-206, see content.js TICKETS).",
     "",
     "ignore.<ID>.verdict:   'fp' | 'tp'  — THE validity answer for Act 3 (Snyk ignore",
     "                          requests, ids IGN-301…IGN-306 in content.js IGNORES).",
@@ -38,7 +33,19 @@
     "ignore.<ID>.why:       {en, fr} — 'the request that holds': the proof (false",
     "                          positive) or the acceptance contract (control, owner,",
     "                          expiry). Revealed in the correction only.",
-    "  AL-1082 918 · AL-1042 715 · AL-2101 640 · AL-1063 420 · AL-1055 55"
+    "The five Act 1 alerts and their priority scores (revealed at the debrief):",
+    "  AL-1082 918 · AL-1042 715 · AL-2101 640 · AL-1063 420 · AL-1055 55",
+    "The six Act 2 issues (ids IGN-301…IGN-306 in content.js IGNORES).",
+    "",
+    "reviews.<ID>.decision: 'accept' | 'reject' — THE lead-dev answer for Act 3",
+    "                          (ignore requests IR-401…IR-406 in content.js REVIEWS).",
+    "                          Never in content.js (`claim` is what the dev says,",
+    "                          not what the lead must answer) and never sent before",
+    "                          the POST /api/review/correction reveal.",
+    "reviews.<ID>.points:    points for a correct decision (default 2).",
+    "reviews.<ID>.why:       {en, fr} — the lead's analysis: why the request holds",
+    "                          (a proof, an acceptance contract) or why it falls",
+    "                          (a fallacy). Revealed in the correction only."
   ],
   "exercises": {
     "D1": {
@@ -116,17 +123,6 @@
     },
     "_doc_ids": "…one entry per alert id defined in content.js ALERTS…"
   },
-  "tickets": {
-    "TCK-201": {
-      "verdict": "<fp|tp>",
-      "points": 2,
-      "why": {
-        "en": "(facilitator text) the line of code that decides…",
-        "fr": "(texte animateur) la ligne de code qui tranche…"
-      }
-    },
-    "_doc_ids": "…one entry per ticket id defined in content.js TICKETS…"
-  },
   "ignore": {
     "IGN-301": {
       "verdict": "<fp|tp>",
@@ -137,5 +133,16 @@
       }
     },
     "_doc_ids": "…one entry per issue id defined in content.js IGNORES…"
+  },
+  "reviews": {
+    "IR-401": {
+      "decision": "<accept|reject>",
+      "points": 2,
+      "why": {
+        "en": "(facilitator text) the lead's analysis…",
+        "fr": "(texte animateur) l'analyse du lead…"
+      }
+    },
+    "_doc_ids": "…one entry per request id defined in content.js REVIEWS…"
   }
 }

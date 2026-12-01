@@ -183,140 +183,14 @@ test("smoke — Act 1: a failed correction says why (stale API / offline)", asyn
   assert.ok(say.indexOf("restart") >= 0 || say.indexOf("redémarre") >= 0, "the failure explains: restart the server");
 });
 
-const A2_IDS = ["TCK-201", "TCK-202", "TCK-203", "TCK-204", "TCK-205", "TCK-206"];
+const A2_IDS = ["IGN-301", "IGN-302", "IGN-303", "IGN-304", "IGN-305", "IGN-306"];
+const LONG = (tag) => tag + " — the guard on lines 88-90 refuses every wrapping pair before the multiply, so the scanner's claim cannot happen; we close as false positive with an intent comment.";
+const A3_IDS = ["IR-401", "IR-402", "IR-403", "IR-404", "IR-405", "IR-406"];
 
-test("smoke — Act 2: six dev tickets, two buttons and one line of proof", async () => {
+test("smoke — Act 2: the dev's ignore request IS the ticket", async () => {
   const S = window.ACT2._test;
   const lab = $("a2-lab");
   assert.ok(lab, "Act 2 lab mounts");
-  assert.ok(($("a2") || {}).className.indexOf("lab-mode") >= 0, "Act 2 is full-bleed");
-  assert.strictEqual(lab.querySelectorAll(".trow").length, 6, "six dev tickets");
-  assert.ok(text($("a2-top")).indexOf("FP or TP") >= 0, "act title in the top bar");
-
-  S.open("TCK-201");
-  const row = lab.querySelector(".trow.open");
-  assert.ok(row, "TCK-201 expanded");
-  assert.strictEqual(row.getAttribute("data-id"), "TCK-201");
-  assert.ok(text(row).indexOf("TCK-201") >= 0, "the ticket key is on the card");
-  assert.ok(text(row).indexOf("OPEN") >= 0 || text(row).indexOf("OUVERT") >= 0, "dev-ticket header");
-  assert.ok(text(row).indexOf("SNYK CODE") >= 0, "cut from a Snyk issue");
-  assert.ok(row.querySelector(".tsnip") && row.querySelector(".cl.hot"), "numbered code, flagged line");
-  assert.ok(row.querySelector(".tok-f") && row.querySelector(".tok-m"), "syntax coloured code");
-  assert.ok(text(row).indexOf("7.5") >= 0, "the Snyk tiles (CVSS)");
-  const btns = row.querySelectorAll(".vbtn");
-  assert.strictEqual(btns.length, 2, "exactly two verdict buttons");
-  assert.ok(text(btns[0]).indexOf("False positive") >= 0 || text(btns[0]).indexOf("Faux positif") >= 0, "the FP button");
-  assert.ok(text(btns[1]).indexOf("True positive") >= 0 || text(btns[1]).indexOf("Vrai positif") >= 0, "the TP button");
-  assert.ok(row.querySelector(".tjustif"), "one line of proof");
-  assert.ok(text(row).indexOf("FAKE KEY") < 0 && text(row).indexOf("CLÉ FACTICE") < 0, "no answer inside the ticket");
-
-  /* the real gesture: click a button, type the proof */
-  btns[1].dispatch("click", {});
-  const row2 = $("a2-lab").querySelector(".trow.open");
-  assert.strictEqual(S.state().verdicts["TCK-201"], "tp", "one click = the verdict is stored");
-  assert.ok(row2.querySelectorAll(".vbtn")[1].getAttribute("aria-pressed") === "true", "the chosen button is marked");
-  const p2 = row2.querySelector(".tjustif");
-  p2.value = "line 97 only logs — line 98 writes anyway";
-  p2.dispatch("input", {});
-
-  /* gates: a verdict AND a proof on every ticket */
-  await S.submit();
-  assert.strictEqual(S.state().submitted, false, "not all tickets judged yet");
-  assert.ok(text($("a2-rail").querySelector(".creason")).indexOf("verdict") >= 0, "the rail says what is missing");
-  A2_IDS.forEach(id => S.judge(id, id === "TCK-204" ? "fp" : "tp"));
-  A2_IDS.forEach(id => { if (id !== "TCK-201") S.proof(id, "preuve " + id); });
-  S.proof("TCK-202", "");
-  await S.submit();
-  assert.strictEqual(S.state().submitted, false, "a missing proof blocks the submission");
-  assert.ok(text($("a2-rail").querySelector(".creason")).indexOf("proof") >= 0
-    || text($("a2-rail").querySelector(".creason")).indexOf("preuve") >= 0, "the rail says the proof is missing");
-  S.proof("TCK-202", "the guard on 72-73 refuses every wrapping pair");
-
-  /* submit → debrief = YOUR verdicts and YOUR proofs, zero answer */
-  await S.submit();
-  assert.ok(S.state().submitted, "submitted");
-  const recap = text($("a2-stage"));
-  assert.ok(recap.indexOf("Your verdicts") >= 0 || recap.indexOf("Tes verdicts") >= 0, "the participant's own panel");
-  assert.ok(recap.indexOf("line 97 only logs") >= 0, "the participant's own proof is the debrief content");
-  assert.ok(recap.indexOf("FAKE KEY") < 0 && recap.indexOf("CLÉ FACTICE") < 0, "the truth stays behind the correction");
-  assert.ok(recap.indexOf("right") < 0 && recap.indexOf("wrong") < 0 && recap.indexOf("juste") < 0 && recap.indexOf("faux") < 0,
-    "no correctness chip before the correction");
-  assert.ok(text($("a2-rail")).indexOf("/12") < 0, "no score in the debrief rail");
-  assert.ok(text($("a2-top")).indexOf("SUBMITTED") >= 0 || text($("a2-top")).indexOf("SOUMIS") >= 0, "the top bar says submitted, not scored");
-
-  /* retry stays available before the correction */
-  assert.ok($("a2-rail").querySelector("[data-retry]"), "re-judge available before the correction");
-
-  /* the correction is a fetch — it reveals the truth AND locks the verdicts */
-  const corrBtn = $("a2-rail").querySelector("[data-correction]");
-  assert.ok(corrBtn, "correction CTA in the debrief");
-  corrBtn.dispatch("click", {});
-  await tick();                              // the correction is fetched from the server
-  assert.strictEqual(S.state().view, "correction", "correction view open");
-  assert.strictEqual(S.state().locked, true, "opening the correction locks the verdicts");
-  const corr = text($("a2-stage"));
-  assert.ok(corr.indexOf("FAKE KEY") >= 0 || corr.indexOf("CLÉ FACTICE") >= 0, "the proof that decides is revealed");
-  assert.ok(corr.indexOf("True positive") >= 0 || corr.indexOf("Vrai positif") >= 0, "the real verdict is shown");
-  assert.ok(text($("a2-rail")).indexOf("10/12") >= 0, "the score appears only with the correction");
-  assert.strictEqual($("a2-rail").querySelector("[data-retry]"), null, "no re-judge once the correction is open");
-
-  /* back to the debrief — your rows again, still locked */
-  $("a2-rail").querySelector("[data-debrief]").dispatch("click", {});
-  assert.strictEqual(S.state().view, "debrief", "back to the debrief");
-  assert.strictEqual($("a2-rail").querySelector("[data-retry]"), null, "still locked in the debrief");
-  assert.ok(text($("a2-stage")).indexOf("line 97 only logs") >= 0, "the debrief shows your proofs again");
-
-  /* language switch keeps every verdict and proof */
-  $("btn-lang").dispatch("click", {});
-  assert.strictEqual(S.state().verdicts["TCK-201"], "tp", "verdict kept across the language switch");
-  assert.strictEqual(S.state().proofs["TCK-201"], "line 97 only logs — line 98 writes anyway", "proof kept too");
-  $("btn-lang").dispatch("click", {});
-});
-
-test("smoke — Act 2 practice: the correction button explains itself instead of hiding", async () => {
-  const S = window.ACT2._test;
-  S.reset();
-  A2_IDS.forEach(id => { S.judge(id, "tp"); S.proof(id, "preuve " + id); });
-  const realApi = window.APP.api;
-  window.APP.api = (u, o) => (String(u).indexOf("/api/validity/") >= 0
-    ? Promise.resolve({ status: 200, data: { ok: true, graded: false, practice: true, submitted: true } })
-    : realApi(u, o));
-  await S.submit();
-  window.APP.api = realApi;
-  assert.ok(S.state().practice, "practice flag stored");
-  const btn = $("a2-rail").querySelector("[data-correction]");
-  assert.ok(btn, "the correction button stays visible in practice");
-  btn.dispatch("click", {});
-  await tick();
-  assert.strictEqual(S.state().view, "debrief", "no correction without a key");
-  const say = text($("a2-rail").querySelector(".creason"));
-  assert.ok(say.indexOf("answers.json") >= 0, "the button explains: no answer key on this instance");
-});
-
-test("smoke — Act 2: a failed correction says why (stale API / offline)", async () => {
-  const S = window.ACT2._test;
-  S.reset();
-  A2_IDS.forEach(id => { S.judge(id, "tp"); S.proof(id, "preuve " + id); });
-  const realApi = window.APP.api;
-  window.APP.api = (u, o) => (String(u).indexOf("/api/validity/submit") >= 0
-    ? Promise.resolve({ status: 200, data: { ok: true, graded: true, submitted: true } })
-    : Promise.resolve({ status: 404, data: { ok: false, messageKey: "err.unknownRoute" } }));   // old server, new UI
-  await S.submit();
-  await S.correction();
-  window.APP.api = realApi;
-  assert.strictEqual(S.state().view, "debrief", "no correction without a payload");
-  assert.strictEqual(S.state().locked, false, "a failed correction does not lock the verdicts");
-  const say = text($("toast"));
-  assert.ok(say.indexOf("restart") >= 0 || say.indexOf("redémarre") >= 0, "the failure explains: restart the server");
-});
-
-const A3_IDS = ["IGN-301", "IGN-302", "IGN-303", "IGN-304", "IGN-305", "IGN-306"];
-const LONG = (tag) => tag + " — the guard on lines 88-90 refuses every wrapping pair before the multiply, so the scanner's claim cannot happen; we close as false positive with an intent comment.";
-
-test("smoke — Act 3: the dev's ignore request IS the ticket", async () => {
-  const S = window.ACT3._test;
-  const lab = $("a3-lab");
-  assert.ok(lab, "Act 3 lab mounts");
   assert.strictEqual(lab.querySelectorAll(".trow").length, 6, "six Snyk issues");
 
   S.open("IGN-301");
@@ -341,13 +215,13 @@ test("smoke — Act 3: the dev's ignore request IS the ticket", async () => {
   let help = text(card.querySelector(".ign-help"));
   assert.ok(help.indexOf("Qualify first") >= 0 || help.indexOf("Qualifie d'abord") >= 0, "generic guide before the verdict");
   card.querySelectorAll(".vbtn")[1].dispatch("click", {});
-  row = $("a3-lab").querySelector(".trow.open");
+  row = $("a2-lab").querySelector(".trow.open");
   help = text(row.querySelector(".ign-help"));
   assert.ok(help.indexOf("CONTRACT") >= 0 || help.indexOf("CONTRAT") >= 0, "TP → the acceptance-contract guide");
   let ph = row.querySelector(".ign-desc").getAttribute("placeholder") || "";
   assert.ok(ph.indexOf("accept the risk") >= 0 || ph.indexOf("accepte le risque") >= 0, "TP → the placeholder asks for control/owner/expiry");
   row.querySelectorAll(".vbtn")[0].dispatch("click", {});
-  row = $("a3-lab").querySelector(".trow.open");
+  row = $("a2-lab").querySelector(".trow.open");
   help = text(row.querySelector(".ign-help"));
   assert.ok(help.indexOf("PROOF") >= 0 || help.indexOf("PREUVE") >= 0, "FP → the code-proof guide");
   ph = row.querySelector(".ign-desc").getAttribute("placeholder") || "";
@@ -364,72 +238,148 @@ test("smoke — Act 3: the dev's ignore request IS the ticket", async () => {
   /* gates: a verdict, and a REAL description (2-3 sentences) everywhere */
   await S.submit();
   assert.strictEqual(S.state().submitted, false, "not all issues qualified");
-  assert.ok(text($("a3-rail").querySelector(".creason")).length > 0, "the rail says what is missing");
-  A3_IDS.forEach(id => S.judge(id, id === "IGN-302" ? "tp" : "fp"));
-  A3_IDS.forEach(id => S.proof(id, LONG(id)));
+  assert.ok(text($("a2-rail").querySelector(".creason")).length > 0, "the rail says what is missing");
+  A2_IDS.forEach(id => S.judge(id, id === "IGN-302" ? "tp" : "fp"));
+  A2_IDS.forEach(id => S.proof(id, LONG(id)));
   S.proof("IGN-303", "too thin");
   await S.submit();
   assert.strictEqual(S.state().submitted, false, "a thin description blocks the filing");
-  const say = text($("a3-rail").querySelector(".creason"));
-  assert.ok(say.indexOf("2-3") >= 0, "the rail demands a real description");
+  assert.ok(text($("a2-rail").querySelector(".creason")).indexOf("2-3") >= 0, "the rail demands a real description");
   S.proof("IGN-303", LONG("IGN-303"));
 
   /* file → debrief = the six requests AS FILED, zero answer */
   await S.submit();
   assert.ok(S.state().submitted, "six explicit requests filed");
-  const recap = text($("a3-stage"));
+  const recap = text($("a2-stage"));
   assert.ok(recap.indexOf("your six ignore requests") >= 0 || recap.indexOf("tes six demandes") >= 0, "the requests panel");
-  assert.strictEqual($("a3-stage").querySelectorAll(".ign-doc").length, 6, "six request documents, full width");
+  assert.strictEqual($("a2-stage").querySelectorAll(".ign-doc").length, 6, "six request documents, full width");
   assert.ok(recap.indexOf("the guard on lines 88-90") >= 0, "the dev's description IS the debrief content");
   assert.ok(recap.indexOf("FAKE REQUEST") < 0 && recap.indexOf("DEMANDE FACTICE") < 0, "the model request stays behind the correction");
-  assert.ok(text($("a3-rail")).indexOf("/12") < 0, "no score in the debrief rail");
-  assert.ok(text($("a3-top")).indexOf("FILED") >= 0 || text($("a3-top")).indexOf("DÉPOSÉES") >= 0, "the top bar says filed, not scored");
+  assert.ok(text($("a2-rail")).indexOf("/12") < 0, "no score in the debrief rail");
 
   /* the correction = THE request that holds — once, then locked */
-  $("a3-rail").querySelector("[data-correction]").dispatch("click", {});
+  $("a2-rail").querySelector("[data-correction]").dispatch("click", {});
   await tick();
   assert.strictEqual(S.state().view, "correction", "correction view open");
   assert.strictEqual(S.state().locked, true, "opening the correction locks the requests");
-  assert.ok($("a3-stage").querySelector(".ign-doc.model"), "the request that holds is shown as a document");
-  const corr = text($("a3-stage"));
+  assert.ok($("a2-stage").querySelector(".ign-doc.model"), "the request that holds is shown as a document");
+  const corr = text($("a2-stage"));
   assert.ok(corr.indexOf("the request that holds") >= 0 || corr.indexOf("la demande qui tient") >= 0, "labelled as the model");
   assert.ok(corr.indexOf("FAKE REQUEST") >= 0 || corr.indexOf("DEMANDE FACTICE") >= 0, "the model request is revealed");
+  assert.ok(text($("a2-rail")).indexOf("10/12") >= 0, "the score appears only with the correction");
+  assert.strictEqual($("a2-rail").querySelector("[data-retry]"), null, "no rewrite once the correction is open");
+});
+
+test("smoke — Act 3: the lead dev reviews the request — code tabs, request, ACCEPT/REJECT", async () => {
+  const S = window.ACT3._test;
+  const lab = $("a3-lab");
+  assert.ok(lab, "Act 3 lab mounts");
+  assert.strictEqual(lab.querySelectorAll(".trow").length, 6, "six teammate requests");
+  assert.ok(text($("a3-top")).indexOf("Lead") >= 0 || text($("a3-top")).indexOf("lead") >= 0, "act title in the top bar");
+
+  S.open("IR-401");
+  let row = lab.querySelector(".trow.open");
+  assert.ok(row, "IR-401 expanded");
+
+  /* layout: big code panel WITH FILE TABS on the left, the dev's request on the right */
+  assert.ok(row.querySelector(".rev-grid"), "code | request layout");
+  const codePanel = row.querySelector(".rev-code");
+  const side = row.querySelector(".rev-side");
+  assert.ok(codePanel && side, "code panel and request panel side by side");
+  const tabs = codePanel.querySelectorAll(".ftab");
+  assert.strictEqual(tabs.length, 2, "two file tabs on this request");
+  assert.ok(text(codePanel.querySelector(".acode-head")).indexOf("frames.c") >= 0, "the first file is shown");
+  assert.ok(codePanel.querySelector(".cl.hot"), "the flagged line is highlighted");
+  assert.ok(codePanel.querySelector(".tsnip.big"), "a LARGE code panel");
+
+  /* the teammate's request: explicit, in evidence */
+  const card = side.querySelector(".ign-card");
+  assert.ok(card, "the dev's request card");
+  const reqTxt = text(side.querySelector(".req-text"));
+  assert.ok(reqTxt.indexOf("safe_alloc") >= 0 && reqTxt.indexOf("alloc.c:31") >= 0, "an explicit request that cites its proof");
+  assert.ok(text(side).indexOf("Nadia B.") >= 0, "the request names its author");
+  assert.ok(text(side).toLowerCase().indexOf("false positive") >= 0 || text(side).toLowerCase().indexOf("faux positif") >= 0,
+    "the claim is visible (what the dev says)");
+
+  /* switching tabs swaps the code — the proof can live in the other file */
+  tabs[1].dispatch("click", {});
+  row = $("a3-lab").querySelector(".trow.open");
+  assert.strictEqual(S.state().openFile["IR-401"], 1, "second file active");
+  assert.ok(text(row.querySelector(".rev-code").querySelector(".acode-head")).indexOf("alloc.c") >= 0, "the guard file is now shown");
+  assert.ok(text(row.querySelector(".rev-code")).indexOf("SIZE_MAX / itemsize") >= 0, "the guard line is in that tab");
+
+  /* the call: two buttons */
+  const btns = row.querySelector(".rev-side").querySelectorAll(".vbtn");
+  assert.strictEqual(btns.length, 2, "exactly two decision buttons");
+  assert.ok(text(btns[0]).indexOf("Accept") >= 0 || text(btns[0]).indexOf("Accepter") >= 0, "the ACCEPT button");
+  assert.ok(text(btns[1]).indexOf("Reject") >= 0 || text(btns[1]).indexOf("Rejeter") >= 0, "the REJECT button");
+  btns[0].dispatch("click", {});
+  assert.strictEqual(S.state().decisions["IR-401"], "accept", "one click = the decision is stored");
+  assert.ok($("a3-lab").querySelector(".trow.open").querySelector(".rev-side").querySelectorAll(".vbtn")[0].getAttribute("aria-pressed") === "true",
+    "the chosen button is marked");
+
+  /* gate: a decision on every request */
+  await S.submit();
+  assert.strictEqual(S.state().submitted, false, "not all requests decided");
+  assert.ok(text($("a3-rail").querySelector(".creason")).length > 0, "the rail says what is missing");
+  A3_IDS.forEach(id => S.decide(id, id === "IR-404" ? "reject" : "accept"));
+
+  /* submit → debrief = the six DECISIONS, zero analysis */
+  await S.submit();
+  assert.ok(S.state().submitted, "six decisions submitted");
+  const recap = text($("a3-stage"));
+  assert.ok(recap.indexOf("your six decisions") >= 0 || recap.indexOf("tes six décisions") >= 0, "the decisions panel");
+  assert.ok(recap.indexOf("FAKE ANALYSIS") < 0 && recap.indexOf("ANALYSE FACTICE") < 0, "the lead's analysis stays behind the correction");
+  assert.ok(recap.toLowerCase().indexOf("accept") >= 0, "the participant's own decisions are the debrief content");
+  assert.ok(text($("a3-rail")).indexOf("/12") < 0, "no score in the debrief rail");
+  assert.ok(text($("a3-top")).indexOf("DECIDED") >= 0 || text($("a3-top")).indexOf("DÉCIDÉES") >= 0, "the top bar says decided, not scored");
+
+  /* the correction = THE analysis — once, then locked */
+  $("a3-rail").querySelector("[data-correction]").dispatch("click", {});
+  await tick();
+  assert.strictEqual(S.state().view, "correction", "correction view open");
+  assert.strictEqual(S.state().locked, true, "opening the correction locks the decisions");
+  assert.ok($("a3-stage").querySelector(".ign-doc.model"), "the lead's analysis is shown as a document");
+  const corr = text($("a3-stage"));
+  assert.ok(corr.indexOf("FAKE ANALYSIS") >= 0 || corr.indexOf("ANALYSE FACTICE") >= 0, "the analysis is revealed");
+  assert.ok(corr.toLowerCase().indexOf("accept") >= 0, "the right decision is shown");
   assert.ok(text($("a3-rail")).indexOf("10/12") >= 0, "the score appears only with the correction");
-  assert.strictEqual($("a3-rail").querySelector("[data-retry]"), null, "no rewrite once the correction is open");
+  assert.strictEqual($("a3-rail").querySelector("[data-retry]"), null, "no re-deciding once the correction is open");
 
   $("a3-rail").querySelector("[data-debrief]").dispatch("click", {});
   assert.strictEqual(S.state().view, "debrief", "back to the debrief");
-  assert.ok(text($("a3-stage")).indexOf("the guard on lines 88-90") >= 0, "your requests again");
+  assert.strictEqual($("a3-rail").querySelector("[data-retry]"), null, "still locked in the debrief");
 });
 
-test("smoke — Act 3 practice and failed correction: the button explains instead of dying", async () => {
-  const S = window.ACT3._test;
-  S.reset();
-  A3_IDS.forEach(id => { S.judge(id, "fp"); S.proof(id, LONG(id)); });
+test("smoke — Acts 2 & 3 practice and failed correction: the button explains instead of dying", async () => {
+  /* Act 2 — practice */
+  const S2 = window.ACT2._test;
+  S2.reset();
+  A2_IDS.forEach(id => { S2.judge(id, "fp"); S2.proof(id, LONG(id)); });
   const realApi = window.APP.api;
   window.APP.api = (u, o) => (String(u).indexOf("/api/ignore/") >= 0
     ? Promise.resolve({ status: 200, data: { ok: true, graded: false, practice: true, submitted: true } })
     : realApi(u, o));
-  await S.submit();
+  await S2.submit();
   window.APP.api = realApi;
-  assert.ok(S.state().practice, "practice flag stored");
-  const btn = $("a3-rail").querySelector("[data-correction]");
-  btn.dispatch("click", {});
+  assert.ok(S2.state().practice, "practice flag stored");
+  $("a2-rail").querySelector("[data-correction]").dispatch("click", {});
   await tick();
-  assert.strictEqual(S.state().view, "debrief", "no correction without a key");
-  assert.ok(text($("a3-rail").querySelector(".creason")).indexOf("answers.json") >= 0, "the button explains: no answer key");
+  assert.strictEqual(S2.state().view, "debrief", "no correction without a key");
+  assert.ok(text($("a2-rail").querySelector(".creason")).indexOf("answers.json") >= 0, "the button explains: no answer key");
 
-  /* stale API (old server, new UI): the failure is announced, nothing gets locked */
-  S.reset();
-  A3_IDS.forEach(id => { S.judge(id, "fp"); S.proof(id, LONG(id)); });
-  window.APP.api = (u, o) => (String(u).indexOf("/api/ignore/submit") >= 0
+  /* Act 3 — stale API (old server, new UI): the failure is announced, nothing gets locked */
+  const S3 = window.ACT3._test;
+  S3.reset();
+  A3_IDS.forEach(id => S3.decide(id, "accept"));
+  window.APP.api = (u, o) => (String(u).indexOf("/api/review/submit") >= 0
     ? Promise.resolve({ status: 200, data: { ok: true, graded: true, submitted: true } })
     : Promise.resolve({ status: 404, data: { ok: false, messageKey: "err.unknownRoute" } }));
-  await S.submit();
-  await S.correction();
+  await S3.submit();
+  await S3.correction();
   window.APP.api = realApi;
-  assert.strictEqual(S.state().view, "debrief", "no correction without a payload");
-  assert.strictEqual(S.state().locked, false, "a failed correction does not lock the requests");
+  assert.strictEqual(S3.state().view, "debrief", "no correction without a payload");
+  assert.strictEqual(S3.state().locked, false, "a failed correction does not lock the decisions");
   const toastTxt = text($("toast"));
   assert.ok(toastTxt.indexOf("restart") >= 0 || toastTxt.indexOf("redémarre") >= 0, "the failure explains: restart the server");
 });

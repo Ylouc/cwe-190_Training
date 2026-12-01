@@ -336,8 +336,8 @@ function boot() {
   global.document.documentElement.lang = "en";
 
   /* canned API responses (the facilitator answer key lives outside git) */
-  const lastValidity = {};   // the participant's Act 2 verdicts (stub correction echoes them)
-  const lastIgnore = {};     // the participant's Act 3 verdicts (same trick)
+  const lastIgnore = {};     // the participant's Act 2 picks (stub correction echoes them)
+  const lastReview = {};     // the participant's Act 3 decisions (same trick)
   const CHECK = {
     A0Q1: { graded: true, solved: true, first: true, points: 2, conf: 54, explain: { en: "32 bits kept, the rest thrown away.", fr: "32 bits tenus, le reste jeté." } },
     A0Q2: { graded: true, solved: true, first: true, points: 2, conf: 56, explain: { en: "The loop iterates on nmemb.", fr: "La boucle itère sur nmemb." } },
@@ -369,20 +369,20 @@ function boot() {
       const per = plat.map((id, i) => ({ id, you: i + 1, platform: i + 1, delta: 0, pts: 2, risk: risks[id], why: whys[id] }));
       data = { ok: true, graded: true, result: {
         per, yourOrder: plat, platformOrder: plat, total: 10, max: 10, percent: 100
-      } };    } else if (u.indexOf("/api/validity/submit") >= 0) {
+      } };    } else if (u.indexOf("/api/review/submit") >= 0) {
       try {
         const b = JSON.parse(opts.body);
-        Object.assign(lastValidity, (b && b.verdicts) || {});
+        Object.assign(lastReview, (b && b.verdicts) || {});
       } catch (e) {}
       data = { ok: true, graded: true, submitted: true };   // no answer in the response
-    } else if (u.indexOf("/api/validity/correction") >= 0) {
+    } else if (u.indexOf("/api/review/correction") >= 0) {
       /* FAKE key (uniform truths) — the real answers.json never enters git */
-      const ids = ["TCK-201", "TCK-202", "TCK-203", "TCK-204", "TCK-205", "TCK-206"];
+      const ids = ["IR-401", "IR-402", "IR-403", "IR-404", "IR-405", "IR-406"];
       const per = ids.map(id => {
-        const you = lastValidity[id] || "";
-        const ok = you === "tp";
-        return { id, you, truth: "tp", ok, pts: ok ? 2 : 0,
-                 why: { en: "FAKE KEY — smoke stub.", fr: "CLÉ FACTICE — stub smoke." } };
+        const you = lastReview[id] || "";
+        const ok = you === "accept";
+        return { id, you, truth: "accept", ok, pts: ok ? 2 : 0,
+                 why: { en: "FAKE ANALYSIS — smoke stub.", fr: "ANALYSE FACTICE — stub smoke." } };
       });
       const total = per.reduce((s, p) => s + p.pts, 0);
       data = { ok: true, graded: true, result: { per, total, max: 12, percent: Math.round(100 * total / 12) } };

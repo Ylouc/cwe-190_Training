@@ -18,7 +18,7 @@ const PORT = Number(process.env.PORT || 8080);
 const PUB = path.join(__dirname, "public");
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const STATE_FILE = path.join(DATA_DIR, "state.json");
-const VERSION = "0.10.1";
+const VERSION = "0.11.0";
 const CONF_START = 50, CONF_CAP = 100;
 const SESSION_TTL_MS = 48 * 3600 * 1000; // anonymous leftovers are purged after 48 h
 
@@ -42,8 +42,8 @@ function loadAnswers() {
 }
 let ANSWERS = loadAnswers();
 const GRADED = () => !!(ANSWERS.data && ANSWERS.data.exercises && ANSWERS.data.alerts);
-const GRADED_A2 = () => !!(ANSWERS.data && ANSWERS.data.tickets);
-const GRADED_A3 = () => !!(ANSWERS.data && ANSWERS.data.ignore);
+const GRADED_A2 = () => !!(ANSWERS.data && ANSWERS.data.ignore);    // Act 2 — the written requests
+const GRADED_A3 = () => !!(ANSWERS.data && ANSWERS.data.reviews);   // Act 3 — the lead-dev review
 
 /* ------------------------------------------------------------------ */
 /* État persistant                                                     */
@@ -144,14 +144,14 @@ function normReasons(order, justifs) {
   return ids.map(id => ({ id: String(id), why: String(src[id] == null ? "" : src[id]).trim().slice(0, 240) }));
 }
 
-/* Act 2 — reasons carry the participant's verdict + their proof line */
+/* the participant's picks + their text (Act 2: a dev description, Act 3: none) */
 function normVerdictReasons(verdicts, proofs) {
   const V = (verdicts && typeof verdicts === "object") ? verdicts : {};
   const P = (proofs && typeof proofs === "object") ? proofs : {};
   return Object.keys(V).map(id => ({
     id: String(id),
-    verdict: String(V[id] === "tp" ? "tp" : "fp"),
-    why: String(P[id] == null ? "" : P[id]).trim().slice(0, 600)   // Act 3: a real description
+    verdict: String(V[id] == null ? "" : V[id]).trim().toLowerCase().slice(0, 12),
+    why: String(P[id] == null ? "" : P[id]).trim().slice(0, 600)   // Act 2: a real description
   }));
 }
 
@@ -277,8 +277,8 @@ async function api(req, res, route) {
     return send(res, 200, { ok: true, graded: GRADED(), result: (session.acts && session.acts.a1) || null });
   }
 
-  /* ----- POST /api/validity/submit : Act 2 — soumission, AUCUNE réponse renvoyée ----- */
-  if (method === "POST" && route === "/api/validity/submit") {
+  /* ----- POST /api/ignore/submit : Act 2 (the dev writes the request) — AUCUNE réponse ----- */
+  if (method === "POST" && route === "/api/ignore/submit") {
     const body = await readBody(req);
     if (!session) return send(res, 400, { ok: false, messageKey: "err.noSession" });
     const reasons = normVerdictReasons(body.verdicts, body.proofs);
@@ -287,17 +287,17 @@ async function api(req, res, route) {
       scheduleSave();
       return send(res, 200, { ok: true, graded: false, practice: true, submitted: true });
     }
-    const answersTickets = ANSWERS.data.tickets;
-    const ids = Object.keys(answersTickets);
+    const answersIgn = ANSWERS.data.ignore;
+    const ids = Object.keys(answersIgn);
     const verdicts = (body.verdicts && typeof body.verdicts === "object") ? body.verdicts : {};
     const valid = (v) => v === "fp" || v === "tp";
     if (ids.length === 0 || ids.some(id => !valid(verdicts[id]))) {
-      return send(res, 400, { ok: false, messageKey: "err.validityIncomplete" });
+      return send(res, 400, { ok: false, messageKey: "err.ignoreIncomplete" });
     }
     if (session.acts.a2 && session.acts.a2.revealed) {
-      return send(res, 400, { ok: false, messageKey: "err.locked" });   // correction ouverte = verdicts finaux
+      return send(res, 400, { ok: false, messageKey: "err.locked" });   // correction ouverte = demandes finales
     }
-    const graded = G.gradeValidity(answersTickets, verdicts);
+    const graded = G.gradeValidity(answersIgn, verdicts);
     session.acts.a2 = {
       at: Date.now(), submitted: true, revealed: false, reasons,
       result: {
@@ -309,37 +309,37 @@ async function api(req, res, route) {
     return send(res, 200, { ok: true, graded: true, submitted: true });
   }
 
-  /* ----- POST /api/validity/correction : LA révélation (une fois, puis verrouillée) ----- */
-  if (method === "POST" && route === "/api/validity/correction") {
+  /* ----- POST /api/ignore/correction : LA révélation Act 2 (une fois, puis verrouillée) ----- */
+  if (method === "POST" && route === "/api/ignore/correction") {
     if (!session) return send(res, 400, { ok: false, messageKey: "err.noSession" });
     if (!GRADED_A2()) return send(res, 200, { ok: true, graded: false, practice: true });
     const a2 = (session.acts || {}).a2;
-    if (!a2 || !a2.result) return send(res, 400, { ok: false, messageKey: "err.validityIncomplete" });
+    if (!a2 || !a2.result) return send(res, 400, { ok: false, messageKey: "err.ignoreIncomplete" });
     if (!a2.revealed) { a2.revealed = true; scheduleSave(); }
     return send(res, 200, { ok: true, graded: true, result: a2.result });
   }
 
-  /* ----- POST /api/ignore/submit : Act 3 (ignore requests) — AUCUNE réponse ----- */
-  if (method === "POST" && route === "/api/ignore/submit") {
+  /* ----- POST /api/review/submit : Act 3 (lead dev) — AUCUNE réponse ----- */
+  if (method === "POST" && route === "/api/review/submit") {
     const body = await readBody(req);
     if (!session) return send(res, 400, { ok: false, messageKey: "err.noSession" });
-    const reasons = normVerdictReasons(body.verdicts, body.proofs);
+    const reasons = normVerdictReasons(body.verdicts, null);
     if (!GRADED_A3()) {
       session.acts.a3 = { at: Date.now(), submitted: true, revealed: true, practice: true, reasons };
       scheduleSave();
       return send(res, 200, { ok: true, graded: false, practice: true, submitted: true });
     }
-    const answersIgn = ANSWERS.data.ignore;
-    const ids = Object.keys(answersIgn);
-    const verdicts = (body.verdicts && typeof body.verdicts === "object") ? body.verdicts : {};
-    const valid = (v) => v === "fp" || v === "tp";
-    if (ids.length === 0 || ids.some(id => !valid(verdicts[id]))) {
-      return send(res, 400, { ok: false, messageKey: "err.ignoreIncomplete" });
+    const answersRev = ANSWERS.data.reviews;
+    const ids = Object.keys(answersRev);
+    const decisions = (body.verdicts && typeof body.verdicts === "object") ? body.verdicts : {};
+    const valid = (v) => v === "accept" || v === "reject";
+    if (ids.length === 0 || ids.some(id => !valid(decisions[id]))) {
+      return send(res, 400, { ok: false, messageKey: "err.reviewIncomplete" });
     }
     if (session.acts.a3 && session.acts.a3.revealed) {
-      return send(res, 400, { ok: false, messageKey: "err.locked" });   // correction ouverte = demandes finales
+      return send(res, 400, { ok: false, messageKey: "err.locked" });   // correction ouverte = décisions finales
     }
-    const graded = G.gradeValidity(answersIgn, verdicts);
+    const graded = G.gradeValidity(answersRev, decisions);
     session.acts.a3 = {
       at: Date.now(), submitted: true, revealed: false, reasons,
       result: {
@@ -351,12 +351,12 @@ async function api(req, res, route) {
     return send(res, 200, { ok: true, graded: true, submitted: true });
   }
 
-  /* ----- POST /api/ignore/correction : LA révélation (une fois, puis verrouillée) ----- */
-  if (method === "POST" && route === "/api/ignore/correction") {
+  /* ----- POST /api/review/correction : LA révélation Act 3 (une fois, puis verrouillée) ----- */
+  if (method === "POST" && route === "/api/review/correction") {
     if (!session) return send(res, 400, { ok: false, messageKey: "err.noSession" });
     if (!GRADED_A3()) return send(res, 200, { ok: true, graded: false, practice: true });
     const a3 = (session.acts || {}).a3;
-    if (!a3 || !a3.result) return send(res, 400, { ok: false, messageKey: "err.ignoreIncomplete" });
+    if (!a3 || !a3.result) return send(res, 400, { ok: false, messageKey: "err.reviewIncomplete" });
     if (!a3.revealed) { a3.revealed = true; scheduleSave(); }
     return send(res, 200, { ok: true, graded: true, result: a3.result });
   }
