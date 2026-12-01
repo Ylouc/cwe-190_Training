@@ -1,7 +1,7 @@
 "use strict";
 /* =====================================================================
    Ambassador Sprint — core (state, i18n application, tabs, result card,
-   platform drawer). Acts live in act0.js / act1.js.
+). Acts live in act0.js / act1.js.
    No solution and no risk score here: grading lives server-side.
    ===================================================================== */
 
@@ -44,12 +44,6 @@ function applyStatic() {
     langBtn.textContent = I.langIs("fr") ? "🇬🇧" : "🇫🇷";
     langBtn.setAttribute("title", t("btn.lang"));
   }
-  const platBtn = $("btn-plat");
-  if (platBtn) {
-    platBtn.textContent = MY.platform ? t("btn.platOn") : t("btn.plat");
-    platBtn.setAttribute("title", t("btn.platTitle"));
-    platBtn.classList.toggle("ok", !!MY.platform);
-  }
   paintState();
 }
 
@@ -61,7 +55,7 @@ function rebuildAll() {
 /* =====================================================================
    Participant state (score, challenges, name) — served by the backend
    ===================================================================== */
-let MY = { name: "", conf: null, lab: [], acts: {}, platform: false, graded: true, version: "" };
+let MY = { name: "", conf: null, lab: [], acts: {}, graded: true, version: "" };
 const STATE_HOOKS = [];        // fns called on state refresh
 function onState(fn) { STATE_HOOKS.push(fn); }
 
@@ -164,42 +158,6 @@ function paintResultCard() {
 }
 
 /* =====================================================================
-   Platform drawer (facilitator)
-   ===================================================================== */
-function openDrawer() { const d = $("plat-drawer"); d.hidden = false; d.classList.add("open"); }
-function closeDrawer() { const d = $("plat-drawer"); d.hidden = true; d.classList.remove("open"); }
-
-async function loadPlatform() {
-  const r = await api("/api/platform");
-  if (r.status !== 200) { toast(t(r.data && r.data.messageKey) || t("err.platformLocked")); return; }
-  const d = r.data;
-  const body = $("plat-body");
-  if (!d.graded) { body.innerHTML = "<p class='hint'>" + t("plat.none") + "</p>"; return; }
-
-  const content = (window.SPRINT_CONTENT.ALERTS || []);
-  const rows = content.map(a => {
-    const ans = (d.alerts || {})[a.id] || {};
-    return "<tr><td><b>" + a.id + "</b></td><td>" + a.kind + "</td><td>" + a.sev + "</td><td>" + (a.epss || "—") + "</td>"
-      + "<td class='mono risk'>" + (ans.risk != null ? ans.risk : "—") + "</td><td>" + pick(ans.why) + "</td></tr>";
-  }).join("");
-  const sols = (window.SPRINT_CONTENT.EX_META || []).map(m =>
-    "<div class='psol'><b>" + pick(m.title) + "</b> — " + pick((d.solutions || {})[m.id]) + "</div>"
-  ).join("");
-  body.innerHTML =
-    "<p class='hint'>" + t("plat.intro") + "</p>"
-    + "<h3>" + t("plat.alerts") + "</h3>"
-    + "<table><tr><th>" + t("plat.th.alert") + "</th><th>" + t("plat.th.type") + "</th><th>" + t("plat.th.sev") + "</th><th>"
-    + t("plat.th.risk") + "</th><th>" + t("plat.th.epss") + "</th><th>" + t("plat.th.expected") + "</th><th>" + t("plat.th.why") + "</th></tr>"
-    + rows + "</table>"
-    + "<h3>" + t("plat.solutions") + "</h3>" + sols
-    + "<div style='margin-top:14px'><button id='plat-lock' class='ghost2'>" + t("plat.lock") + "</button></div>";
-  $("plat-lock").addEventListener("click", async () => {
-    await api("/api/lock", { method: "POST" });
-    MY.platform = false; closeDrawer(); applyStatic();
-  });
-}
-
-/* =====================================================================
    Init
    ===================================================================== */
 function initCore() {
@@ -261,26 +219,6 @@ function initCore() {
     a.download = "ambassador-sprint-result.md";
     document.body.appendChild(a); a.click(); a.remove();
   });
-
-  /* platform */
-  $("btn-plat").addEventListener("click", () => {
-    if (MY.platform) { openDrawer(); loadPlatform(); }
-    else { $("unlock-modal").hidden = false; $("unlock-pass").focus(); }
-  });
-  $("unlock-close").addEventListener("click", () => { $("unlock-modal").hidden = true; $("unlock-err").textContent = ""; });
-  $("unlock-pass").addEventListener("keydown", e => { if (e.key === "Enter") $("btn-unlock").click(); });
-  $("btn-unlock").addEventListener("click", async () => {
-    const r = await api("/api/unlock", { method: "POST", body: JSON.stringify({ pass: $("unlock-pass").value }) });
-    if (r.data && r.data.ok) {
-      $("unlock-modal").hidden = true; $("unlock-err").textContent = ""; $("unlock-pass").value = "";
-      MY.platform = true; applyStatic(); openDrawer(); loadPlatform();
-      toast(t("plat.unlocked"));
-    } else {
-      $("unlock-err").textContent = t((r.data && r.data.messageKey) || "err.wrongPass");
-      $("btn-unlock").classList.add("shake"); setTimeout(() => $("btn-unlock").classList.remove("shake"), 400);
-    }
-  });
-  $("plat-close").addEventListener("click", closeDrawer);
 
   showAct("a0");
 }

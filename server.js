@@ -5,7 +5,6 @@
    - API d'état + notation des exercices et du triage (Act 1)
    - La clé de réponses vit dans answers.json (HORS git) — sans elle,
      l'app tourne en mode "practice" : tout est jouable, rien n'est noté.
-   - Mot de passe plateforme : APP_PASS (mdp animateur — jamais renvoyé)
    ===================================================================== */
 
 const http = require("http");
@@ -16,11 +15,10 @@ const M = require("./public/math.js");
 const G = require("./public/grade.js");
 
 const PORT = Number(process.env.PORT || 8080);
-const APP_PASS = process.env.APP_PASS || "sprint190";
 const PUB = path.join(__dirname, "public");
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const STATE_FILE = path.join(DATA_DIR, "state.json");
-const VERSION = "0.4.5";
+const VERSION = "0.5.0";
 const CONF_START = 50, CONF_CAP = 100;
 const SESSION_TTL_MS = 48 * 3600 * 1000; // anonymous leftovers are purged after 48 h
 
@@ -88,20 +86,6 @@ function sessionOf(sid) {
   return s || null;
 }
 
-/* Jetons plateforme (en mémoire — expirent au restart, sans gravité) */
-const PLAT_TOKENS = new Map();
-
-/* Rate-limit minimal sur /api/unlock (10 essais / minute / IP) */
-const UNLOCK_HITS = new Map();
-function unlockAllowed(ip) {
-  const now = Date.now();
-  const hits = (UNLOCK_HITS.get(ip) || []).filter(t => now - t < 60000);
-  if (hits.length >= 10) return false;
-  hits.push(now);
-  UNLOCK_HITS.set(ip, hits);
-  return true;
-}
-
 /* ------------------------------------------------------------------ */
 /* Helpers HTTP                                                        */
 /* ------------------------------------------------------------------ */
@@ -131,7 +115,7 @@ function parseCookies(req) {
   raw.split(";").forEach(p => { const i = p.indexOf("="); if (i > 0) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); });
   return out;
 }
-const SID_COOKIE = "spr_sid"; const PLAT_COOKIE = "spr_plat";
+const SID_COOKIE = "spr_sid";
 function cookieHeader(name, value, maxAge) {
   return name + "=" + value + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + maxAge;
 }
@@ -164,11 +148,10 @@ async function api(req, res, route) {
       const nsid = newSession(); s = sessionOf(nsid);
       extra.headers = { "Set-Cookie": cookieHeader(SID_COOKIE, nsid, 60 * 60 * 24 * 30) };
     }
-    const plat = !!cookies[PLAT_COOKIE] && PLAT_TOKENS.has(cookies[PLAT_COOKIE]);
     return send(res, 200, {
       ok: true, name: s.name, conf: s.conf,
       lab: Object.keys(s.lab), acts: s.acts || {},
-      platform: plat, graded: GRADED(), version: VERSION
+      graded: GRADED(), version: VERSION
     }, extra.headers);
   }
 
@@ -241,37 +224,6 @@ async function api(req, res, route) {
     return send(res, 200, { ok: true, graded: GRADED(), result: (session.acts && session.acts.a1) || null });
   }
 
-  /* ----- POST /api/unlock : mot de passe plateforme ----- */
-  if (method === "POST" && route === "/api/unlock") {
-    const ip = req.socket.remoteAddress || "?";
-    if (!unlockAllowed(ip)) return send(res, 429, { ok: false, messageKey: "err.tooMany" });
-    const body = await readBody(req);
-    const pass = String(body.pass || "");
-    const good = pass.length === APP_PASS.length && crypto.timingSafeEqual(Buffer.from(pass), Buffer.from(APP_PASS));
-    if (!good) return send(res, 401, { ok: false, messageKey: "err.wrongPass" });
-    const token = "p_" + crypto.randomBytes(20).toString("hex");
-    PLAT_TOKENS.set(token, Date.now());
-    return send(res, 200, { ok: true }, { "Set-Cookie": cookieHeader(PLAT_COOKIE, token, 60 * 60 * 12) });
-  }
-
-  /* ----- POST /api/lock ----- */
-  if (method === "POST" && route === "/api/lock") {
-    if (cookies[PLAT_COOKIE]) PLAT_TOKENS.delete(cookies[PLAT_COOKIE]);
-    return send(res, 200, { ok: true }, { "Set-Cookie": cookieHeader(PLAT_COOKIE, "", 0) });
-  }
-
-  /* ----- GET /api/platform : données réservées animateur ----- */
-  if (method === "GET" && route === "/api/platform") {
-    if (!cookies[PLAT_COOKIE] || !PLAT_TOKENS.has(cookies[PLAT_COOKIE])) {
-      return send(res, 403, { ok: false, messageKey: "err.platformLocked" });
-    }
-    if (!GRADED()) return send(res, 200, { ok: true, graded: false, alerts: [], solutions: {} });
-    const d = ANSWERS.data;
-    const solutions = {};
-    Object.keys(d.exercises).forEach(id => { solutions[id] = d.exercises[id].explain; });
-    return send(res, 200, { ok: true, graded: true, alerts: d.alerts, solutions });
-  }
-
   /* ----- POST /api/reset : réinit. du progrès de la session courante ----- */
   if (method === "POST" && route === "/api/reset") {
     if (!session) return send(res, 400, { ok: false, messageKey: "err.noSession" });
@@ -313,7 +265,6 @@ server.listen(PORT, () => {
   setInterval(purgeSessions, 60 * 60 * 1000);
   console.log("[sprint-app] v" + VERSION + " ready on http://localhost:" + PORT);
   console.log("[sprint-app] answer key: " + (ANSWERS.file ? "loaded (" + path.basename(ANSWERS.file) + ") — grading ON" : "MISSING — practice mode (see answers.sample.json)"));
-  console.log("[sprint-app] platform password: from APP_PASS env (default set — change it)");
 });
 process.on("SIGTERM", () => { scheduleSave(); setTimeout(() => process.exit(0), 400); });
 process.on("SIGINT", () => { scheduleSave(); setTimeout(() => process.exit(0), 400); });

@@ -19,9 +19,6 @@
     "chip.scoreTitle":      { en: "Your Act 1 score — graded by the server", fr: "Votre score Acte 1 — noté par le serveur" },
     "btn.theme":            { en: "Switch light/dark", fr: "Basculer clair/sombre" },
     "btn.lang":             { en: "Switch to French", fr: "Passer en anglais" },
-    "btn.plat":             { en: "🔐 Platform", fr: "🔐 Plateforme" },
-    "btn.platOn":           { en: "🔓 Platform", fr: "🔓 Plateforme" },
-    "btn.platTitle":        { en: "Unlock the platform (facilitator)", fr: "Déverrouiller la plateforme (animateur)" },
 
     /* ---------- hero ---------- */
     "hero.title1":          { en: "Understand", fr: "Comprendre" },
@@ -282,27 +279,8 @@
     "foot":                 { en: "SafeCode Ambassador training · fictional context, real CVEs correctly described · your answers are validated server-side.", fr: "Formation SafeCode Ambassador · contexte fictionnel, CVE réelles correctement décrites · vos réponses sont validées côté serveur." },
 
     /* ---------- platform drawer ---------- */
-    "plat.h":               { en: "🔓 Platform mode", fr: "🔓 Mode plateforme" },
-    "plat.intro":           { en: "What the platform sees — during triage this stays <b>hidden</b> from participants: the score guides, the decision belongs to the ambassador.", fr: "Ce que voit la plateforme — pendant le triage ceci reste <b>caché</b> des participants : la cote guide, la décision appartient à l'ambassadeur." },
-    "plat.alerts":          { en: "Backlog alerts: severity · risk /1000 · EPSS", fr: "Alertes du backlog : sévérité · risque /1000 · EPSS" },
-    "plat.solutions":       { en: "Act 0 solutions", fr: "Solutions Acte 0" },
-    "plat.th.alert":        { en: "Alert", fr: "Alerte" },
-    "plat.th.type":         { en: "Type", fr: "Type" },
-    "plat.th.sev":          { en: "Severity", fr: "Sévérité" },
-    "plat.th.risk":         { en: "Risk", fr: "Risque" },
-    "plat.th.epss":         { en: "EPSS", fr: "EPSS" },
-    "plat.th.expected":     { en: "Expected", fr: "Attendu" },
-    "plat.th.why":          { en: "Why", fr: "Pourquoi" },
-    "plat.lock":            { en: "🔒 Lock the platform", fr: "🔒 Verrouiller la plateforme" },
-    "plat.unlocked":        { en: "Platform unlocked — severities, risks and solutions are now visible.", fr: "Plateforme déverrouillée — sévérités, risques et solutions sont visibles." },
-    "plat.none":            { en: "No answer key loaded — nothing to reveal (practice mode).", fr: "Aucune clé de réponse chargée — rien à révéler (mode practice)." },
 
     /* ---------- unlock modal ---------- */
-    "unlock.h":             { en: "Unlock the platform", fr: "Déverrouiller la plateforme" },
-    "unlock.p":             { en: "Facilitator password (served by the backend, configurable via <code>APP_PASS</code>). Severities, risk scores and solutions are only visible here.", fr: "Mot de passe animateur (servi par le backend, configurable via <code>APP_PASS</code>). Sévérités, cotes de risque et solutions ne sont visibles qu'ici." },
-    "unlock.ph":            { en: "Facilitator password…", fr: "Mot de passe animateur…" },
-    "unlock.go":            { en: "Unlock", fr: "Déverrouiller" },
-    "unlock.cancel":        { en: "Cancel", fr: "Annuler" },
 
     /* ---------- act 1 : triage ---------- */
     "a1.tabBadge":          { en: "Act 1", fr: "Acte 1" },
@@ -350,9 +328,6 @@
     "err.nameShort":        { en: "Name too short", fr: "Nom trop court" },
     "err.unknownExercise":  { en: "Unknown exercise", fr: "Exercice inconnu" },
     "err.triageIncomplete": { en: "Incomplete triage", fr: "Triage incomplet" },
-    "err.tooMany":          { en: "Too many attempts — wait a minute", fr: "Trop d'essais — patientez une minute" },
-    "err.wrongPass":        { en: "Wrong password", fr: "Mot de passe incorrect" },
-    "err.platformLocked":   { en: "Platform locked — facilitator password required", fr: "Plateforme verrouillée — mot de passe animateur requis" },
     "err.unknownRoute":     { en: "Unknown route", fr: "Route inconnue" },
     "err.forbidden":        { en: "Forbidden", fr: "Interdit" },
     "err.notFound":         { en: "Not found", fr: "Introuvable" },

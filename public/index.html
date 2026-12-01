@@ -27,7 +27,6 @@
     <div class="score" id="score-chip" data-i18n-title="chip.scoreTitle">🎓<div class="sbar"><div id="conf-fill"></div></div><b id="conf-val">—</b></div>
     <button id="btn-lang" class="ghost" title="Switch language">🇫🇷</button>
     <button id="btn-theme" class="ghost" data-i18n-title="btn.theme">☀</button>
-    <button id="btn-plat" class="ghost plat-btn" data-i18n-title="btn.platTitle">🔐 Platform</button>
   </div>
 </header>
 
@@ -298,29 +297,6 @@
 <footer class="foot" data-i18n="foot">SafeCode Ambassador training</footer>
 
 </main>
-
-<!-- ================= Platform drawer ================= -->
-<aside id="plat-drawer" class="plat" hidden>
-  <header>
-    <h2 data-i18n="plat.h">🔓 Platform mode</h2>
-    <button id="plat-close" class="ghost2">✕</button>
-  </header>
-  <div id="plat-body" class="pbody"></div>
-</aside>
-
-<!-- ================= Unlock modal ================= -->
-<div id="unlock-modal" class="modal" hidden>
-  <div class="mbox">
-    <h2 data-i18n="unlock.h">Unlock the platform</h2>
-    <p data-i18n-html="unlock.p"></p>
-    <input id="unlock-pass" type="password" data-i18n-ph="unlock.ph" autocomplete="off">
-    <div class="mrow">
-      <button id="btn-unlock" class="solid" data-i18n="unlock.go">Unlock</button>
-      <button id="unlock-close" class="ghost2" data-i18n="unlock.cancel">Cancel</button>
-    </div>
-    <div id="unlock-err" class="uerr"></div>
-  </div>
-</div>
 
 <!-- ================= Identity modal ================= -->
 <div id="name-modal" class="modal" hidden>

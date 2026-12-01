@@ -34,6 +34,8 @@ test("smoke — the app boots and mounts LAB 01 with one memory band", () => {
   assert.ok(scene, "scene container exists");
   assert.ok($("a0-lab"), "lab root exists");
   assert.strictEqual(document.querySelector(".hero"), null, "no centered hero above the labs");
+  assert.strictEqual($("btn-plat"), null, "no facilitator platform button");
+  assert.strictEqual($("unlock-modal"), null, "no password modal");
   assert.ok($("name-modal"), "identity modal exists");
   assert.ok(($("a0") || {}).className.indexOf("lab-mode") >= 0, "Act 0 is full-bleed");
   assert.strictEqual(scene.querySelectorAll(".lab-step").length, 3, "three beats in the top bar");

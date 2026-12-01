@@ -344,7 +344,7 @@ function boot() {
     let data = { ok: true };
     const u = String(url || "");
     if (u.indexOf("/api/state") >= 0) {
-      data = { ok: true, name: "Gas", conf: 50, lab: [], acts: {}, platform: false, graded: true, version: "0.3.1", labs: [] };
+      data = { ok: true, name: "Gas", conf: 50, lab: [], acts: {}, graded: true, version: "0.5.0" };
     } else if (u.indexOf("/api/check") >= 0) {
       let exId = "";
       try { exId = JSON.parse(opts.body).exId; } catch (e) {}
@@ -364,7 +364,8 @@ function boot() {
       const per = plat.map((id, i) => ({ id, you: i + 1, platform: i + 1, delta: 0, pts: 2, risk: risks[id], why: whys[id] }));
       data = { ok: true, graded: true, result: {
         per, yourOrder: plat, platformOrder: plat, total: 10, max: 10, percent: 100
-      } };    } else if (u.indexOf("/api/unlock") >= 0) data = { ok: true };
+      } };
+    }
     return makeResponse(data);
   };
   global.fetch = stubFetch;

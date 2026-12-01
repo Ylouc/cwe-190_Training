@@ -22,7 +22,7 @@ cd sprint-app
 docker compose up --build          # → http://localhost:8081
 ```
 
-Without Docker (Node ≥ 18): `node server.js` — `APP_PASS="mypass" node server.js`
+Without Docker (Node ≥ 18): `node server.js`
 
 **Mode practice / graded** — the answer key is **not in the repository** (see below).
 With `answers.json` next to `server.js` (or in `data/`, or `ANSWERS_FILE=…`): everything is graded.
@@ -52,7 +52,6 @@ au lancement. Limite honnête : en clone local, un participant motivé peut se n
 | Variable | Default | Role — *rôle* |
 |---|---|---|
 | `PORT` | `8080` | listen port |
-| `APP_PASS` | `sprint190` | facilitator password (platform drawer) — *mdp animateur* |
 | `DATA_DIR` | `./data` | state persistence + optional `answers.json` |
 | `ANSWERS_FILE` | — | explicit path to the answer key |
 
@@ -85,9 +84,6 @@ Local-first model (each participant runs their own instance): no central scorebo
 | `POST /api/check` | session | grade one Act 0 challenge → points + bilingual explanation |
 | `POST /api/triage/submit` | session | grade the Act 1 priority order (5 tickets) → debrief payload (per-position + why) |
 | `GET /api/triage/result` | session | stored Act 1 result |
-| `POST /api/unlock` | — | facilitator password → 12 h cookie (rate-limited: 10/min) |
-| `POST /api/lock` | — | re-lock |
-| `GET /api/platform` | platform cookie | verdicts, risk /1000, rationale, solutions |
 | `POST /api/reset` | session | reset one's own progress |
 
 ## Dev notes — *notes de dev*

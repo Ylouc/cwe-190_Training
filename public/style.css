@@ -170,7 +170,6 @@ code{font-family:var(--mono);font-size:.9em;background:var(--paper-2);border:1px
 }
 .ghost:hover{background:var(--yellow);border-color:var(--yellow);color:#111827}
 #btn-theme{font-size:13px;line-height:1;padding:6px 8px}
-.plat-btn.ok{border-color:var(--yellow);color:var(--yellow)}
 
 /* =====================================================================
    Main + hero / title block
@@ -822,50 +821,6 @@ select{min-height:38px}
 .path .stag.next{background:var(--paper-2);color:var(--ink2);border-style:dashed}
 
 /* =====================================================================
-   Platform drawer / admin console
-   ===================================================================== */
-.plat{
-  position:fixed;top:0;right:-720px;bottom:0;z-index:90;
-  width:690px;max-width:96vw;overflow:auto;
-  background:var(--chrome);color:var(--chrome-ink);
-  border-left:3px solid var(--yellow);
-  box-shadow:-24px 0 60px rgba(0,0,0,.35);
-  padding:22px 24px 40px;transition:right .25s ease;
-}
-.plat.open{right:0}
-.plat header{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--chrome-line);
-}
-.plat h2{
-  margin:0;color:var(--chrome-ink);
-  font:900 20px/1.1 var(--display);text-transform:uppercase;letter-spacing:-.02em;
-}
-.plat .ghost2{border-color:var(--chrome-line);background:transparent;color:var(--chrome-ink)}
-.plat .ghost2:hover{background:var(--yellow);border-color:var(--yellow);color:#111827}
-.pbody .hint{color:var(--chrome-muted)}
-.pbody .hint b{color:var(--chrome-ink)}
-.pbody h3{
-  margin:18px 0 6px;color:var(--yellow) !important;
-  font:700 8.5px var(--mono);text-transform:uppercase;letter-spacing:.16em;
-}
-.pbody table{width:100%;border-collapse:collapse;margin:8px 0 18px;font:10px/1.5 var(--mono)}
-.pbody th{
-  padding:6px 6px;border-bottom:1px solid var(--chrome-line);
-  color:var(--chrome-muted);text-align:left;
-  font:700 7.5px var(--mono);text-transform:uppercase;letter-spacing:.11em;
-}
-.pbody td{padding:6px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;vertical-align:top;color:#dbe5f2}
-.pbody td b{color:var(--chrome-ink)}
-.pbody .mono.risk{color:var(--yellow);font-weight:800}
-.psol{
-  margin:8px 0;padding:10px 12px;
-  background:rgba(255,255,255,.045);border:1px solid var(--chrome-line);border-left:4px solid var(--yellow);
-  color:#dbe5f2;font-size:11.5px;line-height:1.55;
-}
-.psol b{color:var(--yellow)}
-
-/* =====================================================================
    Access modal + toast
    ===================================================================== */
 .modal{
@@ -891,9 +846,6 @@ select{min-height:38px}
 .mbox input{width:100%;margin-bottom:13px;height:44px;font-size:13px}
 .mrow{display:flex;gap:9px;flex-wrap:wrap}
 .mrow .solid,.mrow .ghost2{min-height:40px;display:inline-flex;align-items:center;justify-content:center}
-.uerr{min-height:16px;margin-top:10px;color:var(--bad);font:700 9px var(--mono);text-transform:uppercase;letter-spacing:.1em}
-.shake{animation:shake .35s}
-@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 .toast{
   position:fixed;left:50%;bottom:24px;z-index:110;
   max-width:84vw;padding:11px 16px;
@@ -999,7 +951,6 @@ select{min-height:38px}
   .heapgrid{grid-template-columns:repeat(24,1fr)}
   .story-frame{padding:32px 20px 22px}
   .story-nav{padding:13px 20px}
-  .plat{width:min(690px,100vw)}
 }
 
 @media (max-width:680px){
@@ -1072,8 +1023,6 @@ select{min-height:38px}
   .path li{grid-template-columns:44px minmax(0,1fr);column-gap:12px}
   .path .stnum{width:38px;height:38px;font-size:14px}
   .path .pt{font-size:14px}
-  .plat{padding:16px 14px 30px}
-  .plat h2{font-size:16px}
   .mbox{padding:44px 20px 24px;box-shadow:6px 6px 0 var(--hard)}
   .toast{width:calc(100% - 24px);max-width:none;text-align:center;font-size:9px}
 }
@@ -1093,7 +1042,7 @@ select{min-height:38px}
 }
 
 @media print{
-  .top,.steppath,.hero-r,.story-nav,.plat,.modal,.toast,.read-progress{display:none!important}
+  .top,.steppath,.hero-r,.story-nav,.modal,.toast,.read-progress{display:none!important}
   body{background:#fff;color:#000}
   main{max-width:none;padding:0}
   .mod,.hero{box-shadow:none;break-inside:avoid}
