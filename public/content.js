@@ -458,11 +458,11 @@
       service: "media-upload", where: "upng.js:118 (vendored)",
       title: {
         en: "Heap-based Buffer Overflow in upng.js",
-        fr: "Heap-based Buffer Overflow dans upng.js"
+        fr: "Débordement de tampon (heap) dans upng.js"
       },
       summary: {
         en: "Unsanitized input from <i class='fsrc'>the PNG header</i> flows into <i class='fsink'>malloc</i>, where it sizes the buffer. This may result in a Heap-based Buffer Overflow.",
-        fr: "Une entrée non assainie depuis <i class='fsrc'>l'en-tête PNG</i> arrive dans <i class='fsink'>malloc</i>, qui dimensionne le tampon. Résultat possible : un Heap-based Buffer Overflow."
+        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>l'en-tête PNG</i>, est transmise à <i class='fsink'>malloc</i> pour dimensionner le tampon. Résultat possible : un débordement de tampon (heap)."
       },
       flowLabel: "data", flowSteps: 4, flowFiles: 1,
       flow: [
@@ -482,11 +482,11 @@
       },
       impact: {
         en: "Heap overflow from a crafted PNG → remote code execution on the public upload endpoint.",
-        fr: "Overflow du tas depuis une PNG forgée → exécution de code à distance sur l'endpoint de téléversement public."
+        fr: "Débordement du tas à partir d'une image PNG forgée → exécution de code à distance sur le service de téléversement public."
       },
       context: {
         en: "Internet-facing upload endpoint parsing PNG headers with a vendored library, unmaintained since 2019. nmemb and itemsize come from the file. A public PoC exists; the library has 0 remaining imports elsewhere (it is the only user).",
-        fr: "Endpoint de téléversement exposé qui parse l'en-tête PNG avec une bibliothèque vendorisée, plus maintenue depuis 2019. nmemb et itemsize viennent du fichier. Un PoC public existe ; la bibliothèque n'a plus aucun autre import (cet unique usage)."
+        fr: "Service de téléversement exposé qui décode l'en-tête PNG avec une bibliothèque vendorisée, plus maintenue depuis 2019. nmemb et itemsize viennent du fichier. Un PoC public existe ; la bibliothèque n'est nulle part ailleurs (c'est son unique usage)."
       }
     },
     {
@@ -495,11 +495,11 @@
       service: "payments-core", where: "CreditNoteBatcher.java:142",
       title: {
         en: "Integer Overflow in CreditNoteBatcher.java",
-        fr: "Integer Overflow dans CreditNoteBatcher.java"
+        fr: "Dépassement d'entier dans CreditNoteBatcher.java"
       },
       summary: {
         en: "Unsanitized input from <i class='fsrc'>the client CSV</i> flows into <i class='fsink'>an int multiplication</i>, where it wraps past 2³¹. The ledger then stores a negative credit.",
-        fr: "Une entrée non assainie depuis <i class='fsrc'>le CSV client</i> arrive dans <i class='fsink'>une multiplication en int</i>, qui boucle au-delà de 2³¹. Le grand livre enregistre alors un avoir négatif."
+        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>CSV client</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui dépasse 2³¹ et repasse en négatif. Le grand livre enregistre alors un avoir négatif."
       },
       flowLabel: "data", flowSteps: 3, flowFiles: 1,
       flow: [
@@ -515,15 +515,15 @@
       ],
       fix: {
         en: "One line: compute in 64-bit and cap the quantity (the Lab 2 pattern).",
-        fr: "Une ligne : calculer en 64 bits et plafonner la quantité (le motif du Lab 2)."
+        fr: "Une seule ligne : calculer en 64 bits et plafonner la quantité (le motif du Lab 2)."
       },
       impact: {
         en: "Ledger corruption at scale: negative credits, refund fraud, falsified accounting extracts.",
-        fr: "Corruption du grand livre à grande échelle : avoirs négatifs, fraude au remboursement, extraits comptables faussés."
+        fr: "Le grand livre enregistre des avoirs négatifs : perte d'argent directe, fraudes au remboursement, extraits comptables faux."
       },
       context: {
         en: "The credit-note path from Friday's incident. Internet-facing batch endpoint, client CSV, amounts written to the ledger. Runs at scale every night.",
-        fr: "Le chemin des avoirs de l'incident du vendredi. Endpoint de batch exposé, CSV client, montants écrits au grand livre. Tourné à grande échelle chaque nuit."
+        fr: "Le circuit des avoirs — celui de l'incident de vendredi. Traitement exposé, CSV client, montants écrits tels quels dans le grand livre. Exécuté chaque nuit, à grande échelle."
       }
     },
     {
@@ -532,11 +532,11 @@
       service: "base image platform-12", where: "openssl 1.1.1k",
       title: {
         en: "Heap-based Buffer Overflow in openssl",
-        fr: "Heap-based Buffer Overflow dans openssl"
+        fr: "Débordement de tampon (heap) dans openssl"
       },
       summary: {
         en: "The base image ships <i class='fsrc'>openssl 1.1.1k</i>, whose <i class='fsink'>SM2 decryption</i> wraps its buffer-size calculation before the copy. Both services inherit it: the compromise is remote, from any SM2 payload.",
-        fr: "L'image de base embarque <i class='fsrc'>openssl 1.1.1k</i>, dont le <i class='fsink'>déchiffrement SM2</i> boucle son calcul de taille avant la copie. Les deux services l'héritent : la compromission est distante, depuis n'importe quelle charge SM2."
+        fr: "L'image de base embarque <i class='fsrc'>openssl 1.1.1k</i> : pendant le <i class='fsink'>déchiffrement SM2</i>, le calcul de taille du tampon déborde avant la copie. Les deux services l'héritent — l'attaque est distante, depuis n'importe quelle charge SM2."
       },
       flowLabel: "through", flowSteps: 3, flowFiles: 2,
       flow: [
@@ -553,7 +553,7 @@
       ],
       fix: {
         en: "Upgrade openssl to 1.1.1l — one rebuild of platform-12 patches both services.",
-        fr: "Monter openssl en 1.1.1l — un rebuild de platform-12 corrige les deux services."
+        fr: "Mettre openssl à jour en 1.1.1l : un rebuild de platform-12 corrige les deux services."
       },
       impact: {
         en: "Heap corruption while decrypting SM2 payloads → code execution on auth-gateway AND billing-core.",
@@ -561,7 +561,7 @@
       },
       context: {
         en: "EPSS is tiny, but it sits in the base image: one rebuild protects both services. The upstream fix adds the missing bound check — the same guard family as the Lab.",
-        fr: "EPSS minuscule, mais c'est l'image de base : un rebuild protège les deux services. Le correctif upstream ajoute la garde manquante — la même famille que celle du Lab."
+        fr: "EPSS minuscule, mais la faille est dans l'image de base : un seul rebuild protège les deux services. Le correctif upstream ajoute la garde qui manquait — la même famille que celle du Lab."
       }
     },
     {
@@ -570,11 +570,11 @@
       service: "ledger-dump", where: "dump.c:28",
       title: {
         en: "Integer Overflow in dump.c",
-        fr: "Integer Overflow dans dump.c"
+        fr: "Dépassement d'entier dans dump.c"
       },
       summary: {
         en: "<i class='fsrc'>chunk_len</i> accumulates into a <i class='fsink'>32-bit offset</i>, which wraps past 4 GB — the write lands back at the head of the file.",
-        fr: "<i class='fsrc'>chunk_len</i> s'accumule dans un <i class='fsink'>offset 32 bits</i>, qui boucle au-delà de 4 Go — l'écriture retombe au début du fichier."
+        fr: "<i class='fsrc'>chunk_len</i> s'ajoute à un <i class='fsink'>offset 32 bits</i> qui déborde après 4 Go et repart à zéro : l'écriture retombe au début du fichier."
       },
       flowLabel: "data", flowSteps: 3, flowFiles: 1,
       flow: [
@@ -590,15 +590,15 @@
       ],
       fix: {
         en: "Make the offset 64-bit and check the run size before the write.",
-        fr: "Passer l'offset en 64 bits et vérifier la taille du run avant l'écriture."
+        fr: "Passer l'offset en 64 bits et vérifier la taille du traitement avant l'écriture."
       },
       impact: {
         en: "The 4 GB dump rewrites its own header: ledger data loss, corrupted extracts.",
-        fr: "Le dump de 4 Go réécrit son propre en-tête : perte de données du grand livre, extraits corrompus."
+        fr: "L'export de 4 Go réécrit son propre en-tête : données du grand livre perdues, extraits comptables corrompus."
       },
       context: {
         en: "Internal nightly job that dumps the ledger to flat files. Runs now exceed 4 GB. Financial data — but internal only, not Internet-exposed.",
-        fr: "Job interne nocturne qui vide le grand livre dans des fichiers plats. Les runs dépassent 4 Go. Données financières — mais interne seulement, non exposé à Internet."
+        fr: "Tâche interne nocturne qui exporte le grand livre vers des fichiers plats. Les traitements dépassent désormais 4 Go. Données financières — mais en interne, non exposé à Internet."
       }
     },
     {
@@ -607,11 +607,11 @@
       service: "report-export", where: "exporter.c:45",
       title: {
         en: "Integer Overflow in exporter.c",
-        fr: "Integer Overflow dans exporter.c"
+        fr: "Dépassement d'entier dans exporter.c"
       },
       summary: {
         en: "Unsanitized input from <i class='fsrc'>the row count</i> flows into <i class='fsink'>malloc</i>, where it sizes the buffer. This may result in a Heap-based Buffer Overflow.",
-        fr: "Une entrée non assainie depuis <i class='fsrc'>le nombre de lignes</i> arrive dans <i class='fsink'>malloc</i>, qui dimensionne le tampon. Résultat possible : un Heap-based Buffer Overflow."
+        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>nombre de lignes</i>, est transmise à <i class='fsink'>malloc</i> pour dimensionner le tampon. Résultat possible : un débordement de tampon (heap)."
       },
       flowLabel: "data", flowSteps: 2, flowFiles: 1,
       flow: [
@@ -630,12 +630,12 @@
       },
       impact: {
         en: "None. The guard aborts before malloc — nothing is ever written.",
-        fr: "Aucun. La garde interrompt avant malloc — rien n'est jamais écrit."
+        fr: "Aucun. La garde arrête tout avant malloc — rien n'est jamais écrit."
       },
       impactNone: true,
       context: {
         en: "Nightly PDF export. The scanner does not propagate the guard at line 43 to line 45, so the alert keeps firing. Read the code before you spend dev-hours.",
-        fr: "Export PDF nocturne. Le scanner ne propage pas la garde de la ligne 43 à la ligne 45 et continue de tirer l'alerte. Lis le code avant d'engager des h-dev."
+        fr: "Export PDF nocturne. Le scanner ne voit pas que la garde de la ligne 43 protège déjà la ligne 45 : l'alerte continue de se déclencher. Lis le code avant d'engager des h-dev."
       }
     },
 
