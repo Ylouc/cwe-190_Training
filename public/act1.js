@@ -209,7 +209,7 @@
       + "</div>";
     const stats = "<div class='tstats'>"
       + "<div class='tstat'><span>" + esc(t("a1.sev")) + "</span><b class='sv " + a.sev.toLowerCase() + "'>"
-      +   sevLetter(a.sev) + " · " + a.sev + "</b></div>"
+      +   a.sev + "</b></div>"
       + "<div class='tstat'><span>" + esc(t("a1.cvss")) + "</span><b>" + a.cvss + "</b></div>"
       + "<div class='tstat'><span>" + esc(t("a1.epss")) + infoBtn("a1.epssInfo") + "</span><b>" + a.epss + "</b>"
       +   "<div class='epssbar'><i style='width:" + epssNum(a.epss) + "%'></i></div>"

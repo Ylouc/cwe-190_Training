@@ -1916,6 +1916,7 @@ main{padding-bottom:0}
 .tstat{border:1.5px solid var(--ink);background:var(--paper-2);padding:12px 14px}
 .tstat span{font:700 8.5px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
 .tstat b{display:block;margin-top:4px;font:800 clamp(24px,3vw,34px)/1.05 var(--mono);color:var(--ink)}
+.tstat b.sv{font:800 clamp(15px,1.8vw,19px)/1.2 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tstat b.sv.critical{color:#dc2626}
 .tstat b.sv.high{color:#ea580c}
 .tstat b.sv.medium{color:#8a6100}

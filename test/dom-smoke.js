@@ -63,6 +63,8 @@ test("smoke — Act 1: accordion, side arrows, submit and the server debrief", a
   assert.strictEqual(openRow.getAttribute("data-id"), "AL-1082");
   assert.strictEqual(S.state().openId, "AL-1082");
   assert.ok(q(".tsevbox.critical"), "severity letter square");
+  assert.strictEqual(text(q(".tsevbox")), "C", "the square carries the letter only");
+  assert.strictEqual(text(q("b.sv")), "Critical", "the severity tile carries the word only");
   assert.ok(text(q(".tsub")).indexOf("SNYK CODE") >= 0, "Snyk-style subtitle");
   assert.ok(q(".tcwe") && text(q(".tcwe")) === "CWE-190", "CWE-190 in the subtitle");
   assert.ok(text(openRow).indexOf("flows into") >= 0, "data-flow summary rendered");
