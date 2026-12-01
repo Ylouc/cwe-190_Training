@@ -164,6 +164,23 @@ test("smoke — Act 1 practice: the correction button explains itself instead of
   assert.ok($("a1-rail").querySelector("[data-retry]"), "reprioritise still available in practice");
 });
 
+test("smoke — Act 1: a failed correction says why (stale API / offline)", async () => {
+  const S = window.ACT1._test;
+  S.reset();
+  ["AL-1082", "AL-1042", "AL-2101", "AL-1063", "AL-1055"].forEach(id => S.open(id));
+  const realApi = window.APP.api;
+  window.APP.api = (u, o) => (String(u).indexOf("/api/triage/submit") >= 0
+    ? Promise.resolve({ status: 200, data: { ok: true, graded: true, submitted: true } })
+    : Promise.resolve({ status: 404, data: { ok: false, messageKey: "err.unknownRoute" } }));   // old server, new UI
+  await S.submit();
+  await S.correction();
+  window.APP.api = realApi;
+  assert.strictEqual(S.state().view, "debrief", "no correction without a payload");
+  assert.strictEqual(S.state().locked, false, "a failed correction does not lock the ranking");
+  const say = text($("toast"));
+  assert.ok(say.indexOf("restart") >= 0 || say.indexOf("redémarre") >= 0, "the failure explains: restart the server");
+});
+
 test("smoke — beat 1: a wrong answer retries, the wrapped 32,704 reveals the buffer", () => {
   const S = window.ACT0SCENE._test;
   S.answer1("exact");

@@ -349,6 +349,8 @@
     "err.noSession":        { en: "Unknown session — reload the page", fr: "Session inconnue — rechargez la page" },
     "err.nameShort":        { en: "Name too short", fr: "Nom trop court" },
     "err.unknownExercise":  { en: "Unknown exercise", fr: "Exercice inconnu" },
+    "err.correction":      { en: "Correction unavailable on this instance — restart the server after the update (docker compose restart).", fr: "Correction indisponible sur cette instance — redémarre le serveur après la mise à jour (docker compose restart)." },
+    "err.unknownRoute":     { en: "Unknown route on this server", fr: "Route inconnue sur ce serveur" },
     "err.locked":          { en: "Ranking locked: the correction has been opened.", fr: "Classement verrouillé : la correction a été ouverte." },
     "err.triageIncomplete": { en: "Incomplete triage", fr: "Triage incomplet" },
     "err.unknownRoute":     { en: "Unknown route", fr: "Route inconnue" },

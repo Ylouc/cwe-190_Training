@@ -330,10 +330,17 @@
     if (!submitted) return;
     if (practice) { showReason("a1.corrPractice"); return; }
     if (result && result.per) { locked = true; view = "correction"; render(); return; }
-    const r = await A.api("/api/triage/correction", { method: "POST", body: "{}" });
-    const d = r.data || {};
+    let d = {};
+    try {
+      const r = await A.api("/api/triage/correction", { method: "POST", body: "{}" });
+      d = (r && r.data) || {};
+    } catch (e) { d = {}; }
     if (d.practice === true || d.graded === false) { practice = true; showReason("a1.corrPractice"); return; }
-    if (!d.result) { A.toast(t(d.messageKey || "err.server"), 4000); return; }
+    if (!d.result) {
+      /* 404 (vieille API), perte réseau, pas de soumission… : on l'annonce */
+      A.toast(t(d.messageKey === "err.triageIncomplete" ? d.messageKey : "err.correction"), 5200);
+      return;
+    }
     result = d.result;
     locked = true;                      // the ranking is final once the answer is read
     view = "correction";
