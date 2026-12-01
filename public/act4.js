@@ -311,9 +311,11 @@
         const note = good ? pick(p.why || { en: "", fr: "" })
           : pick((p.whyNot && p.whyNot[id]) || { en: "", fr: "" });
         return "<div class='fixres " + (good ? "good" : "bad") + "'>"
-          + "<div class='fixres-k'>" + (good ? "✓ " : "✗ ") + id.toUpperCase() + (good ? " · " + esc(t("a4.rightK")) : "") + "</div>"
-          + "<pre class='tsnip mini'>" + optHTML(ov) + "</pre>"
-          + "<p class='fixres-why'>" + note + "</p>"
+          + "<div class='fixres-k'>" + (good ? "✓ " : "✗ ") + id.toUpperCase() + (good ? "<br>" + esc(t("a4.rightK")) : "") + "</div>"
+          + "<div class='fixres-body'>"
+          +   "<pre class='tsnip mini'>" + optHTML(ov) + "</pre>"
+          +   "<p class='fixres-why'>" + note + "</p>"
+          + "</div>"
           + "</div>";
       }).join("");
       return "<div class='corr'>"

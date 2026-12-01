@@ -475,6 +475,8 @@ test("smoke — Act 4: the fix sprint — vulnerable code, 4 candidate fixes, me
   const opts = row.querySelector(".fixgrid").querySelectorAll(".fixopt");
   assert.strictEqual(opts.length, 4, "four candidate fixes");
   assert.strictEqual(text(opts[0].querySelector(".fixletter")), "A", "neutrally labelled A");
+  assert.ok(opts[0].childNodes[0].className.indexOf("fixletter") >= 0, "full-width rows: the letter is the left column");
+  assert.strictEqual(opts[0].querySelectorAll(".tsnip.mini").length, 1, "one wrapped code block per row (no per-card scrollbar)");
   assert.ok(text(row.querySelector(".fix-k")).indexOf("merge") >= 0 || text(row.querySelector(".fix-k")).indexOf("merges") >= 0,
     "the question is: which fix do you merge?");
 
@@ -508,6 +510,7 @@ test("smoke — Act 4: the fix sprint — vulnerable code, 4 candidate fixes, me
   const bad = corrStage.querySelectorAll(".fixres.bad");
   assert.strictEqual(good.length, 5, "one winning fix per bug");
   assert.strictEqual(bad.length, 15, "three traps per bug, each explained");
+  assert.strictEqual(good[0].querySelectorAll(".fixres-body").length, 1, "correction rows follow the same wrapped layout");
   const corr = text(corrStage);
   assert.ok(corr.indexOf("FAKE FIX") >= 0 || corr.indexOf("CORRECTIF FACTICE") >= 0, "why the fix holds is revealed");
   assert.ok(corr.indexOf("FAKE TRAP") >= 0 || corr.indexOf("PIÈGE FACTICE") >= 0, "each trap gets its one-liner");
