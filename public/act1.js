@@ -38,6 +38,28 @@
   }
   function riskBand(r) { return r >= 900 ? "r9" : r >= 700 ? "r7" : r >= 400 ? "r4" : "rlow"; }
 
+  /* light syntax colouring for the ticket excerpts (trusted content, escaped) */
+  function codeHTML(src) {
+    return String(src).split("\n").map(line => {
+      let code = line, comment = "";
+      const ci = line.indexOf("//");
+      if (ci >= 0) { code = line.slice(0, ci); comment = line.slice(ci); }
+      else {
+        const hi = line.indexOf("#");
+        if (hi >= 0) { code = line.slice(0, hi); comment = line.slice(hi); }
+      }
+      let html = esc(code)
+        .replace(/(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)/g, "<span class='tok-s'>$1</span>")
+        .replace(/\b(uint32_t|uint64_t|uint8_t|size_t|int|char|long|void|var|FROM)\b/g, "<span class='tok-t'>$1</span>")
+        .replace(/\b(if|else|for|while|return)\b/g, "<span class='tok-k'>$1</span>")
+        .replace(/\b(malloc|memcpy|free|sizeof|write_at|write_row|creditFor|ledger\.add)\b/g, "<span class='tok-f'>$1</span>")
+        .replace(/\b(SIZE_MAX|NULL|INT_MAX|UINT32_MAX)\b/g, "<span class='tok-c'>$1</span>")
+        .replace(/\b(\d[\d_]*)\b/g, "<span class='tok-n'>$1</span>");
+      if (comment) html += "<span class='tok-m'>" + esc(comment) + "</span>";
+      return html;
+    }).join("\n");
+  }
+
   /* ---------------- boot ---------------- */
   function init() {
     host = $("a1-scene"); if (!host) return;
@@ -150,7 +172,7 @@
       +   "<div class='tstat'><span>" + esc(t("a1.risk")) + "</span><b>" + a.risk + "</b></div>"
       + "</div>"
       + "<div class='tmeta'>" + a.service + " · <span class='mono'>" + a.where + "</span></div>"
-      + "<pre class='tsnip'>" + a.snippet + "</pre>"
+      + "<pre class='tsnip'>" + codeHTML(a.snippet) + "</pre>"
       + "<p class='tctx'>" + pick(a.context) + "</p>"
       + (nextUnread ? "<button class='tlink2' data-next-open='1'>" + esc(t("a1.next")) + "</button>" : "")
       + "</div>";

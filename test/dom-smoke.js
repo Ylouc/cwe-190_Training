@@ -61,6 +61,11 @@ test("smoke — Act 1: accordion, side arrows, submit and the server debrief", a
   assert.ok(text(openRow).indexOf("61 %") >= 0, "EPSS displayed");
   assert.ok(text(openRow).indexOf("918") >= 0, "risk displayed");
   assert.strictEqual(S.state().openId, "AL-1082");
+  assert.ok(q(".tsnip"), "code excerpt rendered");
+  assert.ok(q(".tok-f"), "snippet functions highlighted");
+  assert.ok(q(".tok-m"), "snippet comments highlighted");
+  assert.ok(q(".tsev.critical"), "Critical chip present");
+  assert.ok(q(".tsev.high"), "High chip present");
 
   /* read the remaining tickets */
   ["AL-2101", "AL-1042", "AL-1063", "AL-1055"].forEach(id => S.open(id));
