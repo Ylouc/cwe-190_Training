@@ -19,7 +19,7 @@ Two acts are playable, **FR/EN switchable**, guided step-by-step. Zero npm depen
 
 ```bash
 cd sprint-app
-docker compose up --build          # → http://localhost:8080
+docker compose up --build          # → http://localhost:8081
 ```
 
 Without Docker (Node ≥ 18): `node server.js` — `APP_PASS="mypass" node server.js`
