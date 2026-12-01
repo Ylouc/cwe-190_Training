@@ -23,14 +23,17 @@
   const C = window.SPRINT_CONTENT;
   const LAB = C.LAB;
   const S = LAB.scenario;
+  const MTH = window.SPRINT_MATH || (typeof require === "function" ? require("./math.js") : null);
   const DUR = 1200;                       // write animation (ms)
 
   let host = null, top = null, rail = null, stage = null;
   let writeTimer = null;
 
   const st = {
-    step: 0,                              // 0 count · 1 wall · 2 chain
-    a1: null, a1ok: false, tries1: 0,
+    step: 0,                              // 0 wrap · 1 wall · 2 chain
+    odo: 9997, odoRolled: false,          // scene 1: the 4-digit odometer
+    rows: 42949, sawWrap: false,          // scene 2: the 32-bit register
+    a1: null, a1ok: false, tries1: 0,     // the check (scene 3)
     writing: false, written: false,
     a3: null, a3ok: false, tries3: 0
   };
@@ -104,56 +107,56 @@
 
   /* ---------------- rail ---------------- */
   function paintRail() {
-    if (st.step === 0) rail.innerHTML = railCount();
+    if (st.step === 0) rail.innerHTML = railWrap();
     else if (st.step === 1) rail.innerHTML = railWall();
     else rail.innerHTML = railChain();
     bindRail();
   }
 
-  function railCount() {
-    return "<div class='lab-rail-in'>"
-      + "<span class='lab-kicker2'>" + esc(pick(LAB.count.kicker)) + "</span>"
-      + "<h3 class='lab-h3'>" + esc(pick(LAB.count.title)) + "</h3>"
-      + "<p class='lab-lead'>" + pick(LAB.count.lead) + "</p>"
-      + "<div class='lab-calc'>"
-      +   "<div class='lab-calc-row'><span>" + nfmt(S.count) + " " + esc(pick(LAB.mem.rows)) + " × " + nfmt(S.rowSize) + " " + esc(pick(LAB.mem.bytes)) + "</span></div>"
-      +   "<div class='lab-calc-row'><span>" + esc(pick(LAB.count.exact)) + "</span><b>" + nfmt(S.exact) + "</b></div>"
-      +   "<div class='lab-calc-row'><span>" + esc(pick(LAB.count.capacity)) + "</span><b>" + nfmt(S.capacity) + "</b></div>"
-      +   (st.a1ok
-            ? "<div class='lab-calc-row over'><span>" + esc(pick(LAB.count.outside)) + "</span><b>+" + nfmt(S.wrapped) + "</b></div>"
-            : "")
-      + "</div>"
-      + "<div class='lab-threshold'>" + esc(pick(LAB.count.threshold)) + "</div>"
-      + "<div class='lab-opts' role='group' aria-label='" + esc(pick(LAB.count.title)) + "'>" + countOptions() + "</div>"
-      + countFeedback()
-      + countCTA()
-      + "</div>";
+  function wrapInfo() {
+    const rows = BigInt(st.rows);
+    const rs = BigInt(S.rowSize);
+    const cap = BigInt(S.capacity);              // 2^32
+    const exact = rows * rs;
+    const stored = exact % cap;                  // what the 32-bit register keeps
+    const dropped = exact - stored;              // the gap: 0, or whole laps of 2^32
+    return { rows: st.rows, exact, stored, dropped, wrapped: exact >= cap, cap };
   }
 
-  function countOptions() {
-    return LAB.count.options.map((o, i) => {
-      const cls = st.a1ok
-        ? (o.v === "wrapped" ? " good" : " dim")
-        : (st.a1 === o.v ? " bad" : "");
-      const aria = "Option " + String.fromCharCode(65 + i) + ": " + nfmt(o.value)
-        + " — " + pick(o.label);
-      return "<button class='lab-opt" + cls + "' data-opt1='" + o.v + "'"
-        + (st.a1ok ? " disabled" : "") + " aria-label='" + esc(aria) + "'>"
-        + "<span class='lab-letter'>" + String.fromCharCode(65 + i) + "</span>"
-        + "<b>" + nfmt(o.value) + "</b></button>";
+  function bitsOf(value, n) {
+    const out = [];
+    for (let i = 0; i < n; i++) out.push(Number((value >> BigInt(i)) & 1n));
+    return out;                                  // index 0 = bit 0
+  }
+
+  function railWrap() {
+    const w = wrapInfo();
+    const q = LAB.wrap.checkQ;
+    const opts = q.options.map((o, i) => {
+      const cls = st.a1ok ? (o.id === "gap32" ? " good" : " dim") : (st.a1 === o.id ? " bad" : "");
+      return "<button class='lab-opt tall" + cls + "' data-opt1='" + o.id + "'"
+        + ((st.a1ok || !st.sawWrap) ? " disabled" : "") + ">"
+        + "<span class='lab-letter'>" + String.fromCharCode(65 + i) + "</span><b>" + pick(o.label) + "</b></button>";
     }).join("");
-  }
-
-  function countFeedback() {
-    if (st.a1ok) return "<div class='lab-fb good' role='status'>" + pick(LAB.count.right) + "</div>";
-    if (st.a1) return "<div class='lab-fb bad' role='status'>" + pick(LAB.count.wrong) + "</div>";
-    return "<div class='lab-fb hint'>" + pick(LAB.count.hint) + "</div>";
-  }
-
-  function countCTA() {
-    return st.a1ok
-      ? "<button class='lab-cta' data-next='1'>" + pick(LAB.count.cta) + "</button>"
-      : "";
+    let fb;
+    if (st.a1ok) fb = "<div class='lab-fb good' role='status'>" + pick(LAB.wrap.right) + "</div>";
+    else if (st.a1) fb = "<div class='lab-fb bad' role='status'>" + pick(LAB.wrap.wrong) + "</div>";
+    else fb = "<div class='lab-fb hint'>" + pick(st.sawWrap ? LAB.wrap.checkHint : LAB.wrap.checkLocked) + "</div>";
+    return "<div class='lab-rail-in'>"
+      + "<span class='lab-kicker2'>" + esc(pick(LAB.wrap.kicker)) + "</span>"
+      + "<h3 class='lab-h3'>" + esc(pick(LAB.wrap.title)) + "</h3>"
+      + "<p class='lab-lead'>" + pick(LAB.wrap.lead) + "</p>"
+      + "<div class='lab-calc'>"
+      +   "<div class='lab-calc-row'><span>" + nfmt(w.rows) + " " + esc(pick(LAB.mem.rows)) + " × " + nfmt(S.rowSize) + " " + esc(pick(LAB.mem.bytes)) + "</span></div>"
+      +   "<div class='lab-calc-row'><span>" + esc(pick(LAB.wrap.exactK)) + "</span><b>" + nfmt(Number(w.exact)) + "</b></div>"
+      +   "<div class='lab-calc-row'><span>" + esc(pick(LAB.wrap.keepK)) + "</span><b>" + nfmt(Number(w.stored)) + "</b></div>"
+      +   "<div class='lab-calc-row over'><span>" + esc(pick(LAB.wrap.gapK)) + "</span><b>" + nfmt(Number(w.dropped)) + "</b></div>"
+      + "</div>"
+      + "<div class='lab-opts' role='group' aria-label='" + esc(pick(q.q)) + "'>"
+      +   "<p class='lab-q'>" + pick(q.q) + "</p>" + opts + "</div>"
+      + fb
+      + (st.a1ok ? "<button class='lab-cta' data-next='1'>" + pick(LAB.wrap.cta) + "</button>" : "")
+      + "</div>";
   }
 
   function railWall() {
@@ -232,7 +235,7 @@
 
   /* ---------------- stage ---------------- */
   function paintStage() {
-    if (st.step === 0) stage.innerHTML = "<div class='lab-stage-in'>" + stageCount() + "</div>";
+    if (st.step === 0) stage.innerHTML = "<div class='lab-stage-in'>" + stageWrap() + "</div>";
     else if (st.step === 1) stage.innerHTML = "<div class='lab-stage-in'>" + stageWall() + "</div>";
     else stage.innerHTML = "<div class='lab-stage-in'>" + stageChain() + "</div>";
     bindStage();
@@ -244,12 +247,82 @@
       + "<span class='lab-scale'>" + esc(pick(LAB.mem.scale)) + "</span></div>";
   }
 
-  function stageCount() {
-    return stageHead()
-      + memHTML({ reveal: st.a1ok, drop: false, written: false })
-      + "<div class='lab-stage-foot'><span class='lab-foot-hint'>"
-      + esc(pick(st.a1ok ? LAB.count.bufferReady : LAB.count.bufferHint))
-      + "</span></div>";
+  /* scene 1 — the 4-digit odometer: the carry has nowhere to go */
+  function odoHTML() {
+    const digits = ("000" + st.odo).slice(-4).split("");
+    return "<div class='wrap-odo'>"
+      + "<span class='wrap-k'>" + esc(pick(LAB.wrap.odoK)) + "</span>"
+      + "<div class='odo'>"
+      +   (st.odoRolled ? "<span class='odo-ghost' aria-hidden='true'>1</span>" : "")
+      +   digits.map(d => "<span class='odo-drum'>" + d + "</span>").join("")
+      +   "<button class='lab-cta mini' data-odo='1'>" + esc(pick(LAB.wrap.odoBtn)) + "</button>"
+      + "</div>"
+      + "<p class='wrap-note'>" + esc(pick(st.odoRolled ? LAB.wrap.odoRolled : LAB.wrap.odoTodo)) + "</p>"
+      + "</div>";
+  }
+
+  /* scene 2 — THE hero: the 32-bit register, at scale, the extra bit FALLS */
+  function regHTML(w) {
+    const bits = bitsOf(w.stored, 32);
+    let cells = "";
+    for (let i = 31; i >= 0; i--) {
+      cells += "<span class='wbit" + (i === 31 ? " sign" : "") + (bits[i] ? " on" : "") + "'>" + bits[i] + "</span>";
+      if (i === 16) cells += "<span class='wbit-gap'>·</span>";
+    }
+    const ghost = w.wrapped
+      ? "<span class='wbit ghost falling' title='" + esc(pick(LAB.wrap.sealSub)) + "'>1</span><span class='wbit-gap'>←</span>"
+      : "<span class='wbit ghost' aria-hidden='true'>?</span><span class='wbit-gap'>←</span>";
+    const seal = w.wrapped
+      ? "<span class='wrap-seal on'>" + esc(pick(LAB.wrap.seal)) + "<small>" + esc(pick(LAB.wrap.sealSub)) + "</small></span>"
+      : "<span class='wrap-seal'>" + esc(pick(LAB.wrap.fits)) + "</span>";
+    return "<div class='wrap-reg'>"
+      + "<div class='wrap-k'>" + esc(pick(LAB.wrap.regK)) + " <i>" + esc(pick(LAB.wrap.regScale)) + "</i></div>"
+      + "<div class='wbits' role='img' aria-label='" + esc(pick(LAB.wrap.regK)) + "'>" + ghost + cells + "</div>"
+      + seal
+      + "<div class='wrap-ctrl'>"
+      +   "<span class='wrap-k'>" + esc(pick(LAB.wrap.regRows)) + " <b>" + nfmt(w.rows) + "</b></span>"
+      +   "<input type='range' data-rows='1' min='42900' max='43000' step='1' value='" + st.rows + "'"
+      +     " aria-label='" + esc(pick(LAB.wrap.regRows)) + "'>"
+      +   "<button class='lab-cta mini' data-plus1='1'>" + esc(pick(LAB.wrap.plus1)) + "</button>"
+      + "</div>"
+      + "<p class='wrap-threshold'>" + esc(pick(LAB.wrap.threshold)) + "</p>"
+      + "</div>";
+  }
+
+  /* scene 3 — the proof: two giant counters, the gap is 2^32 exactly */
+  function sawHTML(w) {
+    const x0 = 42900, x1 = 43000, W = 340, H = 64;
+    let pts = "";
+    for (let r = x0; r <= x1; r += 2) {
+      const st0 = Number(MTH.wrapU32(BigInt(r) * 100000n));
+      const x = ((r - x0) / (x1 - x0)) * W;
+      const y = H - (st0 / 4294967296) * (H - 6) - 3;
+      pts += x.toFixed(1) + "," + y.toFixed(1) + " ";
+    }
+    const cx = ((st.rows - x0) / (x1 - x0)) * W;
+    const cy = H - (Number(w.stored) / 4294967296) * (H - 6) - 3;
+    return "<div class='wrap-saw'>"
+      + "<span class='wrap-k'>" + esc(pick(LAB.wrap.sawK)) + "</span>"
+      + "<svg class='saw' viewBox='0 0 " + W + " " + H + "' role='img' aria-label='"
+      + esc(pick(LAB.wrap.sawK)) + "' preserveAspectRatio='none'>"
+      + "<polyline points='" + pts + "'/>"
+      + "<circle cx='" + cx.toFixed(1) + "' cy='" + cy.toFixed(1) + "' r='4'/>"
+      + "</svg></div>";
+  }
+
+  function proofHTML(w) {
+    return "<div class='wrap-proof'>"
+      + "<div class='proof-card exact'><span>" + esc(pick(LAB.wrap.exactK)) + "</span><b>" + nfmt(Number(w.exact)) + "</b></div>"
+      + "<div class='proof-gap'><span>" + esc(pick(LAB.wrap.gapK)) + "</span>"
+      +   "<b>" + nfmt(Number(w.dropped)) + "</b><i>" + esc(pick(w.wrapped ? LAB.wrap.gapValue : LAB.wrap.gapZero)) + "</i></div>"
+      + "<div class='proof-card keep'><span>" + esc(pick(LAB.wrap.keepK)) + "</span><b>" + nfmt(Number(w.stored)) + "</b></div>"
+      + sawHTML(w)
+      + "</div>";
+  }
+
+  function stageWrap() {
+    const w = wrapInfo();
+    return odoHTML() + regHTML(w) + proofHTML(w);
   }
 
   function stageWall() {
@@ -360,6 +433,12 @@
   }
 
   function bindStage() {
+    const odo = stage.querySelector("[data-odo]");
+    if (odo) odo.addEventListener("click", () => bumpOdo());
+    const plus = stage.querySelector("[data-plus1]");
+    if (plus) plus.addEventListener("click", () => setRows(st.rows + 1));
+    const slider = stage.querySelector("[data-rows]");
+    if (slider) slider.addEventListener("input", () => setRows(slider.value));
     const row = stage.querySelector(".lab-row-token");
     if (row) {
       row.addEventListener("dragstart", e => {
@@ -396,9 +475,21 @@
 
   /* ---------------- actions ---------------- */
   function answer1(v) {
-    if (st.a1ok || st.writing || st.written) return;
+    if (st.a1ok || !st.sawWrap) return;         // first witness the wrap with your own eyes
     st.a1 = v; st.tries1++;
-    if (v === "wrapped") st.a1ok = true;
+    if (v === "gap32") st.a1ok = true;
+    render();
+  }
+
+  function bumpOdo() {
+    st.odo = st.odo >= 9999 ? 0 : st.odo + 1;
+    if (st.odo === 0) st.odoRolled = true;      // the carry fell off
+    render();
+  }
+
+  function setRows(n) {
+    st.rows = Math.max(42900, Math.min(43000, Number(n) || 42900));
+    if (wrapInfo().wrapped) st.sawWrap = true;
     render();
   }
 
@@ -456,6 +547,8 @@
   function reset() {
     if (writeTimer) { clearTimeout(writeTimer); writeTimer = null; }
     st.step = 0;
+    st.odo = 9997; st.odoRolled = false;
+    st.rows = 42949; st.sawWrap = false;
     st.a1 = null; st.a1ok = false; st.tries1 = 0;
     st.writing = false; st.written = false;
     st.a3 = null; st.a3ok = false; st.tries3 = 0;
@@ -469,6 +562,9 @@
       state: () => st,
       answer1: (v) => answer1(v),
       answer3: (v) => answer3(v),
+      odo: () => bumpOdo(),
+      plus1: () => setRows(st.rows + 1),
+      setRows: (n) => setRows(n),
       write: () => writeRow(true),
       next: () => next(),
       reset: () => reset()

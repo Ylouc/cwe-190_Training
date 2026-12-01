@@ -42,10 +42,12 @@ test("smoke — the app boots and mounts LAB 01 with one memory band", () => {
   assert.ok($("name-modal"), "identity modal exists");
   assert.ok(($("a0") || {}).className.indexOf("lab-mode") >= 0, "Act 0 is full-bleed");
   assert.strictEqual(scene.querySelectorAll(".lab-step").length, 3, "three beats in the top bar");
-  assert.strictEqual(scene.querySelectorAll(".lab-opt").length, 3, "three count options");
-  assert.ok(scene.querySelector(".mem-band"), "memory band rendered");
-  assert.ok(scene.querySelector(".mem-buffer"), "buffer segment rendered");
-  assert.strictEqual(text(q("[data-size='buffer']")), "?", "buffer size hidden before the answer");
+  assert.strictEqual(scene.querySelectorAll(".lab-opt").length, 3, "the wrap check offers three options");
+  assert.ok(scene.querySelector(".odo"), "scene 1: the odometer opens the lab");
+  assert.strictEqual(scene.querySelectorAll(".odo-drum").length, 4, "four digit drums");
+  assert.ok(scene.querySelector(".wbits"), "scene 2: the 32-bit register is the hero");
+  assert.strictEqual(scene.querySelectorAll(".wbit").length, 33, "32 bits + the ghost bit 32");
+  assert.ok(scene.querySelector(".wrap-proof"), "scene 3: exact vs kept, with the gap");
   assert.ok(scene.querySelector(".lab-row-token") === null, "the row appears only in beat 2");
   const act1 = $("a1-lab");
   assert.ok(act1, "Act 1 lab mounts");
@@ -594,17 +596,50 @@ test("smoke — the recap (step 5) unlocks at the end, and the result card is go
   assert.ok(recap.indexOf("Lab 01") >= 0, "Act 0 sits there as the formative line");
 });
 
-test("smoke — beat 1: a wrong answer retries, the wrapped 32,704 reveals the buffer", () => {
+test("smoke — beat 1: the odometer rolls over, then the register wraps at row 42,950", () => {
   const S = window.ACT0SCENE._test;
-  S.answer1("exact");
-  assert.strictEqual(S.state().a1ok, false, "wrong answer does not unlock");
-  assert.strictEqual($("a0-lab").querySelectorAll(".lab-opt").length, 3, "the three options stay");
-  assert.ok(text($("lab-rail")).indexOf("Not yet") >= 0, "wrong feedback shown");
-  assert.strictEqual(text(q("[data-size='buffer']")), "?", "buffer still unknown");
+  const lab = () => $("a0-lab");
 
-  S.answer1("wrapped");
-  assert.strictEqual(S.state().a1ok, true, "wrapped answer unlocks the buffer");
-  assert.strictEqual(text(q("[data-size='buffer']")), "32 704 o", "buffer size is 32,704 bytes");
+  /* scene 1 — the odometer: 9 997 → 9 999 → 0 000, the carry falls off */
+  lab().querySelector("[data-odo]").dispatch("click", {});       // 9 998
+  assert.strictEqual(S.state().odo, 9998, "the odometer advances on +1");
+  S.odo(); S.odo();                                              // 9 999 → 0 000
+  assert.strictEqual(S.state().odo, 0, "it rolls over");
+  assert.strictEqual(S.state().odoRolled, true, "the extra 1 fell off");
+  const odoTxt = text(lab().querySelector(".wrap-odo"));
+  assert.ok(odoTxt.indexOf("10 000") >= 0, "the rollover is explained on the object");
+
+  /* the check is locked until the wrap is seen with your own eyes */
+  S.answer1("gap32");
+  assert.strictEqual(S.state().a1ok, false, "the check stays locked before the wrap");
+
+  /* scene 2 — 42 949 rows fit, 42 950 is one too many */
+  assert.strictEqual(S.state().rows, 42949, "one row before the edge");
+  let regTxt = text(lab().querySelector(".wrap-reg"));
+  assert.ok(regTxt.indexOf("fits") >= 0 || regTxt.indexOf("tient") >= 0, "it still fits");
+  assert.strictEqual(lab().querySelectorAll(".wbit.ghost.falling").length, 0, "no ghost bit yet");
+  lab().querySelector("[data-plus1]").dispatch("click", {});      // 42 950
+  assert.strictEqual(S.state().rows, 42950, "one row too many");
+  assert.strictEqual(S.state().sawWrap, true, "the wrap is witnessed");
+  assert.ok(lab().querySelector(".wbit.ghost.falling"), "bit 32 FALLS off the left edge");
+  regTxt = text(lab().querySelector(".wrap-reg"));
+  assert.ok(regTxt.indexOf("bit 32") >= 0, "the falling bit is named");
+  assert.ok(regTxt.indexOf("WRAPPED") >= 0 || regTxt.indexOf("DÉBORDE") >= 0, "the seal stamps the wrap");
+
+  /* scene 3 — the proof: exact vs kept, and the gap is 2^32, exactly */
+  const proof = text(lab().querySelector(".wrap-proof"));
+  assert.ok(proof.indexOf("4 295 000 000") >= 0, "the exact total");
+  assert.ok(proof.indexOf("32 704") >= 0, "the register keeps 32,704");
+  assert.ok(proof.indexOf("4 294 967 296") >= 0, "the gap is 2^32 = 4,294,967,296");
+  assert.ok(proof.indexOf("2^32") >= 0, "named as 2^32");
+
+  /* the check: wrong retries, right unlocks the beat */
+  S.answer1("gap31");
+  assert.strictEqual(S.state().a1ok, false, "wrong answer does not unlock");
+  assert.ok(text($("lab-rail")).indexOf("4 294 967 296") >= 0, "wrong feedback names the capacity");
+  assert.strictEqual(lab().querySelectorAll(".lab-opt").length, 3, "the three options stay");
+  S.answer1("gap32");
+  assert.strictEqual(S.state().a1ok, true, "the right answer unlocks the beat");
   const next = $("lab-rail").querySelector("[data-next]");
   assert.ok(next, "continue CTA rendered");
   next.dispatch("click", {});
@@ -650,11 +685,12 @@ test("smoke — beat 3: the loop follows count, not the allocated size; replay r
   assert.ok($("lab-rail").querySelector("[data-replay]"), "replay CTA rendered");
 
   $("lab-rail").querySelector("[data-replay]").dispatch("click", {});
-  assert.strictEqual(S.state().step, 0, "back to the count");
+  assert.strictEqual(S.state().step, 0, "back to the wrap");
   assert.strictEqual(S.state().a1ok, false, "answers reset");
+  assert.strictEqual(S.state().rows, 42949, "back to one row before the edge");
   assert.strictEqual(S.state().written, false, "write reset");
-  assert.strictEqual(text(q("[data-size='buffer']")), "?", "buffer unknown again");
-  assert.strictEqual($("a0-lab").querySelectorAll(".lab-opt").length, 3, "three count options again");
+  assert.strictEqual($("a0-lab").querySelectorAll(".wbit").length, 33, "the register is back to its start state");
+  assert.strictEqual($("a0-lab").querySelectorAll(".lab-opt").length, 3, "the three check options again");
 });
 
 test("smoke — language switch relabels the lab without losing its state", () => {

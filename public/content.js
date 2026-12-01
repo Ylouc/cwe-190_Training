@@ -860,30 +860,60 @@
       unknown: "?"
     },
 
-    count: {
-      kicker: { en: "01 · THE COUNT", fr: "01 · LE COMPTE" },
-      title: { en: "What does {{alloc}} receive?", fr: "Que reçoit {{alloc}} ?" },
-      lead: { en: "42 950 rows × 100 000 bytes. The exact total is 4 295 000 000. The register has 32 bits.",
-              fr: "42 950 lignes × 100 000 octets. Le total exact fait 4 295 000 000. Le registre a 32 bits." },
-      exact: { en: "exact total", fr: "total exact" },
-      capacity: { en: "32-bit capacity", fr: "capacité 32 bits" },
-      outside: { en: "outside the register", fr: "hors registre" },
+    wrap: {
+      kicker: { en: "01 · THE WRAP", fr: "01 · LE WRAP" },
+      title: { en: "The counter that runs out of digits", fr: "Le compteur qui manque de chiffres" },
+      lead: {
+        en: "A counter has a fixed number of digits. Watch what happens to what does not fit.",
+        fr: "Un compteur a un nombre fixe de chiffres. Regarde ce qui arrive à ce qui ne tient pas."
+      },
+      /* scene 1 — the odometer */
+      odoK: { en: "A 4-DIGIT ODOMETER", fr: "UN ODOMÈTRE À 4 CHIFFRES" },
+      odoBtn: { en: "+1", fr: "+1" },
+      odoTodo: { en: "…9 998, 9 999, and then? Press +1.", fr: "…9 998, 9 999, et après ? Appuie sur +1." },
+      odoRolled: {
+        en: "You saw it: the 10 000th has no place — the extra 1 falls off. A 4-digit counter simply cannot show it.",
+        fr: "Tu l'as vu : le 10 000e n'a pas de place — le 1 en trop tombe. Un compteur à 4 chiffres ne peut pas l'afficher."
+      },
+      /* scene 2 — the 32-bit register */
+      regK: { en: "THE REGISTER — 32 BOXES", fr: "LE REGISTRE — 32 CASES" },
+      regScale: { en: "1 box = 1 bit · bit 31 = the sign", fr: "1 case = 1 bit · bit 31 = le signe" },
+      regRows: { en: "rows of 100 000 o", fr: "lignes de 100 000 o" },
+      plus1: { en: "+1 row", fr: "+1 ligne" },
+      fits: { en: "it still fits", fr: "ça tient encore" },
+      seal: { en: "WRAPPED", fr: "DÉBORDE" },
+      sealSub: { en: "bit 32 does not exist — it fell off", fr: "le bit 32 n'existe pas — il est tombé" },
       threshold: { en: "42 949 rows fit · 42 950 is one too many", fr: "42 949 lignes tiennent · 42 950, une de trop" },
-      hint: { en: "A 32-bit register holds 4 294 967 296 values (0 → 4 294 967 295). The exact total goes past.",
-              fr: "Un registre 32 bits contient 4 294 967 296 valeurs (0 → 4 294 967 295). Le total exact dépasse." },
-      wrong: { en: "Not yet. 4 295 000 000 is the exact product, but it exceeds 4 294 967 296. The register only keeps what fits in 32 bits.",
-               fr: "Pas encore. 4 295 000 000 est le produit exact, mais il dépasse 4 294 967 296. Le registre ne garde que ce qui tient dans 32 bits." },
-      right: { en: "Exactly. 4 295 000 000 − 4 294 967 296 = 32 704. That is the number {{alloc}} receives.",
-               fr: "Exact. 4 295 000 000 − 4 294 967 296 = 32 704. C'est le nombre que {{alloc}} reçoit." },
-      cta: { en: "Continue →", fr: "Continuer →" },
-      bufferHint: { en: "The buffer size appears once you answer.", fr: "La taille du buffer apparaîtra quand tu auras répondu." },
-      bufferReady: { en: "The buffer holds 32 704 bytes. One row is 100 000: it does not fit.",
-                     fr: "Le buffer contient 32 704 o. Une ligne en fait 100 000 : elle ne rentre pas." },
-      options: [
-        { v: "exact", value: 4295000000, label: { en: "the exact product", fr: "le produit exact" } },
-        { v: "wrapped", value: 32704, label: { en: "the truncated result", fr: "le résultat tronqué" } },
-        { v: "zero", value: 0, label: { en: "zero", fr: "zéro" } }
-      ]
+      /* scene 3 — the proof */
+      exactK: { en: "EXACT TOTAL", fr: "TOTAL EXACT" },
+      keepK: { en: "WHAT THE REGISTER KEEPS", fr: "CE QUE LE REGISTRE GARDE" },
+      gapK: { en: "the gap", fr: "l'écart" },
+      gapValue: { en: "= 2^32, exactly", fr: "= 2^32, pile" },
+      gapZero: { en: "= 0 — nothing is lost yet", fr: "= 0 — rien n'est encore perdu" },
+      sawK: { en: "THE WRAP, SAWTOOTH — the stored value drops at every lap", fr: "LE WRAP, EN DENT DE SCIE — le stocké redescend à chaque tour" },
+      /* the check */
+      checkQ: {
+        q: {
+          en: "When the exact total passes 2^32, the gap between exact and stored is…",
+          fr: "Quand le total exact dépasse 2^32, l'écart entre l'exact et le stocké vaut…"
+        },
+        options: [
+          { id: "gap32", label: { en: "exactly 2^32", fr: "exactement 2^32" } },
+          { id: "gap31", label: { en: "2^31", fr: "2^31" } },
+          { id: "depends", label: { en: "it depends on the product", fr: "ça dépend du produit" } }
+        ]
+      },
+      checkLocked: { en: "First make the register overflow — press +1 row past 42 950.", fr: "Fais d'abord déborder le registre — appuie sur +1 ligne au-delà de 42 950." },
+      checkHint: { en: "Look at the two big counters — subtract them.", fr: "Regarde les deux grands compteurs — soustrais-les." },
+      wrong: {
+        en: "Not that. 2^31 is the sign threshold. The gap is the CAPACITY of the register: 2^32 = 4 294 967 296.",
+        fr: "Pas ça. 2^31 est le seuil du signe. L'écart est la CAPACITÉ du registre : 2^32 = 4 294 967 296."
+      },
+      right: {
+        en: "Exactly. The register keeps only 32 bits: what exceeds it is lost by whole laps of 2^32. The gap is always a multiple of 2^32.",
+        fr: "Exact. Le registre ne garde que 32 bits : ce qui le dépasse se perd par tours entiers de 2^32. L'écart est toujours un multiple de 2^32."
+      },
+      cta: { en: "Continue →", fr: "Continuer →" }
     },
 
     wall: {
