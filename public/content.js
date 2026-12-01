@@ -1105,6 +1105,207 @@
     }
   };
 
-  root.SPRINT_CONTENT = { STORY, CVES, EX_META, GUIDED, ALERTS, TRIAGE, STATIONS, LAB, TICKETS, VALIDITY };
+  /* =================================================================
+     Act 3 — Snyk IGNORE REQUESTS. The participant IS the developer:
+     from the Snyk issue, they qualify the alert (fp / tp) and write the
+     one-line reason that goes into the ignore request — why it is a
+     false positive, or why the risk is accepted (control, owner, expiry).
+     4 false positives + 2 real-but-accepted. The verdict lives ONLY in
+     answers.json: nothing here says fp or tp.
+     ================================================================= */
+  const IGNORES = [
+    {
+      id: "IGN-301", kind: "SAST", source: "SNYK CODE", sev: "High",
+      cwe: "CWE-190", cvss: "7.5", epss: "1 %", epssPct: 0.76,
+      service: "billing-catalog", where: "InvoiceLine.java:91",
+      title: {
+        en: "Integer Overflow in InvoiceLine.java",
+        fr: "Dépassement d'entier dans InvoiceLine.java"
+      },
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the invoice line</i> flows into <i class='fsink'>an int multiplication</i> that computes the line total. This may wrap past 2³¹.",
+        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>la ligne de facture</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui calcule le total de ligne. Elle peut dépasser 2³¹."
+      },
+      flowLabel: "data", flowSteps: 3, flowFiles: 1,
+      flow: [
+        { file: "InvoiceLine.java", line: "86:18", text: "line.getQuantity() ← billing payload", tag: "SOURCE", step: "1" },
+        { file: "InvoiceLine.java", line: "91:22", text: "qty * price", step: "2" },
+        { file: "InvoiceLine.java", line: "92:5", text: "invoice.add(line, total)", tag: "SINK", step: "3" }
+      ],
+      codeFile: "billing-catalog/InvoiceLine.java", codeFirst: 86, codeHot: 91,
+      code: [
+        "int qty = line.getQuantity();            // billing payload",
+        "int price = line.getUnitPriceCents();",
+        "if (price != 0 && qty > Integer.MAX_VALUE / price) {",
+        "    throw new LineTooLargeException(qty, price);",
+        "}",
+        "int total = qty * price;",
+        "invoice.add(line, total);"
+      ],
+      context: {
+        en: "Subscription invoicing at month end. qty and price come from the billing payload. The alert has fired on every scan since the Java 17 migration.",
+        fr: "Facturation des abonnements en fin de mois. qty et price viennent du payload de facturation. L'alerte se déclenche à chaque scan depuis la migration Java 17."
+      }
+    },
+    {
+      id: "IGN-302", kind: "SAST", source: "SNYK CODE", sev: "Medium",
+      cwe: "CWE-190", cvss: "6.2", epss: "0,3 %", epssPct: 0.51,
+      service: "stats-agg", where: "rollup.c:57",
+      title: {
+        en: "Integer Overflow in rollup.c",
+        fr: "Dépassement d'entier dans rollup.c"
+      },
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the row counter</i> flows into <i class='fsink'>a 32-bit size computation</i> used to write the aggregate block. This may wrap past 4 GB.",
+        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>compteur de lignes</i>, arrive dans <i class='fsink'>un calcul de taille 32 bits</i> qui écrit le bloc agrégé. Il peut dépasser 4 Go."
+      },
+      flowLabel: "data", flowSteps: 3, flowFiles: 1,
+      flow: [
+        { file: "rollup.c", line: "55:22", text: "run->count, run->stride ← the warehouse run", tag: "SOURCE", step: "1" },
+        { file: "rollup.c", line: "57:18", text: "rows * rowlen", step: "2" },
+        { file: "rollup.c", line: "58:5", text: "write_block(fd, total, buf)", tag: "SINK", step: "3" }
+      ],
+      codeFile: "stats-agg/rollup.c", codeFirst: 55, codeHot: 57,
+      code: [
+        "uint32_t rows = run->count, rowlen = run->stride;",
+        "",
+        "uint32_t total = rows * rowlen;",
+        "write_block(fd, total, buf);"
+      ],
+      context: {
+        en: "Nightly stats rollup over our own warehouse — no client input reaches this job. The biggest runs carry up to 1 000 000 rows x 8 000 bytes. Runs are monitored (abort pages), every output is checked by the checksum job, and the 64-bit refactor is ticketed for sprint 42 (owner: platform-core).",
+        fr: "Rollup de stats nocturne sur notre propre entrepôt — aucune donnée client n'atteint ce job. Les plus gros traitements portent jusqu'à 1 000 000 lignes x 8 000 octets. Les runs sont supervisés (abort = pager), chaque sortie est contrôlée par le job de checksum, et la réécriture 64 bits est planifiée sprint 42 (responsable : platform-core)."
+      }
+    },
+    {
+      id: "IGN-303", kind: "SAST", source: "SNYK CODE", sev: "Medium",
+      cwe: "CWE-190", cvss: "5.3", epss: "0,2 %", epssPct: 0.44,
+      service: "render", where: "atlas.c:140",
+      title: {
+        en: "Integer Overflow in atlas.c",
+        fr: "Dépassement d'entier dans atlas.c"
+      },
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the PNG dimensions</i> flows into <i class='fsink'>an int multiplication</i> that allocates the atlas. This may wrap past 2³¹.",
+        fr: "Une donnée non contrôlée, venue des <i class='fsrc'>dimensions PNG</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui alloue l'atlas. Elle peut dépasser 2³¹."
+      },
+      flowLabel: "data", flowSteps: 3, flowFiles: 1,
+      flow: [
+        { file: "atlas.c", line: "138:22", text: "hdr.width, hdr.height ← the PNG header", tag: "SOURCE", step: "1" },
+        { file: "atlas.c", line: "140:17", text: "w * h", step: "2" },
+        { file: "atlas.c", line: "141:15", text: "malloc(pixels * 4)", tag: "SINK", step: "3" }
+      ],
+      codeFile: "render/atlas.c", codeFirst: 138, codeHot: 140,
+      code: [
+        "unsigned w = hdr.width & 0x00000fffu;     // PNG header",
+        "unsigned h = hdr.height & 0x00000fffu;",
+        "int pixels = w * h;",
+        "uint8_t *atlas = malloc(pixels * 4);"
+      ],
+      context: {
+        en: "Texture-atlas builder for the catalogue thumbnails. The PNG header is client-controlled (sellers upload their own images), about 3 000 builds a day.",
+        fr: "Constructeur d'atlas de textures pour les vignettes du catalogue. L'en-tête PNG est contrôlé par le client (les vendeurs téléversent leurs propres images), ~3 000 builds par jour."
+      }
+    },
+    {
+      id: "IGN-304", kind: "SAST", source: "SNYK CODE", sev: "High",
+      cwe: "CWE-190", cvss: "7.1", epss: "0,8 %", epssPct: 0.71,
+      service: "report-api", where: "RowBuffer.java:205",
+      title: {
+        en: "Integer Overflow in RowBuffer.java",
+        fr: "Dépassement d'entier dans RowBuffer.java"
+      },
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the row count</i> flows into <i class='fsink'>an int multiplication</i> that sizes the report buffer. This may wrap past 2³¹.",
+        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>nombre de lignes</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui dimensionne le buffer du rapport. Elle peut dépasser 2³¹."
+      },
+      flowLabel: "through", flowSteps: 3, flowFiles: 2,
+      flow: [
+        { file: "ReportQuery.java", line: "33:9", text: "SELECT … LIMIT 5000 — the fixed page query", tag: "SOURCE", step: "1" },
+        { file: "RowBuffer.java", line: "205:20", text: "rows * ROW_SIZE", step: "2" },
+        { file: "RowBuffer.java", line: "206:5", text: "new byte[bytes]", tag: "SINK", step: "3" }
+      ],
+      codeFile: "report-api/RowBuffer.java", codeFirst: 203, codeHot: 205,
+      code: [
+        "int rows = query.rowCount();          // ReportQuery — LIMIT 5000",
+        "final int ROW_SIZE = 4096;            // fixed record",
+        "int bytes = rows * ROW_SIZE;",
+        "byte[] buf = new byte[bytes];"
+      ],
+      context: {
+        en: "Audit-report export over the last 5 000 rows: the query is fixed (SELECT … LIMIT 5000) and the record is 4 096 bytes by storage format. The report runs on demand from the back office.",
+        fr: "Export du rapport d'audit sur les 5 000 dernières lignes : la requête est fixe (SELECT … LIMIT 5000) et l'enregistrement fait 4 096 octets par format de stockage. Le rapport tourne à la demande depuis le back office."
+      }
+    },
+    {
+      id: "IGN-305", kind: "SAST", source: "SNYK CODE", sev: "High",
+      cwe: "CWE-190", cvss: "7.4", epss: "2 %", epssPct: 0.85,
+      service: "admin-tools", where: "ReconcileJob.java:132",
+      title: {
+        en: "Integer Overflow in ReconcileJob.java",
+        fr: "Dépassement d'entier dans ReconcileJob.java"
+      },
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the reconciliation CSV</i> flows into <i class='fsink'>an int multiplication</i> that totals each row. This may wrap past 2³¹ and store a negative total.",
+        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>CSV de rapprochement</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui totalise chaque ligne. Elle peut dépasser 2³¹ et stocker un total négatif."
+      },
+      flowLabel: "data", flowSteps: 3, flowFiles: 1,
+      flow: [
+        { file: "ReconcileJob.java", line: "130:18", text: "row.getQuantity() ← reconciliation CSV", tag: "SOURCE", step: "1" },
+        { file: "ReconcileJob.java", line: "132:22", text: "qty * priceCents", step: "2" },
+        { file: "ReconcileJob.java", line: "133:5", text: "ledger.save(reconcile(row, total))", tag: "SINK", step: "3" }
+      ],
+      codeFile: "admin-tools/ReconcileJob.java", codeFirst: 130, codeHot: 132,
+      code: [
+        "int qty = row.getQuantity();          // reconciliation CSV",
+        "int priceCents = row.getPriceCents();",
+        "int total = qty * priceCents;",
+        "ledger.save(reconcile(row, total));"
+      ],
+      context: {
+        en: "Month-end reconciliation, run by two named operators from the admin console — no Internet exposure. Every total is reviewed line by line before posting, and the 64-bit rewrite is ticketed for sprint 42 (owner: platform-core). Biggest uploads: 250 000 lines, prices up to 9 000 cents.",
+        fr: "Rapprochement de fin de mois, lancé par deux opérateurs nommés depuis la console d'admin — aucune exposition Internet. Chaque total est relu ligne à ligne avant comptabilisation, et la réécriture 64 bits est planifiée sprint 42 (responsable : platform-core). Plus gros imports : 250 000 lignes, prix jusqu'à 9 000 centimes."
+      }
+    },
+    {
+      id: "IGN-306", kind: "SAST", source: "SNYK CODE", sev: "High",
+      cwe: "CWE-190", cvss: "8.0", epss: "3 %", epssPct: 0.9,
+      service: "img-pipe", where: "frames.c:64",
+      title: {
+        en: "Heap-based Buffer Overflow in frames.c",
+        fr: "Débordement de tampon (heap) dans frames.c"
+      },
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the animation header</i> flows into <i class='fsink'>a size computation</i> passed to the allocator. This may result in a Heap-based Buffer Overflow.",
+        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>l'en-tête d'animation</i>, arrive dans <i class='fsink'>un calcul de taille</i> transmis à l'allocation. Résultat possible : un débordement de tampon (heap)."
+      },
+      flowLabel: "through", flowSteps: 3, flowFiles: 2,
+      flow: [
+        { file: "frames.c", line: "63:22", text: "hdr.frames, hdr.stride ← the animation header", tag: "SOURCE", step: "1" },
+        { file: "frames.c", line: "64:15", text: "safe_alloc(nmemb, itemsize)", tag: "SINK", step: "2" },
+        { file: "alloc.c", line: "31:5", text: "if (itemsize && nmemb > SIZE_MAX / itemsize) return NULL;", tag: "CHECK", step: "3" }
+      ],
+      codeFile: "img-pipe/frames.c", codeFirst: 63, codeHot: 64,
+      code: [
+        "uint32_t nmemb = hdr.frames, itemsize = hdr.stride;",
+        "uint8_t *buf = safe_alloc(nmemb, itemsize);",
+        "for (uint32_t i = 0; i < nmemb; i++) write_frame(buf, i);"
+      ],
+      context: {
+        en: "Animated previews built from client-supplied GIF headers (internet-facing gallery). Every decoder allocates through the platform's shared helper, alloc.c.",
+        fr: "Aperçus animés construits depuis des en-têtes GIF fournis par le client (galerie exposée). Chaque décodeur alloue via l'aide partagée de la plateforme, alloc.c."
+      }
+    }
+  ];
+
+  /* the one sentence Act 3 must leave in the room (debrief) */
+  const IGNORE = {
+    takeaway: {
+      en: "An ignore request that holds = a proof (false positive) or a contract (accepted risk: control, owner, expiry).",
+      fr: "Une demande d'ignore qui tient = une preuve (faux positif) ou un contrat (risque accepté : contrôle, responsable, expiration)."
+    }
+  };
+
+  root.SPRINT_CONTENT = { STORY, CVES, EX_META, GUIDED, ALERTS, TRIAGE, STATIONS, LAB, TICKETS, VALIDITY, IGNORES, IGNORE };
   if (typeof module !== "undefined" && module.exports) module.exports = root.SPRINT_CONTENT;
 })(typeof self !== "undefined" ? self : this);

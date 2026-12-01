@@ -25,6 +25,7 @@ function bootAll() {
   require(path.join(__dirname, "..", "public", "act0.js"));
   require(path.join(__dirname, "..", "public", "act1.js"));
   require(path.join(__dirname, "..", "public", "act2.js"));
+  require(path.join(__dirname, "..", "public", "act3.js"));
   fireDCL();
   booted = true;
 }
@@ -305,6 +306,110 @@ test("smoke — Act 2: a failed correction says why (stale API / offline)", asyn
   window.APP.api = realApi;
   assert.strictEqual(S.state().view, "debrief", "no correction without a payload");
   assert.strictEqual(S.state().locked, false, "a failed correction does not lock the verdicts");
+  const say = text($("toast"));
+  assert.ok(say.indexOf("restart") >= 0 || say.indexOf("redémarre") >= 0, "the failure explains: restart the server");
+});
+
+const A3_IDS = ["IGN-301", "IGN-302", "IGN-303", "IGN-304", "IGN-305", "IGN-306"];
+
+test("smoke — Act 3: the Snyk ignore request — qualify, explain, file", async () => {
+  const S = window.ACT3._test;
+  const lab = $("a3-lab");
+  assert.ok(lab, "Act 3 lab mounts");
+  assert.strictEqual(lab.querySelectorAll(".trow").length, 6, "six Snyk issues");
+  assert.ok(text($("a3-top")).indexOf("Ignore") >= 0 || text($("a3-top")).indexOf("ignore") >= 0, "act title in the top bar");
+
+  S.open("IGN-301");
+  let row = lab.querySelector(".trow.open");
+  assert.ok(row, "IGN-301 expanded");
+  assert.ok(text(row).indexOf("IGNORE REQUEST") < 0, "the form is not confused with the issue");
+  assert.ok(text(row).toLowerCase().indexOf("ignore request") >= 0 || text(row).indexOf("demande d'ignore") >= 0, "the request form is on the ticket");
+  assert.ok(row.querySelector(".tsnip") && row.querySelector(".cl.hot"), "numbered code, flagged line");
+  const btns = row.querySelectorAll(".vbtn");
+  assert.strictEqual(btns.length, 2, "two buttons: Faux positif / Vrai positif");
+  let label = text(row.querySelector(".proof-k"));
+  assert.ok(label.indexOf("Your reason") >= 0 || label.indexOf("Ta raison") >= 0, "generic reason before the verdict");
+
+  /* the reason label follows the verdict — FP: the proof, TP: the acceptance */
+  btns[1].dispatch("click", {});
+  row = $("a3-lab").querySelector(".trow.open");
+  label = text(row.querySelector(".proof-k"));
+  assert.ok(label.indexOf("accept the risk") >= 0 || label.indexOf("accepte le risque") >= 0, "TP → why do we accept the risk?");
+  row.querySelectorAll(".vbtn")[0].dispatch("click", {});
+  row = $("a3-lab").querySelector(".trow.open");
+  label = text(row.querySelector(".proof-k"));
+  assert.ok(label.indexOf("false positive") >= 0 || label.indexOf("faux positif") >= 0, "FP → why is it a false positive?");
+  assert.strictEqual(S.state().verdicts["IGN-301"], "fp", "the last click wins");
+
+  const ta = row.querySelector(".tjustif");
+  ta.value = "lines 88-90 refuse before the multiply";
+  ta.dispatch("input", {});
+
+  /* gates: a verdict AND a reason on every request */
+  await S.submit();
+  assert.strictEqual(S.state().submitted, false, "not all issues qualified");
+  assert.ok(text($("a3-rail").querySelector(".creason")).length > 0, "the rail says what is missing");
+  A3_IDS.forEach(id => S.judge(id, id === "IGN-302" ? "tp" : "fp"));
+  A3_IDS.forEach(id => { if (id !== "IGN-301") S.proof(id, "raison " + id); });
+  S.proof("IGN-305", "");
+  await S.submit();
+  assert.strictEqual(S.state().submitted, false, "a missing reason blocks the filing");
+  S.proof("IGN-305", "admin console, dual review, fix sprint 42");
+
+  /* file → debrief = YOUR requests, zero answer */
+  await S.submit();
+  assert.ok(S.state().submitted, "requests filed");
+  const recap = text($("a3-stage"));
+  assert.ok(recap.indexOf("Your ignore requests") >= 0 || recap.indexOf("Tes demandes") >= 0, "the participant's own panel");
+  assert.ok(recap.indexOf("lines 88-90 refuse") >= 0, "the participant's own reason is the debrief content");
+  assert.ok(recap.indexOf("FAKE REQUEST") < 0 && recap.indexOf("DEMANDE FACTICE") < 0, "the model request stays behind the correction");
+  assert.ok(text($("a3-rail")).indexOf("/12") < 0, "no score in the debrief rail");
+  assert.ok(text($("a3-top")).indexOf("FILED") >= 0 || text($("a3-top")).indexOf("DÉPOSÉES") >= 0, "the top bar says filed, not scored");
+
+  /* the correction = the request that holds — once, then locked */
+  $("a3-rail").querySelector("[data-correction]").dispatch("click", {});
+  await tick();
+  assert.strictEqual(S.state().view, "correction", "correction view open");
+  assert.strictEqual(S.state().locked, true, "opening the correction locks the requests");
+  const corr = text($("a3-stage"));
+  assert.ok(corr.indexOf("the request that holds") >= 0 || corr.indexOf("la demande qui tient") >= 0, "the model request is labelled");
+  assert.ok(corr.indexOf("FAKE REQUEST") >= 0 || corr.indexOf("DEMANDE FACTICE") >= 0, "the model request is revealed");
+  assert.ok(text($("a3-rail")).indexOf("10/12") >= 0, "the score appears only with the correction");
+  assert.strictEqual($("a3-rail").querySelector("[data-retry]"), null, "no rewrite once the correction is open");
+
+  $("a3-rail").querySelector("[data-debrief]").dispatch("click", {});
+  assert.strictEqual(S.state().view, "debrief", "back to the debrief");
+  assert.ok(text($("a3-stage")).indexOf("lines 88-90 refuse") >= 0, "your requests again");
+});
+
+test("smoke — Act 3 practice and failed correction: the button explains instead of dying", async () => {
+  const S = window.ACT3._test;
+  S.reset();
+  A3_IDS.forEach(id => { S.judge(id, "fp"); S.proof(id, "raison " + id); });
+  const realApi = window.APP.api;
+  window.APP.api = (u, o) => (String(u).indexOf("/api/ignore/") >= 0
+    ? Promise.resolve({ status: 200, data: { ok: true, graded: false, practice: true, submitted: true } })
+    : realApi(u, o));
+  await S.submit();
+  window.APP.api = realApi;
+  assert.ok(S.state().practice, "practice flag stored");
+  const btn = $("a3-rail").querySelector("[data-correction]");
+  btn.dispatch("click", {});
+  await tick();
+  assert.strictEqual(S.state().view, "debrief", "no correction without a key");
+  assert.ok(text($("a3-rail").querySelector(".creason")).indexOf("answers.json") >= 0, "the button explains: no answer key");
+
+  /* stale API (old server, new UI): the failure is announced, nothing gets locked */
+  S.reset();
+  A3_IDS.forEach(id => { S.judge(id, "fp"); S.proof(id, "raison " + id); });
+  window.APP.api = (u, o) => (String(u).indexOf("/api/ignore/submit") >= 0
+    ? Promise.resolve({ status: 200, data: { ok: true, graded: true, submitted: true } })
+    : Promise.resolve({ status: 404, data: { ok: false, messageKey: "err.unknownRoute" } }));
+  await S.submit();
+  await S.correction();
+  window.APP.api = realApi;
+  assert.strictEqual(S.state().view, "debrief", "no correction without a payload");
+  assert.strictEqual(S.state().locked, false, "a failed correction does not lock the requests");
   const say = text($("toast"));
   assert.ok(say.indexOf("restart") >= 0 || say.indexOf("redémarre") >= 0, "the failure explains: restart the server");
 });

@@ -12,7 +12,8 @@ Two acts are playable, **FR/EN switchable**, guided step-by-step. Zero npm depen
 | **Act 0 · Understand CWE-190** | ✅ | the flaw, hands-on: incident story → integer register → `malloc(nmemb × itemsize)` → real CVEs → 5 graded challenges — *la faille par la manipulation : incident → registre → allocation → CVE réelles → 5 défis notés* |
 | **Act 1 · Prioritise** | ✅ | 5 Snyk-style alerts (severity square · CVSS · EPSS+percentile · data flow · code — the priority score stays hidden), submit → server debrief with the platform order and its reasons — *la priorisation : 5 alertes, carte Snyk, flèches, débrief serveur* |
 | **Act 2 · FP or TP?** | ✅ | 6 dev tickets cut from Snyk issues (scanner claim · data flow · code · context): two buttons (Faux positif / Vrai positif) + one line of proof, silent submit → debrief of YOUR verdicts → correction reveals the truth once and locks — *6 tickets dev : FP ou TP, une ligne de preuve, la vérité révélée une fois* |
-| Act 3 · Acceptance review | 🔒 next | expiry, compensating control, named owner, review — *contrat de risque complet* |
+| **Act 3 · Ignore request** | ✅ | the Snyk workflow: 6 issues, the dev qualifies the alert (Faux positif / Vrai positif) and writes the one-line reason of the ignore request — why it is a false positive, or why the risk is accepted. Silent submit → debrief of YOUR requests → correction reveals the request THAT HOLDS (a proof, or an acceptance contract) once and locks — *la demande d'ignore Snyk : qualifier, expliquer, déposer ; la correction révèle la demande qui tient* |
+| Act 3b · Acceptance review | 🔒 next | expiry, compensating control, named owner, review — *contrat de risque complet* |
 | Act 4 · Fix sprint | 🔒 next | placing the fixes under a dev-day budget — *placer les correctifs sous budget* |
 
 ## Run it — *le lancer*
@@ -91,6 +92,8 @@ Local-first model (each participant runs their own instance): no central scorebo
 | `GET /api/triage/result` | session | stored Act 1 result |
 | `POST /api/validity/submit` | session | grade the Act 2 verdicts (6 tickets, fp/tp) — answers NOTHING |
 | `POST /api/validity/correction` | session | THE Act 2 reveal (once): real verdict + the proof that decides + score — then locked |
+| `POST /api/ignore/submit` | session | grade the Act 3 ignore requests (6 issues, fp/tp) — answers NOTHING |
+| `POST /api/ignore/correction` | session | THE Act 3 reveal (once): the request that holds + score — then locked |
 | `POST /api/reset` | session | reset one's own progress |
 
 ## Dev notes — *notes de dev*
@@ -108,7 +111,7 @@ Local-first model (each participant runs their own instance): no central scorebo
 
 ### FR — En bref
 
-Trois actes jouables (**Comprendre CWE-190** + **Priorisation** + **FP ou TP ?**), bilingue FR/EN,
+Quatre actes jouables (**Comprendre CWE-190** + **Priorisation** + **FP ou TP ?** + **Demande d'ignore**), bilingue FR/EN,
 parcours guidé bloquant puis mode libre, notation serveur via une clé hors dépôt, fiche résultat
 exportable pour le débrief collectif. Chaque acte noté suit le même contrat : soumission muette →
 débrief = tes réponses → « Voir la correction » révèle la vérité UNE fois et verrouille.

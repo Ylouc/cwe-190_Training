@@ -32,6 +32,10 @@ function fakeKey() {
     tickets: {
       "TCK-FAKE-1": { verdict: "tp", points: 2, why: { en: "WHY-ONE", fr: "WHY-ONE" } },
       "TCK-FAKE-2": { verdict: "fp", points: 2, why: { en: "WHY-TWO", fr: "WHY-TWO" } }
+    },
+    ignore: {
+      "IGN-FAKE-1": { verdict: "fp", points: 2, why: { en: "HOLDS-ONE", fr: "HOLDS-ONE" } },
+      "IGN-FAKE-2": { verdict: "tp", points: 2, why: { en: "HOLDS-TWO", fr: "HOLDS-TWO" } }
     }
   };
 }
@@ -145,6 +149,46 @@ test("server — Act 1 keeps the same silent-submit contract", async () => {
   assert.ok(!("total" in (st.data.acts.a1 || {})), "no Act 1 score before its correction");
 });
 
+test("server — Act 3 ignore requests: silent submit, ONE reveal, then locked", async () => {
+  cookie = "";
+  await call(PORT_A, "/api/state");
+
+  const sub = await call(PORT_A, "/api/ignore/submit", {
+    method: "POST",
+    body: JSON.stringify({
+      verdicts: { "IGN-FAKE-1": "fp", "IGN-FAKE-2": "fp" },
+      proofs: { "IGN-FAKE-1": "the guard on line 88" }
+    })
+  });
+  assert.deepEqual(Object.keys(sub.data).sort(), ["graded", "ok", "submitted"], "a silent submit");
+  assert.ok(!("result" in sub.data) && !("total" in sub.data), "no grading payload");
+
+  const st = await call(PORT_A, "/api/state");
+  const a3 = st.data.acts.a3;
+  assert.equal(a3.submitted, true);
+  assert.ok(!("total" in a3), "the score does not travel before the correction");
+  assert.equal(a3.reasons[0].verdict, "fp");
+  assert.equal(a3.reasons[0].why, "the guard on line 88", "the dev's reason is kept");
+
+  const bad = await call(PORT_A, "/api/ignore/submit", {
+    method: "POST", body: JSON.stringify({ verdicts: { "IGN-FAKE-1": "fp" }, proofs: {} })
+  });
+  assert.equal(bad.data.messageKey, "err.ignoreIncomplete");
+
+  const corr = await call(PORT_A, "/api/ignore/correction", { method: "POST", body: "{}" });
+  const res = corr.data.result;
+  assert.equal(res.total, 2, "1 of 2 correct with the fake key");
+  assert.equal(res.per[0].truth, "fp");
+  assert.equal(res.per[1].why.en, "HOLDS-TWO", "the request that holds is revealed");
+
+  const st2 = await call(PORT_A, "/api/state");
+  assert.equal(st2.data.acts.a3.total, 2, "the score travels only after the reveal");
+  const locked = await call(PORT_A, "/api/ignore/submit", {
+    method: "POST", body: JSON.stringify({ verdicts: { "IGN-FAKE-1": "tp", "IGN-FAKE-2": "tp" }, proofs: {} })
+  });
+  assert.equal(locked.data.messageKey, "err.locked", "no rewriting after the correction");
+});
+
 test("server — PRACTICE=1: playable, graded:false, no answer ever", async () => {
   cookie = "";
   const st = await call(PORT_B, "/api/state");
@@ -157,4 +201,10 @@ test("server — PRACTICE=1: playable, graded:false, no answer ever", async () =
   const corr = await call(PORT_B, "/api/validity/correction", { method: "POST", body: "{}" });
   assert.equal(corr.data.practice, true, "the correction explains itself instead of revealing");
   assert.ok(!("result" in corr.data), "no answer without a key");
+  const sub3 = await call(PORT_B, "/api/ignore/submit", {
+    method: "POST", body: JSON.stringify({ verdicts: { "IGN-FAKE-1": "fp", "IGN-FAKE-2": "tp" }, proofs: { "IGN-FAKE-1": "x" } })
+  });
+  assert.equal(sub3.data.practice, true, "Act 3 playable too");
+  const corr3 = await call(PORT_B, "/api/ignore/correction", { method: "POST", body: "{}" });
+  assert.ok(corr3.data.practice === true && !("result" in corr3.data), "Act 3 reveals nothing without a key");
 });

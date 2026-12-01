@@ -65,7 +65,7 @@ function paintState() {
   const cv = $("conf-val");
   const cf = $("conf-fill");
   /* the header score = the acts whose score has been REVEALED (correction opened) */
-  const revealed = ["a1", "a2"].map(k => acts[k]).filter(a => a && typeof a.total === "number");
+  const revealed = ["a1", "a2", "a3"].map(k => acts[k]).filter(a => a && typeof a.total === "number");
   if (revealed.length) {
     const tot = revealed.reduce((s, a) => s + a.total, 0);
     const max = revealed.reduce((s, a) => s + (a.max || 0), 0);
@@ -122,7 +122,7 @@ async function resetScore() {
    Tabs — Act 0 / Act 1 playable, the rest is next iteration
    ===================================================================== */
 function showAct(act) {
-  ["a0", "a1", "a2"].forEach(a => {
+  ["a0", "a1", "a2", "a3"].forEach(a => {
     const pane = $("act-" + a);
     if (pane) pane.hidden = a !== act;
   });
@@ -166,6 +166,19 @@ function resultCard() {
     lines.push("", t("res.act2why"));
     vWhy.forEach(p => lines.push("- " + p.id + " [" + (p.verdict === "tp" ? "TP" : "FP") + "] — " + p.why));
   }
+  const a3 = (MY.acts || {}).a3;
+  if (a3 && typeof a3.total === "number") {
+    lines.push(t("res.act3", { total: a3.total, max: a3.max, pct: a3.percent }));
+  } else if (a3 && a3.submitted) {
+    lines.push(t("res.act3pending"));        // the score is revealed in the correction
+  } else {
+    lines.push(t("res.act3none"));
+  }
+  const iWhy = ((a3 && a3.reasons) || []).filter(p => p && p.why);
+  if (iWhy.length) {
+    lines.push("", t("res.act3why"));
+    iWhy.forEach(p => lines.push("- " + p.id + " [" + (p.verdict === "tp" ? "TP" : "FP") + "] — " + p.why));
+  }
   lines.push("", t("res.date", { date: new Date().toLocaleDateString(L() === "fr" ? "fr-FR" : "en-GB") }));
   return lines.join("\n");
 }
@@ -173,7 +186,7 @@ function paintResultCard() {
   const out = $("res-text");
   if (out) out.textContent = resultCard();
   const sec = $("res");
-  if (sec) sec.hidden = !(((MY.lab || []).length > 0) || !!((MY.acts || {}).a1) || !!((MY.acts || {}).a2));
+  if (sec) sec.hidden = !(((MY.lab || []).length > 0) || !!((MY.acts || {}).a1) || !!((MY.acts || {}).a2) || !!((MY.acts || {}).a3));
 }
 
 /* =====================================================================
@@ -248,6 +261,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (window.ACT0 && window.ACT0.init) window.ACT0.init();
   if (window.ACT1 && window.ACT1.init) window.ACT1.init();
   if (window.ACT2 && window.ACT2.init) window.ACT2.init();
+  if (window.ACT3 && window.ACT3.init) window.ACT3.init();
   refreshState();
   setInterval(refreshState, 20000);
   applyStatic();

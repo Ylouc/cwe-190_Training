@@ -18,7 +18,7 @@ const PORT = Number(process.env.PORT || 8080);
 const PUB = path.join(__dirname, "public");
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const STATE_FILE = path.join(DATA_DIR, "state.json");
-const VERSION = "0.9.0";
+const VERSION = "0.10.0";
 const CONF_START = 50, CONF_CAP = 100;
 const SESSION_TTL_MS = 48 * 3600 * 1000; // anonymous leftovers are purged after 48 h
 
@@ -43,6 +43,7 @@ function loadAnswers() {
 let ANSWERS = loadAnswers();
 const GRADED = () => !!(ANSWERS.data && ANSWERS.data.exercises && ANSWERS.data.alerts);
 const GRADED_A2 = () => !!(ANSWERS.data && ANSWERS.data.tickets);
+const GRADED_A3 = () => !!(ANSWERS.data && ANSWERS.data.ignore);
 
 /* ------------------------------------------------------------------ */
 /* État persistant                                                     */
@@ -183,6 +184,7 @@ async function api(req, res, route) {
     const actsOut = Object.assign({}, s.acts || {});
     if (actsOut.a1) actsOut.a1 = sanitizeAct(actsOut.a1);
     if (actsOut.a2) actsOut.a2 = sanitizeAct(actsOut.a2);
+    if (actsOut.a3) actsOut.a3 = sanitizeAct(actsOut.a3);
     return send(res, 200, {
       ok: true, name: s.name, conf: s.conf,
       lab: Object.keys(s.lab), acts: actsOut,
@@ -315,6 +317,48 @@ async function api(req, res, route) {
     if (!a2 || !a2.result) return send(res, 400, { ok: false, messageKey: "err.validityIncomplete" });
     if (!a2.revealed) { a2.revealed = true; scheduleSave(); }
     return send(res, 200, { ok: true, graded: true, result: a2.result });
+  }
+
+  /* ----- POST /api/ignore/submit : Act 3 (ignore requests) — AUCUNE réponse ----- */
+  if (method === "POST" && route === "/api/ignore/submit") {
+    const body = await readBody(req);
+    if (!session) return send(res, 400, { ok: false, messageKey: "err.noSession" });
+    const reasons = normVerdictReasons(body.verdicts, body.proofs);
+    if (!GRADED_A3()) {
+      session.acts.a3 = { at: Date.now(), submitted: true, revealed: true, practice: true, reasons };
+      scheduleSave();
+      return send(res, 200, { ok: true, graded: false, practice: true, submitted: true });
+    }
+    const answersIgn = ANSWERS.data.ignore;
+    const ids = Object.keys(answersIgn);
+    const verdicts = (body.verdicts && typeof body.verdicts === "object") ? body.verdicts : {};
+    const valid = (v) => v === "fp" || v === "tp";
+    if (ids.length === 0 || ids.some(id => !valid(verdicts[id]))) {
+      return send(res, 400, { ok: false, messageKey: "err.ignoreIncomplete" });
+    }
+    if (session.acts.a3 && session.acts.a3.revealed) {
+      return send(res, 400, { ok: false, messageKey: "err.locked" });   // correction ouverte = demandes finales
+    }
+    const graded = G.gradeValidity(answersIgn, verdicts);
+    session.acts.a3 = {
+      at: Date.now(), submitted: true, revealed: false, reasons,
+      result: {
+        per: graded.per,
+        total: graded.total, max: graded.max, percent: graded.percent
+      }
+    };
+    scheduleSave();
+    return send(res, 200, { ok: true, graded: true, submitted: true });
+  }
+
+  /* ----- POST /api/ignore/correction : LA révélation (une fois, puis verrouillée) ----- */
+  if (method === "POST" && route === "/api/ignore/correction") {
+    if (!session) return send(res, 400, { ok: false, messageKey: "err.noSession" });
+    if (!GRADED_A3()) return send(res, 200, { ok: true, graded: false, practice: true });
+    const a3 = (session.acts || {}).a3;
+    if (!a3 || !a3.result) return send(res, 400, { ok: false, messageKey: "err.ignoreIncomplete" });
+    if (!a3.revealed) { a3.revealed = true; scheduleSave(); }
+    return send(res, 200, { ok: true, graded: true, result: a3.result });
   }
 
   /* ----- POST /api/reset : réinit. du progrès de la session courante ----- */

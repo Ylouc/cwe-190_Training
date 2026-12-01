@@ -31,6 +31,13 @@
     "                          upstream bound, reachability…), revealed in the",
     "                          correction. Never shipped to the client.",
     "The six Act 2 tickets (ids TCK-201…TCK-206, see content.js TICKETS).",
+    "",
+    "ignore.<ID>.verdict:   'fp' | 'tp'  — THE validity answer for Act 3 (Snyk ignore",
+    "                          requests, ids IGN-301…IGN-306 in content.js IGNORES).",
+    "ignore.<ID>.points:    points for a correct verdict (default 2).",
+    "ignore.<ID>.why:       {en, fr} — 'the request that holds': the proof (false",
+    "                          positive) or the acceptance contract (control, owner,",
+    "                          expiry). Revealed in the correction only.",
     "  AL-1082 918 · AL-1042 715 · AL-2101 640 · AL-1063 420 · AL-1055 55"
   ],
   "exercises": {
@@ -119,5 +126,16 @@
       }
     },
     "_doc_ids": "…one entry per ticket id defined in content.js TICKETS…"
+  },
+  "ignore": {
+    "IGN-301": {
+      "verdict": "<fp|tp>",
+      "points": 2,
+      "why": {
+        "en": "(facilitator text) the request that holds…",
+        "fr": "(texte animateur) la demande qui tient…"
+      }
+    },
+    "_doc_ids": "…one entry per issue id defined in content.js IGNORES…"
   }
 }

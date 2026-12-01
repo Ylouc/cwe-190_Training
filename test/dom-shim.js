@@ -337,6 +337,7 @@ function boot() {
 
   /* canned API responses (the facilitator answer key lives outside git) */
   const lastValidity = {};   // the participant's Act 2 verdicts (stub correction echoes them)
+  const lastIgnore = {};     // the participant's Act 3 verdicts (same trick)
   const CHECK = {
     A0Q1: { graded: true, solved: true, first: true, points: 2, conf: 54, explain: { en: "32 bits kept, the rest thrown away.", fr: "32 bits tenus, le reste jeté." } },
     A0Q2: { graded: true, solved: true, first: true, points: 2, conf: 56, explain: { en: "The loop iterates on nmemb.", fr: "La boucle itère sur nmemb." } },
@@ -382,6 +383,23 @@ function boot() {
         const ok = you === "tp";
         return { id, you, truth: "tp", ok, pts: ok ? 2 : 0,
                  why: { en: "FAKE KEY — smoke stub.", fr: "CLÉ FACTICE — stub smoke." } };
+      });
+      const total = per.reduce((s, p) => s + p.pts, 0);
+      data = { ok: true, graded: true, result: { per, total, max: 12, percent: Math.round(100 * total / 12) } };
+    } else if (u.indexOf("/api/ignore/submit") >= 0) {
+      try {
+        const b = JSON.parse(opts.body);
+        Object.assign(lastIgnore, (b && b.verdicts) || {});
+      } catch (e) {}
+      data = { ok: true, graded: true, submitted: true };   // no answer in the response
+    } else if (u.indexOf("/api/ignore/correction") >= 0) {
+      /* FAKE key (uniform truths) — the real answers.json never enters git */
+      const ids = ["IGN-301", "IGN-302", "IGN-303", "IGN-304", "IGN-305", "IGN-306"];
+      const per = ids.map(id => {
+        const you = lastIgnore[id] || "";
+        const ok = you === "fp";
+        return { id, you, truth: "fp", ok, pts: ok ? 2 : 0,
+                 why: { en: "FAKE REQUEST — smoke stub.", fr: "DEMANDE FACTICE — stub smoke." } };
       });
       const total = per.reduce((s, p) => s + p.pts, 0);
       data = { ok: true, graded: true, result: { per, total, max: 12, percent: Math.round(100 * total / 12) } };
