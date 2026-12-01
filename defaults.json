@@ -1,0 +1,307 @@
+{
+  "exercises": {
+    "D1": {
+      "points": 2,
+      "rule": {
+        "type": "wrapNegative"
+      },
+      "explain": {
+        "en": "The product lands in [2^31 ; 2^32−1]: the int32 register truncates it modulo 2^32 and the sign bit makes it negative. E.g. 215 × 9 999 999 = 2 149 999 785 → −2 144 967 511 (−€21 449 675.11). The credit note is written negative.",
+        "fr": "Le produit tombe dans [2^31 ; 2^32−1] : le registre int32 le tronque modulo 2^32 et le bit de signe le rend négatif. Ex. 215 × 9 999 999 = 2 149 999 785 → −2 144 967 511 (−21 449 675,11 €). L'avoir est écrit négatif."
+      }
+    },
+    "D2": {
+      "points": 2,
+      "rule": {
+        "type": "wrapZero"
+      },
+      "explain": {
+        "en": "65 536 = 2^16, so 65 536 × 65 536 = 2^32 — the exact value a 32-bit register cannot represent: bit 32 does not exist, the register keeps 0. malloc(0), then the loop writes the rows at the real volume — out of bounds from the first write. That is the pattern of backlog alert AL-1082.",
+        "fr": "65 536 = 2^16, donc 65 536 × 65 536 = 2^32 — la valeur exacte qu'un registre 32 bits ne peut pas représenter : le bit 32 n'existe pas, le registre garde 0. malloc(0), puis la boucle écrit les lignes au volume réel — hors bloc dès la première écriture. C'est le motif de l'alerte AL-1082."
+      }
+    },
+    "D3": {
+      "points": 2,
+      "rule": {
+        "type": "number",
+        "value": 21474,
+        "mode": "floor"
+      },
+      "explain": {
+        "en": "(2^31 − 1) / 100 000 = 21 474.83 → 21 474. Beyond that, the product goes negative. A business cap (or a promotion to long) closes the hole.",
+        "fr": "(2^31 − 1) / 100 000 = 21 474,83 → 21 474. Au-delà, le produit devient négatif. Un plafond métier (ou une promotion en long) ferme la faille."
+      }
+    },
+    "D4": {
+      "points": 2,
+      "rule": {
+        "type": "choice",
+        "value": "ring"
+      },
+      "explain": {
+        "en": "The ring buffer: the modulo is the design (head uses %len), the counter indexes nothing and consumers read deltas. A “// intentional wrap” comment avoids re-detections. The two other cases corrupt real data.",
+        "fr": "Le ring buffer : le modulo est voulu (head utilise %len), le compteur n'indexe rien et les consommateurs lisent des écarts. Un commentaire « // intentional wrap » évite les re-detections. Les deux autres cas corrompent de vraies données."
+      }
+    },
+    "D5": {
+      "points": 2,
+      "rule": {
+        "type": "choice",
+        "value": "short-key"
+      },
+      "explain": {
+        "en": "The too-short buffer truncates the SM2 decryption output: the derived key becomes short (~2^25 instead of ~2^384) — brute-forceable in minutes, no crash, no trace. Hence P1 on the backlog OpenSSL image.",
+        "fr": "Le buffer trop court tronque la sortie de déchiffrement SM2 : la clé dérivée devient courte (~2^25 au lieu de ~2^384) — cassage par force brute en minutes, sans crash, sans trace. D'où le P1 sur l'image OpenSSL du backlog."
+      }
+    }
+  },
+  "alerts": {
+    "AL-1082": {
+      "risk": 918,
+      "why": {
+        "en": "1st because everything lines up: public PoC, internet-facing endpoint, unmaintained vendored library — and the attacker sizes the allocation. Nothing else in the queue can lose you the service tonight.",
+        "fr": "1er parce que tout s’aligne : PoC public, endpoint exposé, bibliothèque vendorisée plus maintenue — et c’est l’attaquant qui dimensionne l’allocation. Rien d’autre dans la file ne peut te faire perdre le service ce soir."
+      }
+    },
+    "AL-1042": {
+      "risk": 715,
+      "why": {
+        "en": "2nd: EPSS is low (no public exploit for your own bug), but it is Friday’s incident — internet-facing, and the wrapped amount already reached the ledger once. One line to fix: the cheapest real-money fix of the queue, right behind the exposed RCE.",
+        "fr": "2e : EPSS faible (aucun exploit public pour ton propre bug), mais c’est l’incident de vendredi — exposé, et le montant bouclé a déjà atteint le grand livre une fois. Une ligne à écrire : le correctif le moins cher de la file pour de l’argent réel, juste derrière l’RCE exposée."
+      }
+    },
+    "AL-2101": {
+      "risk": 640,
+      "why": {
+        "en": "3rd: nobody exploits it today (EPSS 0.1 %), so it cannot outrank the two exposed paths. But it lives in the base image — one rebuild patches auth-gateway AND billing-core. High leverage, no urgency: third.",
+        "fr": "3e : personne ne l’exploite aujourd’hui (EPSS 0,1 %), il ne peut donc pas passer devant les deux chemins exposés. Mais il vit dans l’image de base — un rebuild corrige auth-gateway ET billing-core. Fort levier, aucune urgence : troisième."
+      }
+    },
+    "AL-1063": {
+      "risk": 420,
+      "why": {
+        "en": "4th: a real 32-bit wrap on financial data — but internal, nightly window, no client input. Genuine work with a contained blast radius: it queues after everything internet-facing.",
+        "fr": "4e : un vrai wrap 32 bits sur des données financières — mais en interne, fenêtre nocturne, aucune entrée client. Du vrai travail, à rayon d’action contenu : il passe après tout ce qui est exposé."
+      }
+    },
+    "AL-1055": {
+      "risk": 55,
+      "why": {
+        "en": "5th: severity says High, the code says no. Lines 43-45 hold the canonical guard BEFORE the malloc — the one you placed in the Lab. The scanner cannot propagate it. Verify by eye (minutes), then close: it must not consume dev-hours.",
+        "fr": "5e : la criticité dit High, le code dit non. Les lignes 43-45 portent la garde canonique AVANT le malloc — celle que tu as posée au Lab. Le scanner ne la propage pas. Vérifie à l’œil (quelques minutes), puis clôture : ça ne doit pas consommer d’h-dev."
+      }
+    }
+  },
+  "ignore": {
+    "IGN-301": {
+      "verdict": "fp",
+      "points": 2,
+      "why": {
+        "en": "FALSE POSITIVE. Lines 88-90 refuse BEFORE the multiply: any pair whose product would wrap satisfies qty > Integer.MAX_VALUE / price and throws. The scanner does not carry the branch to line 91. Request that holds: close as false positive, with an intent comment on the guard.",
+        "fr": "FAUX POSITIF. Les lignes 88-90 refusent AVANT la multiplication : tout couple dont le produit déborderait vérifie qty > Integer.MAX_VALUE / price et lève l'exception. Le scanner ne porte pas la branche jusqu'à la ligne 91. Demande qui tient : clôturer en faux positif, avec un commentaire d'intention sur la garde."
+      }
+    },
+    "IGN-302": {
+      "verdict": "tp",
+      "points": 2,
+      "why": {
+        "en": "TRUE POSITIVE - accept the risk until sprint 42. The wrap is real: 1 000 000 x 8 000 = 8 000 000 000 > 2^32. The request that holds names the contract: internal job only (no client input), abort paging + checksum control, owner platform-core, expiry sprint 42 (64-bit refactor).",
+        "fr": "VRAI POSITIF - on accepte le risque jusqu'au sprint 42. Le wrap est réel : 1 000 000 x 8 000 = 8 000 000 000 > 2^32. La demande qui tient nomme le contrat : job interne uniquement (aucune entrée client), pager sur abort + contrôle checksum, responsable platform-core, expiration sprint 42 (réécriture 64 bits)."
+      }
+    },
+    "IGN-303": {
+      "verdict": "fp",
+      "points": 2,
+      "why": {
+        "en": "FALSE POSITIVE. Both dimensions are masked on 12 bits: w, h <= 4 095, so w x h <= 16 769 025 pixels, and x 4 = 67 076 100 - far below 2 147 483 647. Neither multiply can wrap. Request that holds: close as false positive (the mask is the proof).",
+        "fr": "FAUX POSITIF. Les deux dimensions sont masquées sur 12 bits : w, h <= 4 095, donc w x h <= 16 769 025 pixels, et x 4 = 67 076 100 — loin sous 2 147 483 647. Aucune des multiplications ne peut déborder. Demande qui tient : clôturer en faux positif (le masque est la preuve)."
+      }
+    },
+    "IGN-304": {
+      "verdict": "fp",
+      "points": 2,
+      "why": {
+        "en": "FALSE POSITIVE. The row count is bounded upstream by the fixed query (LIMIT 5000) and the record is 4 096 bytes by storage format: 5 000 x 4 096 = 20 480 000 < 2 147 483 647. The scanner does not propagate the SQL bound. Request that holds: close as false positive, citing the query.",
+        "fr": "FAUX POSITIF. Le nombre de lignes est borné en amont par la requête fixe (LIMIT 5000) et l'enregistrement fait 4 096 octets par format de stockage : 5 000 x 4 096 = 20 480 000 < 2 147 483 647. Le scanner ne propage pas la borne SQL. Demande qui tient : clôturer en faux positif, en citant la requête."
+      }
+    },
+    "IGN-305": {
+      "verdict": "tp",
+      "points": 2,
+      "why": {
+        "en": "TRUE POSITIVE - accept the risk until sprint 42. The wrap is real: 250 000 x 9 000 = 2 250 000 000, stored -2 044 967 296. The request that holds names the contract: admin console only (two named operators), line-by-line review before posting, owner platform-core, expiry sprint 42. Refuse any request that just says 'internal tool'.",
+        "fr": "VRAI POSITIF - on accepte le risque jusqu'au sprint 42. Le wrap est réel : 250 000 x 9 000 = 2 250 000 000, stocké -2 044 967 296. La demande qui tient nomme le contrat : console d'admin uniquement (deux opérateurs nommés), relecture ligne à ligne avant comptabilisation, responsable platform-core, expiration sprint 42. Refuser toute demande qui se contente de dire « outil interne »."
+      }
+    },
+    "IGN-306": {
+      "verdict": "fp",
+      "points": 2,
+      "why": {
+        "en": "FALSE POSITIVE. The guard sits INSIDE the helper: alloc.c:31 refuses every wrapping pair (nmemb > SIZE_MAX / itemsize) BEFORE allocating. The scanner does not propagate across the function boundary. Request that holds: close as false positive, pointing at alloc.c:31.",
+        "fr": "FAUX POSITIF. La garde est DANS l'aide : alloc.c:31 refuse tout couple qui déborderait (nmemb > SIZE_MAX / itemsize) AVANT d'allouer. Le scanner ne propage pas à travers la frontière de fonction. Demande qui tient : clôturer en faux positif, en pointant alloc.c:31."
+      }
+    }
+  },
+  "reviews": {
+    "IR-401": {
+      "decision": "accept",
+      "points": 2,
+      "why": {
+        "en": "ACCEPT. The request names its proof: alloc.c:31 is the canonical guard - nmemb > SIZE_MAX / itemsize refuses every wrapping pair BEFORE the allocation. What makes it hold: the request cites the file AND the line, and quotes the fuzzing replay. A bare 'there is a guard somewhere' would not be enough.",
+        "fr": "ACCEPTER. La demande nomme sa preuve : alloc.c:31 est la garde canonique — nmemb > SIZE_MAX / itemsize refuse tout couple qui déborderait AVANT l'allocation. Ce qui la fait tenir : la demande cite le fichier ET la ligne, et rejoue le fuzzing. Un simple « il y a une garde quelque part » ne suffirait pas."
+      }
+    },
+    "IR-402": {
+      "decision": "reject",
+      "points": 2,
+      "why": {
+        "en": "REJECT. The trap: line 41 checks the ALLOCATION, not the size. 65 536 x 65 536 = 4 294 967 296 = 2^32: need wraps to 0, the allocation grants a tiny block - the check passes - and line 42 writes 65 536 rows at real volume. The chain is real ({{memcons}}): refuse and file the fix (one guard line before 39).",
+        "fr": "REFUSER. Le piège : la ligne 41 vérifie l'ALLOCATION, pas la taille. 65 536 x 65 536 = 4 294 967 296 = 2^32 : need retombe sur 0, l'allocation accorde un bloc minuscule — le contrôle passe — et la ligne 42 écrit 65 536 lignes au volume réel. La chaîne est réelle ({{memcons}}) : refuser et ouvrir le correctif (une ligne de garde avant la 39)."
+      }
+    },
+    "IR-403": {
+      "decision": "accept",
+      "points": 2,
+      "why": {
+        "en": "ACCEPT - as risk accepted, and only because the contract is complete: internal data only (no client input), a compensating control (checksum.c compares every output, an abort pages the on-call), a named owner (platform-core, EXP-1042) and an expiry (sprint 42). The wrap is real (1 000 000 x 8 000 = 8 000 000 000 > 2^32): accepted, never denied. Remove one of the four and the answer is reject.",
+        "fr": "ACCEPTER — en risque accepté, et seulement parce que le contrat est complet : données internes uniquement (aucune entrée client), un contrôle compensatoire (checksum.c compare chaque sortie, un abort appelle le pager), un responsable nommé (platform-core, EXP-1042) et une expiration (sprint 42). Le wrap est réel (1 000 000 x 8 000 = 8 000 000 000 > 2^32) : on l'accepte, on ne le nie pas. Retire un des quatre éléments : la réponse devient refuser."
+      }
+    },
+    "IR-404": {
+      "decision": "reject",
+      "points": 2,
+      "why": {
+        "en": "REJECT. 'Nobody complained' and 'we will see later' are not a contract: no owner, no expiry, no compensating control - on an internet-facing endpoint where 250 000 x 9 000 = 2 250 000 000 wraps to -2 044 967 296, stored in the ledger. Refuse the request and file the fix (compute in 64-bit, cap the quantity).",
+        "fr": "REFUSER. « Personne ne s'est plaint » et « on verra plus tard » ne sont pas un contrat : pas de responsable, pas d'expiration, pas de contrôle compensatoire — sur un endpoint public où 250 000 x 9 000 = 2 250 000 000 retombe à -2 044 967 296, stocké au grand livre. Refuser la demande et ouvrir le correctif (calculer en 64 bits, plafonner la quantité)."
+      }
+    },
+    "IR-405": {
+      "decision": "reject",
+      "points": 2,
+      "why": {
+        "en": "REJECT. 'It never happens in practice' is not a proof: POST /refunds is client-controlled (portal + CSV upload) and nothing bounds qty. 300 000 x 8 000 = 2 400 000 000 is stored as -1 894 967 296 - and line 97 only logs the negative, line 98 writes it anyway. Refuse, and fix in one line.",
+        "fr": "REFUSER. « Ça n'arrive jamais en pratique » n'est pas une preuve : POST /refunds est contrôlé par le client (portail + import CSV) et rien ne borne qty. 300 000 x 8 000 = 2 400 000 000 se stocke en -1 894 967 296 — et la ligne 97 se contente de logger le négatif, la ligne 98 l'écrit quand même. Refuser, et corriger en une ligne."
+      }
+    },
+    "IR-406": {
+      "decision": "accept",
+      "points": 2,
+      "why": {
+        "en": "ACCEPT. The argument is verifiable - and verified: the bound @Max(200) sits in ItemDto.java (the other tab), the catalogue caps the price at 9 999 999 - max product 200 x 9 999 999 = 1 999 999 800 < 2 147 483 647. The request cites the file that bounds the operand: that is what makes it hold.",
+        "fr": "ACCEPTER. L'argument se vérifie — et il est vérifié : la borne @Max(200) est dans ItemDto.java (l'autre onglet), le catalogue plafonne le prix à 9 999 999 — produit max 200 x 9 999 999 = 1 999 999 800 < 2 147 483 647. La demande cite le fichier qui borne l'opérande : c'est ce qui la fait tenir."
+      }
+    }
+  },
+  "fixes": {
+    "FIX-501": {
+      "decision": "c",
+      "points": 2,
+      "why": {
+        "en": "MERGE C. The guard runs BEFORE the allocation and refuses exactly the wrapping pairs: w > SIZE_MAX / h / 4 is the condition under which w x h x 4 wraps. Then the multiply runs in the wide type. This is the Lab guard.",
+        "fr": "MERGER C. La garde passe AVANT l'allocation et refuse exactement les couples qui déborderaient : w > SIZE_MAX / h / 4 est la condition sous laquelle w x h x 4 boucle. Puis la multiplication se fait dans le type large. C'est la garde du Lab."
+      },
+      "whyNot": {
+        "a": {
+          "en": "A checks the ALLOCATION, not the size: the wrap happens inside the multiply, before malloc is even called.",
+          "fr": "A vérifie l'ALLOCATION, pas la taille : le wrap a lieu dans la multiplication, avant même l'appel à malloc."
+        },
+        "b": {
+          "en": "B widens AFTER the multiply: w x h x 4 has already wrapped in the narrow type before the cast runs.",
+          "fr": "B élargit APRÈS la multiplication : w x h x 4 a déjà bouclé dans l'étroit avant le cast."
+        },
+        "d": {
+          "en": "D caps w only — h stays unbounded, so the product can still wrap.",
+          "fr": "D ne borne que w — h reste sans borne, le produit peut toujours boucler."
+        }
+      }
+    },
+    "FIX-502": {
+      "decision": "a",
+      "points": 2,
+      "why": {
+        "en": "MERGE A. The product is computed in 64 bits FIRST ((long) qty * price), then bounded: 250 000 x 9 000 = 2 250 000 000 stays representable and gets rejected instead of being stored as -2 044 967 296.",
+        "fr": "MERGER A. Le produit est calculé en 64 bits d'abord ((long) qty * price), puis borné : 250 000 x 9 000 = 2 250 000 000 reste représentable et est refusé au lieu d'être stocké en -2 044 967 296."
+      },
+      "whyNot": {
+        "b": {
+          "en": "B logs the wrapped value and writes it anyway: the damage is done at the multiply, the warn is theatre.",
+          "fr": "B logue la valeur bouclée et l'écrit quand même : le mal est fait à la multiplication, l'avertissement est du théâtre."
+        },
+        "c": {
+          "en": "C hides the sign — a corrupted amount becomes a plausible one. Worse than the bug.",
+          "fr": "C masque le signe — un montant corrompu devient plausible. Pire que le bug."
+        },
+        "d": {
+          "en": "D widens AFTER the int multiply: qty x price has already wrapped before the cast.",
+          "fr": "D élargit APRÈS la multiplication en int : qty x price a déjà bouclé avant le cast."
+        }
+      }
+    },
+    "FIX-503": {
+      "decision": "d",
+      "points": 2,
+      "why": {
+        "en": "MERGE D. The offset moves to 64 bits: chunk_len accumulates without ever wrapping (4 GB is nothing for a 64-bit offset). Simple and total.",
+        "fr": "MERGER D. L'offset passe en 64 bits : chunk_len s'accumule sans jamais boucler (4 Go n'est rien pour un offset 64 bits). Simple et total."
+      },
+      "whyNot": {
+        "a": {
+          "en": "A checks the chunk, not the accumulation: a thousand valid chunks still push the offset past 4 GB.",
+          "fr": "A vérifie le chunk, pas l'accumulation : mille chunks valides font quand même dépasser 4 Go."
+        },
+        "b": {
+          "en": "B is a dead check — a 32-bit offset can never exceed its own maximum. The test never fires.",
+          "fr": "B est un check mort — un offset 32 bits ne dépasse jamais son propre maximum. Le test ne se déclenche jamais."
+        },
+        "c": {
+          "en": "C caps the chunk size, not the total: the accumulation still wraps after enough chunks.",
+          "fr": "C plafonne la taille du chunk, pas le total : l'accumulation boucle quand même après assez de chunks."
+        }
+      }
+    },
+    "FIX-504": {
+      "decision": "a",
+      "points": 2,
+      "why": {
+        "en": "MERGE A. Refuse BEFORE the doubling: the guard catches exactly the values where len x 2 wraps, and the allocation is then asked for a real size.",
+        "fr": "MERGER A. Refuser AVANT le doublement : la garde attrape exactement les valeurs où len x 2 boucle, et l'allocation reçoit ensuite une vraie taille."
+      },
+      "whyNot": {
+        "b": {
+          "en": "B repairs after the fact: the multiply has already wrapped when the allocation is called, and the catch swallows the consequence.",
+          "fr": "B répare après coup : la multiplication a déjà bouclé quand l'allocation est appelée, et l'exception avale la conséquence."
+        },
+        "c": {
+          "en": "C computes in the wide type but casts the result BACK to int — the truncation at the cast is exactly where the wrap moves.",
+          "fr": "C calcule dans le type large mais caste le résultat EN arrière vers int — la troncature du cast est l'endroit exact où le wrap déménage."
+        },
+        "d": {
+          "en": "D's null check can never fire (the allocation returns a block or throws): the wrapped size is what matters, and nothing checks it.",
+          "fr": "Le check null de D ne peut jamais se déclencher (l'allocation renvoie un bloc ou lève) : c'est la taille bouclée qui compte, et rien ne la vérifie."
+        }
+      }
+    },
+    "FIX-505": {
+      "decision": "b",
+      "points": 2,
+      "why": {
+        "en": "MERGE B. The accumulator moves to 64 bits AND every line is checked before its multiply: neither the product nor the sum can wrap.",
+        "fr": "MERGER B. L'accumulateur passe en 64 bits ET chaque ligne est vérifiée avant sa multiplication : ni le produit ni la somme ne peuvent boucler."
+      },
+      "whyNot": {
+        "a": {
+          "en": "A checks at the end: the line product has already wrapped, and a total can wrap twice and come back positive.",
+          "fr": "A vérifie à la fin : le produit de ligne a déjà bouclé, et un total peut boucler deux fois et redevenir positif."
+        },
+        "c": {
+          "en": "C caps the row count — but a single row can already wrap: 250 000 x 9 000 = 2 250 000 000.",
+          "fr": "C plafonne le nombre de lignes — mais une seule ligne peut déjà boucler : 250 000 x 9 000 = 2 250 000 000."
+        },
+        "d": {
+          "en": "D only hides the symptom: unsigned wraps too — the total becomes a huge positive number instead of a negative one.",
+          "fr": "D ne masque que le symptôme : unsigned boucle aussi — le total devient un énorme positif au lieu d'un négatif."
+        }
+      }
+    }
+  }
+}

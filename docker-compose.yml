@@ -3,11 +3,15 @@ services:
     build: .
     container_name: sprint-ambassadeur
     ports:
-      - "8080:8080"
-    environment:
-      # Mot de passe plateforme (animateur). Surchargez via .env ou export shell.
-      - APP_PASS=${APP_PASS:-sprint190}
+      - "8081:8080"
     volumes:
+      # state (le conteneur y écrit) + la clé de notation en LECTURE SEULE :
+      # answers.json doit exister à la racine du projet avant `docker compose up`,
+      # sinon l'app démarre en MODE PRACTICE (jouable, non noté, pas de correction)
       - ./data:/app/data
       - ./public:/app/public
+      # le serveur aussi, pour ne plus jamais avoir « nouvelle UI + vieille API » :
+      # un simple `docker compose restart` suffit après une modif de server.js
+      - ./server.js:/app/server.js:ro
+      - ./answers.json:/app/answers.json:ro
     restart: unless-stopped

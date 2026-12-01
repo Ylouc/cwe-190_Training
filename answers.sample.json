@@ -1,0 +1,188 @@
+{
+  "_doc": [
+    "FORMAT DOCUMENTATION — answers.sample.json",
+    "The real answer key ships in the repository under the neutral name",
+    "defaults.json (server-side only: never served to the browser). A local",
+    "plaintext answers.json next to server.js (git-ignored) overrides it, or",
+    "ANSWERS_FILE=... — handy for a facilitator variant.",
+    "PRACTICE=1 (or hiding defaults.json) runs the app in PRACTICE mode:",
+    "everything is playable, nothing is graded, nothing is revealed.",
+    "creates it and prints a passphrase. The devs get the repository, never the",
+    "nothing revealed). At run time the server reads the passphrase from",
+    "Honest limit: anyone holding BOTH the repo and the passphrase can decrypt.",
+    "participant repository. The facilitator distributes answers.json at session start",
+    "(honor system: 'do not open it before the debrief').",
+    "Place it next to server.js, or in DATA_DIR, or point to it with ANSWERS_FILE.",
+    "nothing is graded and no solution is ever revealed.",
+    "",
+    "exercises.<ID>.rule types:",
+    "  {type:'wrapNegative'}                  a*b must be stored negative by int32",
+    "  {type:'wrapZero'}                      a*b must wrap to exactly 0 in uint32",
+    "  {type:'number', value, mode, tol?}     mode: 'floor' | 'exact' | 'tol'",
+    "  {type:'choice', value:'<optionId>'}    optionId comes from content.js EX_META",
+    "exercises.<ID>.explain: {en, fr} — revealed after a correct answer.",
+    "",
+    "alerts.<ID>.risk:    platform priority /1000 — THE ORDERING KEY. Not in",
+    "                          content.js and never shown before submission:",
+    "                          the platform order is this risk, descending.",
+    "alerts.<ID>.why:     {en, fr} — the per-place rationale revealed in the",
+    "                          CORRECTION view (why this alert sits at this position).",
+    "                          Never shipped to the client.",
+    "",
+    "                          Never in content.js and never sent before the",
+    "                          POST /api/validity/correction reveal.",
+    "                          upstream bound, reachability…), revealed in the",
+    "                          correction. Never shipped to the client.",
+    "",
+    "ignore.<ID>.verdict:   'fp' | 'tp'  — THE validity answer for Act 3 (Snyk ignore",
+    "                          requests, ids IGN-301…IGN-306 in content.js IGNORES).",
+    "ignore.<ID>.points:    points for a correct verdict (default 2).",
+    "ignore.<ID>.why:       {en, fr} — 'the request that holds': the proof (false",
+    "                          positive) or the acceptance contract (control, owner,",
+    "                          expiry). Revealed in the correction only.",
+    "The five Act 1 alerts and their priority scores (revealed at the debrief):",
+    "  AL-1082 918 · AL-1042 715 · AL-2101 640 · AL-1063 420 · AL-1055 55",
+    "The six Act 2 issues (ids IGN-301…IGN-306 in content.js IGNORES).",
+    "",
+    "reviews.<ID>.decision: 'accept' | 'reject' — THE lead-dev answer for Act 3",
+    "                          (ignore requests IR-401…IR-406 in content.js REVIEWS).",
+    "                          Never in content.js (`claim` is what the dev says,",
+    "                          not what the lead must answer) and never sent before",
+    "                          the POST /api/review/correction reveal.",
+    "reviews.<ID>.points:    points for a correct decision (default 2).",
+    "reviews.<ID>.why:       {en, fr} — the lead's analysis: why the request holds",
+    "                          (a proof, an acceptance contract) or why it falls",
+    "                          (a fallacy). Revealed in the correction only.",
+    "",
+    "fixes.<ID>.decision: 'a'|'b'|'c'|'d' — THE remediation to merge for Act 4",
+    "                          (5 bugs FIX-501…FIX-505 in content.js FIXES, each with",
+    "                          4 candidate fixes labelled a/b/c/d). Never in content.js.",
+    "fixes.<ID>.points:      points for a correct pick (default 2).",
+    "fixes.<ID>.why:         {en, fr} — why the winning fix holds.",
+    "fixes.<ID>.whyNot:      { a|b|c|d: {en, fr} } — one line per trap (too late,",
+    "                          wrong target, dead check…)."
+  ],
+  "exercises": {
+    "D1": {
+      "points": 2,
+      "rule": {
+        "type": "wrapNegative"
+      },
+      "explain": {
+        "en": "(facilitator text) why a positive product can be stored negative…",
+        "fr": "(texte animateur) pourquoi un produit positif peut être stocké négatif…"
+      }
+    },
+    "D2": {
+      "points": 2,
+      "rule": {
+        "type": "wrapZero"
+      },
+      "explain": {
+        "en": "(facilitator text) why the product can wrap to exactly 0…",
+        "fr": "(texte animateur) pourquoi le produit peut retomber sur 0…"
+      }
+    },
+    "D3": {
+      "points": 2,
+      "rule": {
+        "type": "number",
+        "value": 0,
+        "mode": "floor"
+      },
+      "explain": {
+        "en": "(facilitator text) the largest price before overflow…",
+        "fr": "(texte animateur) le plus gros prix avant overflow…"
+      }
+    },
+    "D4": {
+      "points": 2,
+      "rule": {
+        "type": "choice",
+        "value": "<optionId>"
+      },
+      "explain": {
+        "en": "(facilitator text) which wraparound is intentional…",
+        "fr": "(texte animateur) quel dépassement est intentionnel…"
+      }
+    },
+    "D5": {
+      "points": 2,
+      "rule": {
+        "type": "choice",
+        "value": "<optionId>"
+      },
+      "explain": {
+        "en": "(facilitator text) why a short buffer kills the crypto…",
+        "fr": "(texte animateur) pourquoi un buffer trop court tue la crypto…"
+      }
+    }
+  },
+  "alerts": {
+    "AL-1042": {
+      "risk": 0,
+      "verdict": "fix-p1",
+      "why": {
+        "en": "(facilitator text)",
+        "fr": "(texte animateur)"
+      }
+    },
+    "AL-2102": {
+      "risk": 0,
+      "verdict": "dup",
+      "dupOf": "AL-2101",
+      "why": {
+        "en": "(facilitator text)",
+        "fr": "(texte animateur)"
+      }
+    },
+    "_doc_ids": "…one entry per alert id defined in content.js ALERTS…"
+  },
+  "ignore": {
+    "IGN-301": {
+      "verdict": "<fp|tp>",
+      "points": 2,
+      "why": {
+        "en": "(facilitator text) the request that holds…",
+        "fr": "(texte animateur) la demande qui tient…"
+      }
+    },
+    "_doc_ids": "…one entry per issue id defined in content.js IGNORES…"
+  },
+  "reviews": {
+    "IR-401": {
+      "decision": "<accept|reject>",
+      "points": 2,
+      "why": {
+        "en": "(facilitator text) the lead's analysis…",
+        "fr": "(texte animateur) l'analyse du lead…"
+      }
+    },
+    "_doc_ids": "…one entry per request id defined in content.js REVIEWS…"
+  },
+  "fixes": {
+    "FIX-501": {
+      "decision": "<a|b|c|d>",
+      "points": 2,
+      "why": {
+        "en": "(facilitator text) why the fix holds…",
+        "fr": "(texte animateur) pourquoi le correctif tient…"
+      },
+      "whyNot": {
+        "a": {
+          "en": "…",
+          "fr": "…"
+        },
+        "b": {
+          "en": "…",
+          "fr": "…"
+        },
+        "c": {
+          "en": "…",
+          "fr": "…"
+        }
+      }
+    },
+    "_doc_ids": "…one entry per bug id defined in content.js FIXES…"
+  }
+}

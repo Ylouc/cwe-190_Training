@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ambassador Sprint — Understanding CWE-190</title>
+<title>Ambassador Sprint — CWE-190</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f5c518'/%3E%3Cpath d='M0 0h32v32H0z' fill='none' stroke='%23101828' stroke-width='2'/%3E%3Ctext x='16' y='22' font-size='13' text-anchor='middle' fill='%23101828' font-family='monospace' font-weight='bold'%3E190%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="/style.css">
 </head>
@@ -12,298 +12,341 @@
 <header class="top">
   <div class="brand">
     <span class="logo">⬢</span>
-    <div class="brand-txt"><b>Ambassador Sprint</b><span>CWE-190 · Training · <span style="font-family:ui-monospace,Consolas,monospace">v0.2.8</span></span></div>
+    <div class="brand-txt"><b>Ambassador Sprint</b><span id="brand-sub">CWE-190 · Training · v__APP_VERSION__</span></div>
   </div>
   <nav class="tabs">
-    <button class="tab on" data-tab="a0"><span>0</span> Understand</button>
-    <button class="tab locked" disabled title="Next iteration">🔒 Triage</button>
-    <button class="tab locked" disabled title="Next iteration">🔒 FP</button>
-    <button class="tab locked" disabled title="Next iteration">🔒 Acceptances</button>
-    <button class="tab locked" disabled title="Next iteration">🔒 Fix sprint</button>
+    <button class="tab on" data-act="a0"><span class="num">0</span> <span data-i18n="tab.understand">Understand</span></button>
+    <button class="tab" data-act="a1"><span class="num">1</span> <span data-i18n="tab.triage">Priorisation</span></button>
+    <button class="tab" data-act="a2"><span class="num">2</span> <span data-i18n="tab.ignore">Ignore request</span></button>
+    <button class="tab" data-act="a3"><span class="num">3</span> <span data-i18n="tab.review">Lead review</span></button>
+    <button class="tab" data-act="a4"><span class="num">4</span> <span data-i18n="tab.fix">Sprint fix</span></button>
+    <button class="tab locked" id="tab-a5" disabled data-act="a5" data-i18n-title="a5.tabTip"><span class="num">5</span> <span class="tablock">🔒</span> <span data-i18n="tab.bilan">Recap</span></button>
   </nav>
   <div class="hright">
     <span class="api-dot" id="api-dot" title="Server connection"></span>
-    <button id="name-chip" class="ghost" title="Change your name (in the hero below)">👤 <span id="name-val">—</span></button>
-    <div class="score" id="score-chip" title="Your confidence score — managed by the server">🎓<div class="sbar"><div id="conf-fill"></div></div><b id="conf-val">—</b></div>
-    <button id="btn-theme" class="ghost" title="Switch light/dark">☀</button>
-    <button id="btn-plat" class="ghost plat-btn" title="Unlock the platform (facilitator)">🔐 Platform</button>
+    <button id="name-chip" class="ghost" data-i18n-title="chip.nameTitle">👤 <span id="name-val">—</span></button>
+    <div class="score" id="score-chip" data-i18n-title="chip.scoreTitle">🎓<div class="sbar"><div id="conf-fill"></div></div><b id="conf-val">—</b></div>
+    <div class="codesel" role="group" data-i18n-title="btn.codeLang">
+      <button data-cl="c" class="on">C</button><button data-cl="java">Java</button><button data-cl="cs">C#</button>
+    </div>
+    <button id="btn-lang" class="ghost" title="Switch language">🇫🇷</button>
+    <button id="btn-theme" class="ghost" data-i18n-title="btn.theme">☀</button>
   </div>
 </header>
 
 <main>
 
-<!-- ================= HERO ================= -->
-<section class="hero">
-  <div class="sheet-meta" aria-hidden="true">
-    <span>Training sheet · CWE-190</span>
-    <span>Act 00 — Understand</span>
-    <span>Scale 1:1 · Rev 0.2.8</span>
-    <span>Sheet 01 / 06</span>
-  </div>
-  <div class="hero-l">
-    <h1>Understand <span class="u">CWE-190</span></h1>
-    <p>A vulnerability is understood by <b>triggering it</b>. Start with the incident below — 2 minutes of story — then the tools become obvious.</p>
-    <div class="heroname">
-      <input id="inp-name" placeholder="Your name (e.g. Gas)" maxlength="40">
-      <button id="btn-name" class="solid">Save</button>
-    </div>
-    <div id="hero-greet" class="greet"></div>
-  </div>
-  <div class="hero-r">
-    <div class="ring-card">
-      <svg class="ring" viewBox="0 0 96 96">
-        <circle cx="48" cy="48" r="40" fill="none" stroke="var(--ring-bg)" stroke-width="9"/>
-        <circle id="ring-arc" cx="48" cy="48" r="40" fill="none" stroke="var(--ring)" stroke-width="9"
-                stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3" transform="rotate(-90 48 48)"/>
-        <text x="48" y="45" text-anchor="middle" class="ring-n" id="ring-n">0</text>
-        <text x="48" y="61" text-anchor="middle" class="ring-d">/5 challenges</text>
-      </svg>
-      <span class="ring-lab">Progress</span>
-    </div>
-    <div class="confcard">
-      <span>Confidence</span>
-      <div class="cbar"><div id="conf-fill2" style="width:50%"></div></div>
-      <b id="hero-conf">—</b>
-      <button id="btn-reset" class="ghost2">↻ Reset my score</button>
-    </div>
-  </div>
+<!-- ================= ACT 0 ================= -->
+<div id="act-a0">
+
+<section id="a0" class="mod lab-mode">
+  <div id="a0-scene"></div>
 </section>
 
+<!-- legacy Act 0 modules — set aside (hidden), demolished at lot 7 -->
+<div id="a0-legacy" hidden>
+
 <nav class="steppath">
-  <a href="#m0"><b>0</b> The incident</a>
-  <a href="#m1"><b>1</b> The register</a>
-  <a href="#m2"><b>2</b> The allocation</a>
-  <a href="#m3"><b>3</b> Proof from the wild</a>
-  <a href="#m4"><b>4</b> Exercises</a>
-  <a href="#parcours"><b>★</b> Learning path</a>
+  <a href="#m0"><b>0</b> <span data-i18n="step.incident">The incident</span></a>
+  <a href="#m1"><b>1</b> <span data-i18n="step.register">The register</span></a>
+  <a href="#m2"><b>2</b> <span data-i18n="step.alloc">The allocation</span></a>
+  <a href="#m3"><b>3</b> <span data-i18n="step.proof">Proof from the wild</span></a>
+  <a href="#m4"><b>4</b> <span data-i18n="step.exercises">Exercises</span></a>
+  <a href="#parcours"><b>★</b> <span data-i18n="step.path">Learning path</span></a>
 </nav>
 
-<!-- ================= M0 : THE INCIDENT (STORY) ================= -->
+<!-- ---------- M0 : the incident ---------- -->
 <section id="m0" class="mod m-incident">
   <header class="mhead">
     <span class="mnum">0</span>
-    <div><h2>Friday's incident</h2><p>Context first, mechanics second. Four screens, nothing to type.</p></div>
+    <div><h2 data-i18n="m0.h">Friday's incident</h2><p data-i18n="m0.p">Context first, mechanics second.</p></div>
   </header>
   <div class="story">
-    <div class="story-frame" id="story-frame"></div>
-    <div class="story-nav">
-      <button id="story-prev" class="ghost2" disabled>← Back</button>
-      <div class="dots" id="story-dots"></div>
-      <button id="story-next" class="solid">Next →</button>
-    </div>
+    <div class="car-story" id="story-car"></div>
   </div>
   <details class="binary m0-ref" id="m0-refresher">
-    <summary><span class="ref-tag">Refresher · optional</span> 📊 Binary &amp; the sign — 30 seconds</summary>
+    <summary><span class="ref-tag" data-i18n="m0.refTag">Refresher · optional</span> <span data-i18n="m0.refTitle">📊 Binary &amp; the sign</span></summary>
     <div class="bbody">
       <div class="bin-fresh"></div>
-      <p style="margin:10px 0 0">The 32-bit register of this page is the <b>same machine</b>, scaled up: bit 31 is the sign bit, and any stored value ≥ 2 147 483 648 is read as <b>value − 2^32</b> — the wrap that flipped the invoice negative in the incident.</p>
+      <p style="margin:10px 0 0" data-i18n-html="m0.refClose"></p>
     </div>
   </details>
-  <a class="cta" href="#m1">Next — the register →</a>
+  <a class="cta" href="#m1" data-i18n="m0.cta">Next — the register →</a>
 </section>
 
-<!-- ================= M1 : THE REGISTER ================= -->
+<!-- ---------- M1 : the register (guided) ---------- -->
 <section id="m1" class="mod m-blue">
   <header class="mhead">
     <span class="mnum">1</span>
-    <div><h2>The integer register</h2><p>The CPU computes the exact product. The type you pick, it <b>truncates</b>. Drag the sliders and watch the bits.</p></div>
+    <div><h2 data-i18n="m1.h">The integer register</h2><p data-i18n-html="m1.p"></p></div>
   </header>
-  <div class="directive">① Play the two scenarios. ② Then drag the sliders past 2^31. ③ Watch bit 31 turn red — that's the sign flipping.</div>
-  <div class="ctrls">
-    <div class="crow">
-      <label>quantity <span class="unit">units</span></label>
-      <input type="range" id="s-q" min="1" max="2000" value="215">
-      <input type="text" id="n-q" class="mono small" value="215" inputmode="numeric">
+
+  <div class="guided" id="g1wrap">
+    <div class="gbar">
+      <span class="gstep" id="g1-stepn"></span>
+      <div class="gdots" id="g1-steps"></div>
     </div>
-    <div class="crow">
-      <label>unit price <span class="unit">cents</span></label>
-      <input type="range" id="s-p" min="100" max="9999999" step="1" value="9999999">
-      <input type="text" id="n-p" class="mono small" value="9999999" inputmode="numeric">
+    <div class="ginstr" id="g1-instr"></div>
+
+    <div class="ctrls">
+      <div class="crow">
+        <label><span data-i18n="m1.qlab">quantity</span> <span class="unit" data-i18n="m1.unit">units</span></label>
+        <input type="range" id="s-q" min="1" max="2000" value="215">
+        <input type="text" id="n-q" class="mono small" value="215" inputmode="numeric">
+      </div>
+      <div class="crow">
+        <label><span data-i18n="m1.plab">unit price</span> <span class="unit" data-i18n="m1.cents">cents</span></label>
+        <input type="range" id="s-p" min="100" max="9999999" step="1" value="9999999">
+        <input type="text" id="n-p" class="mono small" value="9999999" inputmode="numeric">
+      </div>
+      <div class="crow typecrow">
+        <label data-i18n="m1.typeLab">Register type</label>
+        <div class="seg" id="type-seg">
+          <button data-t="i32" class="on" data-i18n-html="m1.t.i32">int 32</button>
+          <button data-t="u32" data-i18n-html="m1.t.u32">uint32</button>
+          <button data-t="i64" data-i18n-html="m1.t.i64">long 64</button>
+        </div>
+        <div class="scen">
+          <button class="chip-scen" data-scen="facture" data-i18n="m1.scen1">▶ The negative invoice</button>
+          <button class="chip-scen" data-scen="prod64" data-i18n="m1.scen2">▶ The type that protects</button>
+        </div>
+      </div>
     </div>
-    <div class="crow typecrow">
-      <label>Register type</label>
-      <div class="seg" id="type-seg">
-        <button data-t="i32" class="on">int 32 <small>signed</small></button>
-        <button data-t="u32">uint32 <small>size_t</small></button>
-        <button data-t="i64">long 64 <small>signed</small></button>
+
+    <div class="bitswrap">
+      <div class="bcap" id="bits-cap"></div>
+      <div class="bits" id="bits"></div>
+      <div class="blegend">
+        <span class="l1" data-i18n="m1.legend1">bit set</span>
+        <span class="l2" data-i18n="m1.legend2">bit 31 = sign</span>
+        <span class="l3" data-i18n="m1.legend3">lost bits (mod 2³²)</span>
       </div>
-      <div class="scen">
-        <button class="chip-scen" data-scen="facture">▶ The negative invoice</button>
-        <button class="chip-scen" data-scen="prod64">▶ The type that protects</button>
-      </div>
+    </div>
+
+    <div class="rgrid">
+      <div class="rbox"><span data-i18n="m1.r.exact">Exact mathematical product</span><b id="r-exact">—</b></div>
+      <div class="rbox" id="rb-stored"><span data-i18n="m1.r.stored">What the machine stores</span><b id="r-stored">—</b></div>
+      <div class="rbox"><span data-i18n="m1.r.hex">Register in hex</span><b id="r-hex" class="mono">—</b></div>
+      <div class="rbox" id="rb-inv"><span data-i18n="m1.r.invoice">The invoice in €</span><b id="r-invoice">—</b></div>
+    </div>
+    <div id="calc-verdict" class="verdict"></div>
+
+    <div class="gask" id="g1-ask" hidden>
+      <p class="gq" id="g1-q"></p>
+      <div class="gopts" id="g1-qopts"></div>
+      <div class="gfb" id="g1-qfb"></div>
+    </div>
+    <div class="gfoot">
+      <button class="ghost2" id="g1-demo">▶ Show me</button>
+      <span class="gnote" id="g1-note"></span>
+      <button class="solid" id="g1-next" disabled>Next step →</button>
     </div>
   </div>
 
-  <div class="bitswrap">
-    <div class="bcap" id="bits-cap">32-bit register — leftmost is the most significant bit, and <b>bit 31 is the sign bit</b> (in signed int).</div>
-    <div class="bits" id="bits"></div>
-    <div class="blegend"><span class="l1">bit set</span><span class="l2">bit 31 = sign</span><span class="l3">lost bits (mod 2³²)</span></div>
-  </div>
-
-  <div class="rgrid">
-    <div class="rbox"><span>Exact mathematical product</span><b id="r-exact">—</b></div>
-    <div class="rbox" id="rb-stored"><span>What the machine stores</span><b id="r-stored">—</b></div>
-    <div class="rbox"><span>Register in hex</span><b id="r-hex" class="mono">—</b></div>
-    <div class="rbox" id="rb-inv"><span>The invoice in €</span><b id="r-invoice">—</b></div>
-  </div>
-  <div id="calc-verdict" class="verdict"></div>
-  <a class="cta" href="#m2">Next — the allocation →</a>
+  <a class="cta" href="#m2" data-i18n="m1.cta">Next — the allocation →</a>
 </section>
 
-<!-- ================= M2 : THE ALLOCATION ================= -->
+<!-- ---------- M2 : the allocation (guided) ---------- -->
 <section id="m2" class="mod m-green">
   <header class="mhead">
     <span class="mnum">2</span>
-    <div><h2>The <code>malloc(nmemb × itemsize)</code> allocation</h2><p>The heap grants what the <b>truncated register</b> says — not what you need. Resize, the simulation runs by itself; add the guard to stop the bleed.</p></div>
+    <div><h2 data-i18n-html="m2.h">The allocation</h2><p data-i18n-html="m2.p"></p></div>
   </header>
-  <div class="goal">🎯 <b>Goal:</b> make malloc() hand out a block <b>smaller</b> than the data written into it — sizes above 2^32 bytes wrap. Slide, watch, then add the guard.</div>
-  <div class="directive">① Watch one full simulation. ② Slide the sizes until the writes pass the edge. ③ Then add the guard and re-run — same sizes, different ending.</div>
-  <div class="ctrls">
-    <div class="crow">
-      <label>nmemb <span class="unit">rows requested</span></label>
-      <input type="range" id="s-n" min="100" max="200000" step="100" value="42950">
-      <input type="text" id="n-n" class="mono small" value="42950" inputmode="numeric">
+
+  <div class="guided" id="g2wrap">
+    <div class="gbar">
+      <span class="gstep" id="g2-stepn"></span>
+      <div class="gdots" id="g2-steps"></div>
     </div>
-    <div class="crow">
-      <label>itemsize <span class="unit">bytes / row</span></label>
-      <input type="range" id="s-s" min="100" max="200000" step="100" value="100000">
-      <input type="text" id="n-s" class="mono small" value="100000" inputmode="numeric">
-    </div>
-    <div class="crow">
-      <label class="guardlab"><input type="checkbox" id="guard-switch"> <span>Enable the guard <code>if (itemsize && nmemb > SIZE_MAX / itemsize)</code></span></label>
-      <div class="scen right">
-        <button class="chip-scen" data-mscen="fantome">▶ The malloc(0) ghost</button>
-        <button class="chip-scen" data-mscen="garde">▶ The guard that saves</button>
+    <div class="ginstr" id="g2-instr"></div>
+
+    <div class="goal" data-i18n-html="m2.goal"></div>
+
+    <div class="ctrls">
+      <div class="crow">
+        <label><span data-i18n="m2.nmemb">nmemb</span> <span class="unit" data-i18n="m2.rows">rows requested</span></label>
+        <input type="range" id="s-n" min="100" max="200000" step="100" value="42950">
+        <input type="text" id="n-n" class="mono small" value="42950" inputmode="numeric">
+      </div>
+      <div class="crow">
+        <label><span data-i18n="m2.itemsize">itemsize</span> <span class="unit" data-i18n="m2.bpr">bytes / row</span></label>
+        <input type="range" id="s-s" min="100" max="200000" step="100" value="100000">
+        <input type="text" id="n-s" class="mono small" value="100000" inputmode="numeric">
+      </div>
+      <div class="crow">
+        <label class="guardlab"><input type="checkbox" id="guard-switch"> <span data-i18n-html="m2.guard">guard</span></label>
+        <div class="scen right">
+          <button class="chip-scen" data-mscen="fantome" data-i18n="m2.scen1">▶ The malloc(0) ghost</button>
+          <button class="chip-scen" data-mscen="garde" data-i18n="m2.scen2">▶ The guard that saves</button>
+        </div>
       </div>
     </div>
-  </div>
 
-  <div class="mstats">
-    <div class="chip"><span>Exact product</span><b id="c-exact">—</b></div>
-    <div class="chip c-block"><span>Allocated block</span><b id="c-block">—</b></div>
-    <div class="chip c-written"><span>Rows written</span><b id="c-written">—</b></div>
-    <div class="chip c-oob"><span>Written out of block</span><b id="c-oob">—</b></div>
-  </div>
+    <div class="mstats">
+      <div class="chip"><span data-i18n="m2.c.exact">Exact product</span><b id="c-exact">—</b></div>
+      <div class="chip c-block"><span data-i18n="m2.c.block">Allocated block</span><b id="c-block">—</b></div>
+      <div class="chip c-written"><span data-i18n="m2.c.written">Rows written</span><b id="c-written">—</b></div>
+      <div class="chip c-oob"><span data-i18n="m2.c.oob">Written out of block</span><b id="c-oob">—</b></div>
+    </div>
+
+    <div class="codepanel"><div id="m2-code"></div></div>
 
     <div class="heapcard">
-    <div class="hannot">
-      <span>0</span>
-      <span id="h-mid-lab">edge of the block</span>
-      <span id="h-need-lab">need : —</span>
+      <div class="hannot">
+        <span>0</span>
+        <span id="h-mid-lab"></span>
+        <span id="h-need-lab"></span>
+      </div>
+      <div class="heapgrid" id="heap2"></div>
+      <div class="victimwrap" hidden>
+        <div class="vhead"><span data-i18n="m2.victim">victim block</span> <span class="vlab" id="victim-lab"></span></div>
+        <div class="heapgrid" id="heap-victim"></div>
+      </div>
+      <div class="hlegend">
+        <span class="lg1" data-i18n="m2.lg1">allocated · written</span>
+        <span class="lg2" data-i18n="m2.lg2">written beyond the block</span>
+        <span class="lg3" data-i18n="m2.lg3">never reached</span>
+      </div>
+      <div id="alloc-status" class="mono"></div>
     </div>
-    <div class="heapgrid" id="heap2"></div>
-    <div class="hlegend">
-      <span class="lg1">allocated · written</span>
-      <span class="lg2">written beyond the block</span>
-      <span class="lg3">never reached</span>
+
+    <div class="tctl">
+      <button id="btn-play" class="solid accent" data-i18n="m2.play">▶ Simulate</button>
+      <button id="btn-step" class="ghost2" data-i18n="m2.oneIter">⏭ one iteration</button>
+      <button id="btn-mreset" class="ghost2" data-i18n="m2.replay">↻ replay</button>
+      <select id="sel-speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
+      <span class="iter" id="iter-lab"></span>
     </div>
-    <div id="alloc-status" class="mono"></div>
+    <div class="narration" id="narration"></div>
+    <div id="alloc-verdict" class="verdict"></div>
+
+    <div class="gask" id="g2-ask" hidden>
+      <p class="gq" id="g2-q"></p>
+      <div class="gopts" id="g2-qopts"></div>
+      <div class="gfb" id="g2-qfb"></div>
+    </div>
+    <div class="gfoot">
+      <button class="chip-scen" id="btn-malloc">malloc(4000)</button>
+      <button class="ghost2" id="g2-demo">▶ Show me</button>
+      <span class="gnote" id="g2-note"></span>
+      <button class="solid" id="g2-next" disabled>Next step →</button>
+    </div>
   </div>
 
-  <div class="tctl">
-    <button id="btn-play" class="solid accent" title="The heap gets written row by row, slowed down">▶ Simulate</button>
-    <button id="btn-step" class="ghost2" title="Advance one iteration of the write loop">⏭ one iteration</button>
-    <button id="btn-mreset" class="ghost2">↻ replay</button>
-    <select id="sel-speed" title="Simulation speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
-    <span class="iter" id="iter-lab">iteration 0 / —</span>
-  </div>
-  <div class="narration" id="narration"></div>
-  <div id="alloc-verdict" class="verdict"></div>
-  <a class="cta" href="#m3">Next — proof from the wild →</a>
+  <a class="cta" href="#m3" data-i18n="m2.cta">Next — proof from the wild →</a>
 </section>
 
-<!-- ================= M3 : PROOF FROM THE WILD ================= -->
+<!-- ---------- M3 : proof from the wild ---------- -->
 <section id="m3" class="mod m-violet">
   <header class="mhead">
     <span class="mnum">3</span>
-    <div><h2>Proof from the wild</h2><p>Two CVEs living exactly the mechanics you just played.</p></div>
+    <div><h2 data-i18n="m3.h">Proof from the wild</h2><p data-i18n="m3.p"></p></div>
   </header>
-  <div class="directive">Two real stories, one minute each — they will pay off directly in the exercises below.</div>
-  <details class="incident">
-    <summary><span class="itag">CVE-2021-3711</span> OpenSSL — the overflow that shortens the key</summary>
-    <div class="ibody">
-      <p><b>What overflows?</b> In <code>EVP_CipherUpdate</code>, the size computation of the decryption buffer (<code>inl + block</code>) overflows on SM2 curves: the allocated buffer comes out too short.</p>
-      <p><b>Why it's worse than a crash.</b> Decryption silently truncates — a "decrypted" SM2 pair can yield a <b>short session key</b>: the search space drops from ~2^384 to ~2^25, <b>brute-forceable in minutes</b>. No crash, no traces.</p>
-      <p><b>In your backlog.</b> OpenSSL 1.1.1k sits in your base images (AL-2101/2102): the fix is a Platform image rebuild, not your application code.</p>
-    </div>
-  </details>
-  <details class="incident">
-    <summary><span class="itag">CVE-2023-4863</span> libwebp — from wrap to out-of-bounds heap write, exploited at scale</summary>
-    <div class="ibody">
-      <p><b>What overflows?</b> The lossless decoder computes a buffer size from attacker-controlled data (a plain WebP file), without a strict bound → <b>heap overflow</b> (CWE-190 → CWE-787).</p>
-      <p><b>Why every ambassador must know it.</b> Actively exploited at scale in 2023, by simply uploading a hostile file. No authentication, no targeted crash.</p>
-      <p><b>In your backlog.</b> libwebp 1.2.1 is in pdf-service (AL-2107), which processes client uploads — <b>the</b> P1 of the next fix sprint.</p>
-    </div>
-  </details>
-  <details class="incident">
-    <summary><span class="itag">Scanner</span> What the scanner sees… and what it doesn't</summary>
-    <div class="ibody">
-      <p><b>The scanner follows the dataflow</b>: source → computation → sink, and flags arithmetic on inputs not trivially bounded.</p>
-      <p><b>It usually doesn't propagate:</b> canonical guards (<code>if (b && a > SIZE_MAX / b)</code>), masks (<code>&amp; 0x7FFFFFFF</code>), bounds set upstream (DTO validation <code>@Max(200)</code>, <code>bodyParser raw({limit:'1mb'})</code>), or dead code (0 remaining imports).</p>
-      <p><b>Consequence.</b> Most CWE-190 findings in a healthy queue are those 4 families of false positives: you are the one documenting the constraint the machine can't see.</p>
-    </div>
-  </details>
-  <a class="cta" href="#m4">Next — the exercises →</a>
+  <div class="directive" data-i18n="m3.directive"></div>
+  <div id="cve-list"></div>
+  <a class="cta" href="#m4" data-i18n="m3.cta">Next — the exercises →</a>
 </section>
 
-<!-- ================= M4 : EXERCISES ================= -->
+<!-- ---------- M4 : exercises ---------- -->
 <section id="m4" class="mod m-amber">
   <header class="mhead">
     <span class="mnum">4</span>
-    <div><h2>Exercises (5 challenges = +10 confidence)</h2><p>Validated by the server — your answers count, and nobody can read the solutions in the page source. Every success adds to your score.</p></div>
+    <div><h2 data-i18n="m4.h">Exercises</h2><p data-i18n="m4.p"></p></div>
   </header>
-  <div class="directive">Five challenges, +2 each, hints under every prompt — your answers are checked by the server.</div>
+  <div class="directive" data-i18n="m4.directive"></div>
+  <div class="practice-note" id="practice-note" hidden></div>
   <div id="ex-list"></div>
-  <a class="cta" href="#parcours">Done — check your learning path →</a>
+  <a class="cta" href="#parcours" data-i18n="m4.cta">Done — check your learning path →</a>
 </section>
 
-<!-- ================= LEARNING PATH ================= -->
+<!-- ---------- learning path ---------- -->
 <section id="parcours" class="mod m-path">
   <header class="mhead">
     <span class="mnum">🧭</span>
-    <div><h2>Ambassador path</h2><p>Every act is <b>played</b> — Act 0 is here; the following ones run in a facilitated workshop.</p></div>
+    <div><h2 data-i18n="path.h">Ambassador path</h2><p data-i18n-html="path.p"></p></div>
   </header>
   <ol class="path">
-    <li><span class="stnum">0</span><div class="pt">Act 0 · Understand the flaw <span class="stag here" id="path0-state">in progress</span></div><div class="pd">This page: the incident, the register, the allocation, 5 server-validated challenges.</div></li>
-    <li><span class="stnum">1</span><div class="pt">Act 1 · Alert triage <span class="stag next">next iteration</span></div><div class="pd">Eight inbound alerts, a 12-hour budget, the SLA: decide, deduplicate, choose where to dig.</div></li>
-    <li><span class="stnum">2</span><div class="pt">Act 2 · The challenged false positive <span class="stag next">workshop</span></div><div class="pd">Code analysis, line-level proof, writing an FP ticket that holds.</div></li>
-    <li><span class="stnum">3</span><div class="pt">Act 3 · Acceptance review <span class="stag next">workshop</span></div><div class="pd">The contract: expiry, compensating control, named owner, review — or an argued refusal.</div></li>
-    <li><span class="stnum">4</span><div class="pt">Act 4 · Fix sprint <span class="stag next">workshop</span></div><div class="pd">8 dev-days: place the fixes that matter, set priorities, write the ticket.</div></li>
+    <li><span class="stnum">0</span><div class="pt"><span data-i18n="path.a0">Act 0</span> <span class="stag here" id="path0-state"></span></div><div class="pd" data-i18n="path.a0d"></div></li>
+    <li><span class="stnum">1</span><div class="pt"><span data-i18n="path.a1">Act 1</span> <span class="stag here" id="path1-state"></span></div><div class="pd" data-i18n="path.a1d"></div></li>
+    <li><span class="stnum">2</span><div class="pt"><span data-i18n="path.a2">Act 2</span> <span class="stag next" data-i18n="path.workshop">workshop</span></div><div class="pd" data-i18n="path.a2d"></div></li>
+    <li><span class="stnum">3</span><div class="pt"><span data-i18n="path.a3">Act 3</span> <span class="stag next" data-i18n="path.workshop">workshop</span></div><div class="pd" data-i18n="path.a3d"></div></li>
+    <li><span class="stnum">4</span><div class="pt"><span data-i18n="path.a4">Act 4</span> <span class="stag next" data-i18n="path.workshop">workshop</span></div><div class="pd" data-i18n="path.a4d"></div></li>
   </ol>
 </section>
 
-<footer class="foot">
-  SafeCode Ambassador training · fictional context, real CVEs correctly described · your answers are validated server-side.
-</footer>
+</div><!-- /a0-legacy -->
+
+</div><!-- /act-a0 -->
+
+<!-- ================= ACT 1 : triage ================= -->
+<div id="act-a1" hidden>
+<section id="a1" class="mod lab-mode">
+  <div id="a1-scene"></div>
+</section>
+</div><!-- /act-a1 -->
+
+<!-- ================= ACT 2 : validity — FP or TP? ================= -->
+<div id="act-a2" hidden>
+<section id="a2" class="mod lab-mode">
+  <div id="a2-scene"></div>
+</section>
+</div><!-- /act-a2 -->
+
+<!-- ================= ACT 3 : ignore requests ================= -->
+<div id="act-a3" hidden>
+<section id="a3" class="mod lab-mode">
+  <div id="a3-scene"></div>
+</section>
+</div><!-- /act-a3 -->
+
+<!-- ================= ACT 4 : sprint fix ================= -->
+<div id="act-a4" hidden>
+<section id="a4" class="mod lab-mode">
+  <div id="a4-scene"></div>
+</section>
+</div><!-- /act-a4 -->
+
+<!-- ================= ACT 5 : bilan (recap) ================= -->
+<div id="act-a5" hidden>
+<section id="a5" class="mod lab-mode">
+  <div id="a5-recap"></div>
+</section>
+</div><!-- /act-a5 -->
+
+<footer class="foot" data-i18n="foot">SafeCode Ambassador training</footer>
 
 </main>
 
-<!-- ================= Platform drawer ================= -->
-<aside id="plat-drawer" class="plat" hidden>
-  <header>
-    <h2>🔓 Platform mode</h2>
-    <button id="plat-close" class="ghost2">✕</button>
-  </header>
-  <div id="plat-body" class="pbody"></div>
-</aside>
-
-<!-- ================= Unlock modal ================= -->
-<div id="unlock-modal" class="modal" hidden>
-  <div class="mbox">
-    <h2>Unlock the platform</h2>
-    <p>Facilitator password (served by the backend, configurable via <code>APP_PASS</code>). Severities, risk scores and solutions are only visible here.</p>
-    <input id="unlock-pass" type="password" placeholder="Facilitator password…" autocomplete="off">
+<!-- ================= Identity modal ================= -->
+<div id="name-modal" class="modal" hidden>
+  <div class="mbox plain">
+    <h2 data-i18n="name.h">Your name</h2>
+    <p data-i18n="name.p">Shown on your result card and in the facilitator debrief.</p>
+    <input id="inp-name" data-i18n-ph="hero.namePh" maxlength="40">
     <div class="mrow">
-      <button id="btn-unlock" class="solid">Unlock</button>
-      <button id="unlock-close" class="ghost2">Cancel</button>
+      <button id="btn-name" class="solid" data-i18n="hero.save">Save</button>
+      <button id="name-close" class="ghost2" data-i18n="name.close">Close</button>
     </div>
-    <div id="unlock-err" class="uerr"></div>
+    <button id="btn-reset" class="ghost2 resetline" data-i18n="hero.reset">↻ Reset my score</button>
   </div>
 </div>
 
 <div id="toast" class="toast"></div>
 
+<script src="/math.js"></script>
+<script src="/codelang.js"></script>
+<script src="/grade.js"></script>
+<script src="/i18n.js"></script>
+<script src="/content.js"></script>
+<script src="/carousel.js"></script>
+<script src="/datapath.js"></script>
 <script src="/app.js"></script>
+<script src="/act0.js"></script>
+<script src="/act0scene.js"></script>
+<script src="/act1.js"></script>
+<script src="/act2.js"></script>
+<script src="/act3.js"></script>
+<script src="/act4.js"></script>
 <script src="/ui.js"></script>
 </body>
 </html>
