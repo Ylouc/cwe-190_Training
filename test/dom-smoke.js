@@ -187,7 +187,7 @@ const A2_IDS = ["IGN-301", "IGN-302", "IGN-303", "IGN-304", "IGN-305", "IGN-306"
 const LONG = (tag) => tag + " — the guard on lines 88-90 refuses every wrapping pair before the multiply, so the scanner's claim cannot happen; we close as false positive with an intent comment.";
 const A3_IDS = ["IR-401", "IR-402", "IR-403", "IR-404", "IR-405", "IR-406"];
 
-test("smoke — Act 2: the dev's ignore request IS the ticket", async () => {
+test("smoke — Act 2: the dev's qualification IS the ticket", async () => {
   const S = window.ACT2._test;
   const lab = $("a2-lab");
   assert.ok(lab, "Act 2 lab mounts");
@@ -203,7 +203,7 @@ test("smoke — Act 2: the dev's ignore request IS the ticket", async () => {
   const body = row.querySelector(".tbody");
   assert.ok(body.childNodes[0].className.indexOf("ign-card") >= 0, "the request card comes FIRST — above the Snyk issue");
   const cardTxt = text(card).toLowerCase();
-  assert.ok(cardTxt.indexOf("ignore request") >= 0 || cardTxt.indexOf("demande d'ignore") >= 0, "the card announces YOUR request");
+  assert.ok(cardTxt.indexOf("qualification") >= 0, "the card announces YOUR qualification");
   assert.ok(text(row.querySelector(".ign-ref")).toLowerCase().indexOf("issue") >= 0, "the alert is demoted to a reference");
   const ta = card.querySelector(".ign-desc");
   assert.ok(ta, "a real description field");
@@ -217,9 +217,10 @@ test("smoke — Act 2: the dev's ignore request IS the ticket", async () => {
   card.querySelectorAll(".vbtn")[1].dispatch("click", {});
   row = $("a2-lab").querySelector(".trow.open");
   help = text(row.querySelector(".ign-help"));
-  assert.ok(help.indexOf("CONTRACT") >= 0 || help.indexOf("CONTRAT") >= 0, "TP → the acceptance-contract guide");
+  assert.ok(help.indexOf("DECISION") >= 0 || help.indexOf("DÉCISION") >= 0, "TP → the guide asks for the proof AND the decision (fix or accept)");
   let ph = row.querySelector(".ign-desc").getAttribute("placeholder") || "";
-  assert.ok(ph.indexOf("accept the risk") >= 0 || ph.indexOf("accepte le risque") >= 0, "TP → the placeholder asks for control/owner/expiry");
+  assert.ok(ph.indexOf("accept the risk") >= 0 || ph.indexOf("accepter le risque") >= 0, "TP → accept is offered");
+  assert.ok(ph.indexOf("fix") >= 0 || ph.indexOf("corriger") >= 0, "TP → and so is the fix path: nothing is presupposed");
   row.querySelectorAll(".vbtn")[0].dispatch("click", {});
   row = $("a2-lab").querySelector(".trow.open");
   help = text(row.querySelector(".ign-help"));
@@ -251,7 +252,7 @@ test("smoke — Act 2: the dev's ignore request IS the ticket", async () => {
   await S.submit();
   assert.ok(S.state().submitted, "six explicit requests filed");
   const recap = text($("a2-stage"));
-  assert.ok(recap.indexOf("your six ignore requests") >= 0 || recap.indexOf("tes six demandes") >= 0, "the requests panel");
+  assert.ok(recap.indexOf("your six qualifications") >= 0 || recap.indexOf("tes six qualifications") >= 0, "the qualifications panel");
   assert.strictEqual($("a2-stage").querySelectorAll(".ign-doc").length, 6, "six request documents, full width");
   assert.ok(recap.indexOf("the guard on lines 88-90") >= 0, "the dev's description IS the debrief content");
   assert.ok(recap.indexOf("FAKE REQUEST") < 0 && recap.indexOf("DEMANDE FACTICE") < 0, "the model request stays behind the correction");
@@ -264,7 +265,7 @@ test("smoke — Act 2: the dev's ignore request IS the ticket", async () => {
   assert.strictEqual(S.state().locked, true, "opening the correction locks the requests");
   assert.ok($("a2-stage").querySelector(".ign-doc.model"), "the request that holds is shown as a document");
   const corr = text($("a2-stage"));
-  assert.ok(corr.indexOf("the request that holds") >= 0 || corr.indexOf("la demande qui tient") >= 0, "labelled as the model");
+  assert.ok(corr.indexOf("the qualification that holds") >= 0 || corr.indexOf("la qualification qui tient") >= 0, "labelled as the model");
   assert.ok(corr.indexOf("FAKE REQUEST") >= 0 || corr.indexOf("DEMANDE FACTICE") >= 0, "the model request is revealed");
   assert.ok(text($("a2-rail")).indexOf("10/12") >= 0, "the score appears only with the correction");
   assert.strictEqual($("a2-rail").querySelector("[data-retry]"), null, "no rewrite once the correction is open");
