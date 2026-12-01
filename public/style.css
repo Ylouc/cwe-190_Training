@@ -1629,52 +1629,52 @@ main{padding-bottom:0}
 
 /* ---------- the two columns ---------- */
 .lab-grid{
-  display:grid;grid-template-columns:minmax(280px,330px) minmax(0,1fr);
+  display:grid;grid-template-columns:minmax(350px,412px) minmax(0,1fr);
   min-height:calc(100vh - 69px - 78px);
 }
 .lab-rail{
   border-right:2px solid var(--ink);background:var(--card);
-  padding:clamp(20px,2.4vw,34px);
+  padding:clamp(22px,2.6vw,38px);
   overflow-y:auto;display:flex;flex-direction:column;
 }
 .lab-rail-in{margin:auto 0;width:100%}
-.lab-kicker2{font:700 8px var(--mono);text-transform:uppercase;letter-spacing:.18em;color:var(--muted)}
-.lab-h3{margin:8px 0 10px;font:900 clamp(19px,2vw,27px)/1.05 var(--sans);letter-spacing:-.03em}
-.lab-lead{margin:0 0 16px;font-size:13.5px;line-height:1.5;color:var(--ink2)}
+.lab-kicker2{font:700 9.5px var(--mono);text-transform:uppercase;letter-spacing:.18em;color:var(--muted)}
+.lab-h3{margin:9px 0 12px;font:900 clamp(23px,2.2vw,32px)/1.05 var(--sans);letter-spacing:-.03em}
+.lab-lead{margin:0 0 18px;font-size:15.5px;line-height:1.55;color:var(--ink2)}
 .lab-lead b{color:var(--ink)}
 
 /* ---------- the calculation table ---------- */
 .lab-calc{border:1.5px solid var(--ink);background:var(--paper-2);margin-bottom:12px}
 .lab-calc-row{
   display:flex;justify-content:space-between;gap:10px;align-items:baseline;
-  padding:7px 10px;border-bottom:1px solid var(--line2);
-  font:700 9px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+  padding:9px 12px;border-bottom:1px solid var(--line2);
+  font:700 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
 }
 .lab-calc-row:last-child{border-bottom:0}
-.lab-calc-row b{font:800 13px var(--mono);color:var(--ink);white-space:nowrap}
+.lab-calc-row b{font:800 16px var(--mono);color:var(--ink);white-space:nowrap}
 .lab-calc-row.over{background:var(--red-soft)}
 .lab-calc-row.over span,.lab-calc-row.over b{color:var(--bad)}
 .lab-threshold{
-  margin:0 0 14px;padding:7px 9px;border-left:3px solid var(--yellow);
-  background:var(--yellow-soft);font:700 8.5px/1.5 var(--mono);color:var(--ink2);
+  margin:0 0 16px;padding:9px 11px;border-left:4px solid var(--yellow);
+  background:var(--yellow-soft);font:700 10px/1.55 var(--mono);color:var(--ink2);
 }
 
 /* ---------- answers: big numbers, one gesture ---------- */
 .lab-opts{display:flex;flex-direction:column;gap:7px;margin-top:4px}
 .lab-opt{
-  display:flex;align-items:center;gap:10px;width:100%;
+  display:flex;align-items:center;gap:12px;width:100%;
   border:1.5px solid var(--ink);background:var(--card);color:var(--ink);
-  padding:10px 12px;text-align:left;cursor:pointer;
+  padding:12px 14px;text-align:left;cursor:pointer;
   box-shadow:3px 3px 0 rgba(17,24,39,.14);
   transition:transform .12s, background .12s;
 }
 .lab-opt:hover{background:var(--yellow-soft);transform:translate(-1px,-1px)}
-.lab-opt b{font:800 clamp(15px,1.5vw,19px)/1 var(--mono);letter-spacing:-.02em}
+.lab-opt b{font:800 clamp(18px,1.7vw,23px)/1 var(--mono);letter-spacing:-.02em}
 .lab-letter{
-  width:18px;height:18px;display:grid;place-items:center;flex:0 0 auto;
-  border:1.5px solid var(--ink);font:800 8px var(--mono);
+  width:21px;height:21px;display:grid;place-items:center;flex:0 0 auto;
+  border:1.5px solid var(--ink);font:800 9px var(--mono);
 }
-.lab-opt.tall b{font:800 12.5px/1.35 var(--mono);letter-spacing:0}
+.lab-opt.tall b{font:800 14.5px/1.4 var(--mono);letter-spacing:0}
 .lab-opt.good{border-color:var(--good);background:var(--teal-soft)}
 .lab-opt.good .lab-letter{border-color:var(--good);background:var(--good);color:#fff}
 .lab-opt.bad{border-color:var(--bad);background:var(--red-soft)}
@@ -1682,10 +1682,10 @@ main{padding-bottom:0}
 .lab-opt:disabled{cursor:default;transform:none}
 
 .lab-cta{
-  display:block;width:100%;margin-top:12px;
+  display:block;width:100%;margin-top:14px;
   border:2px solid var(--ink);background:var(--yellow);color:#111827;
-  padding:12px 14px;text-align:center;cursor:pointer;
-  font:800 11px var(--mono);text-transform:uppercase;letter-spacing:.12em;
+  padding:14px 16px;text-align:center;cursor:pointer;
+  font:800 13px var(--mono);text-transform:uppercase;letter-spacing:.12em;
   box-shadow:4px 4px 0 var(--hard);
   transition:transform .12s;
 }
@@ -1694,16 +1694,16 @@ main{padding-bottom:0}
 .lab-cta.ghost-cta:hover{background:var(--yellow)}
 
 .lab-fb{
-  margin-top:12px;padding:10px 12px;
-  font-size:12.5px;line-height:1.5;
+  margin-top:14px;padding:12px 14px;
+  font-size:14px;line-height:1.55;
   border-left:4px solid var(--line2);background:var(--paper-2);
 }
 .lab-fb.good{border-left-color:var(--good);background:var(--teal-soft);color:var(--ink)}
 .lab-fb.bad{border-left-color:var(--bad);background:var(--red-soft);color:var(--ink)}
-.lab-fb.hint{border-left-color:var(--yellow);background:var(--yellow-soft);color:var(--ink2);font-size:12px}
-.lab-why{margin-top:9px;font-size:11.5px;line-height:1.55;color:var(--muted)}
+.lab-fb.hint{border-left-color:var(--yellow);background:var(--yellow-soft);color:var(--ink2);font-size:13px}
+.lab-why{margin-top:10px;font-size:13px;line-height:1.6;color:var(--muted)}
 .lab-hint{
-  margin:9px 0 0;font:700 8.5px var(--mono);text-transform:uppercase;
+  margin:10px 0 0;font:700 9.5px var(--mono);text-transform:uppercase;
   letter-spacing:.1em;color:var(--muted);text-align:center;
 }
 
@@ -1713,8 +1713,8 @@ main{padding-bottom:0}
   border:1.5px solid var(--ink);padding:8px 10px;background:var(--paper-2);
   display:flex;flex-direction:column;gap:3px;
 }
-.lab-vars i{font:700 8px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-style:normal}
-.lab-vars b{font:800 14px var(--mono)}
+.lab-vars i{font:700 9px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-style:normal}
+.lab-vars b{font:800 17px var(--mono)}
 .lab-vars .buf{border-color:var(--teal-solid);background:var(--teal-soft)}
 .lab-vars .row{border-color:var(--yellow);background:var(--yellow-soft)}
 
@@ -1732,9 +1732,9 @@ main{padding-bottom:0}
   border-left:5px solid var(--yellow);background:var(--yellow-soft);
 }
 .lab-takeaway span{font:700 8px var(--mono);text-transform:uppercase;letter-spacing:.16em;color:var(--muted)}
-.lab-takeaway p{margin:6px 0 0;font-size:12.5px;line-height:1.55;color:var(--ink)}
-.lab-done{margin-top:10px;font:800 9px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--good)}
-.lab-nextlab{margin:8px 0 0;font:700 8.5px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.lab-takeaway p{margin:6px 0 0;font-size:14px;line-height:1.55;color:var(--ink)}
+.lab-done{margin-top:12px;font:800 10.5px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--good)}
+.lab-nextlab{margin:9px 0 0;font:700 9.5px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
 
 /* ---------- the stage (the object of study) ---------- */
 .lab-stage{
@@ -1885,7 +1885,7 @@ main{padding-bottom:0}
 
 /* ---------- responsive: the rail stacks above the stage ---------- */
 @media (max-width:1100px){
-  .lab-grid{grid-template-columns:280px minmax(0,1fr)}
+  .lab-grid{grid-template-columns:350px minmax(0,1fr)}
   .lab-step em{display:none}
   .lab-step{padding:6px}
 }
@@ -1932,9 +1932,9 @@ main{padding-bottom:0}
 
 /* read-progress dots in the rail */
 .tread{display:flex;align-items:center;gap:5px;margin:0 0 14px}
-.tdot{width:14px;height:8px;border:1.5px solid var(--ink);background:var(--paper-2)}
+.tdot{width:17px;height:10px;border:1.5px solid var(--ink);background:var(--paper-2)}
 .tdot.on{background:var(--teal-solid)}
-.tnote{margin-left:6px;font:700 8.5px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.tnote{margin-left:7px;font:700 9.5px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
 
 /* ---------- the ticket list ---------- */
 .tlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
