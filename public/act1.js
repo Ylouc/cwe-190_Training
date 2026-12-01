@@ -28,6 +28,7 @@
   let result = null, submitted = false;
   let view = "debrief";             // "debrief" | "correction"
   let locked = false;               // opening the correction locks the ranking
+  let practice = false;             // no key on this instance
 
   /* ---------------- utils ---------------- */
   function esc(s) {
@@ -106,17 +107,18 @@
     if (!order) order = AL.map(a => a.id);        // arrival order (never the answer)
     paintTop();
     paintRail();
-    if (submitted && result) (view === "correction" ? paintCorrection() : paintRecap());
+    if (submitted) (view === "correction" && result ? paintCorrection() : paintRecap());
     else paintList();
   }
 
   /* ---------------- top bar ---------------- */
   function paintTop() {
-    const metric = submitted && result
-      ? (result.practice
-        ? "<span class='lab-metric'>" + esc(t("a1.practice").split("—")[0].trim()) + "</span>"
-        : "<span class='lab-metric metric-ok'>" + esc(t("a1.score", { t: result.total, m: result.max })) + "</span>")
-      : "<span class='lab-metric'>" + esc(t("a1.read")) + " " + readCount() + "/5</span>";
+    const revealed = result && typeof result.total === "number";
+    const metric = revealed
+      ? "<span class='lab-metric metric-ok'>" + esc(t("a1.score", { t: result.total, m: result.max })) + "</span>"
+      : (submitted
+        ? "<span class='lab-metric'>" + esc(t("a1.submittedChip")) + "</span>"
+        : "<span class='lab-metric'>" + esc(t("a1.read")) + " " + readCount() + "/5</span>");
     top.innerHTML =
       "<div class='lab-brand'>"
       +   "<span class='lab-kicker'>" + esc(t("a1.kicker")) + "</span>"
@@ -131,8 +133,9 @@
   function paintRail() {
     const dots = AL.map(a => "<i class='tdot" + (opened[a.id] ? " on" : "") + "'></i>").join("");
     let bottom;
-    if (submitted && result) {
-      const score = result.practice ? "" : "<div class='lab-done'>" + esc(t("a1.score", { t: result.total, m: result.max })) + "</div>";
+    if (submitted) {
+      const score = (result && typeof result.total === "number")
+        ? "<div class='lab-done'>" + esc(t("a1.score", { t: result.total, m: result.max })) + "</div>" : "";
       if (view === "correction") {
         bottom = score
           + "<button class='lab-cta ghost-cta' data-debrief='1'>" + esc(t("a1.backDebrief")) + "</button>"
@@ -165,10 +168,7 @@
     const rb = rail.querySelector("[data-retry]");
     if (rb) rb.addEventListener("click", () => reset());
     const cb = rail.querySelector("[data-correction]");
-    if (cb) cb.addEventListener("click", () => {
-      if (result && result.practice) { showReason("a1.corrPractice"); return; }
-      openCorrection();
-    });
+    if (cb) cb.addEventListener("click", () => openCorrection());
     const db = rail.querySelector("[data-debrief]");
     if (db) db.addEventListener("click", () => { view = "debrief"; render(); });
   }
@@ -301,7 +301,7 @@
 
   /* ---------------- submit + recap ---------------- */
   async function submit() {
-    if (submitted && result) return;
+    if (submitted) return;
     if (readCount() < AL.length) { showReason("a1.readAll"); return; }
     const btn = rail.querySelector("[data-submit]");
     if (btn) { btn.disabled = true; btn.textContent = t("a1.submitting"); }
@@ -311,41 +311,43 @@
     });
     if (btn) { btn.disabled = false; btn.textContent = t("a1.submit"); }
     const d = r.data || {};
-    if (d.graded === false) {
-      /* practice: no answer key — no platform order is revealed */
-      result = {
-        practice: true,
-        per: order.map((id, i) => ({ id, you: i + 1, platform: null, delta: null, pts: null, risk: null, why: null })),
-        yourOrder: order.slice(),
-        platformOrder: null,
-        total: null, max: null, percent: null
-      };
-    } else if (!d.result) {
+    if (!d.ok) {
+      if (d.messageKey === "err.locked") locked = true;
       A.toast(t(d.messageKey || "err.server"), 4000);
+      render();
       return;
-    } else {
-      result = d.result;
     }
+    practice = d.practice === true || d.graded === false;
+    result = null;                      // no answer travels before the correction
     submitted = true; view = "debrief";
     A.refresh();
     render();
     if (host.scrollIntoView) host.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
+  /* ---------------- the correction: fetch THE answer, once ---------------- */
+  async function openCorrection() {
+    if (!submitted) return;
+    if (practice) { showReason("a1.corrPractice"); return; }
+    if (result && result.per) { locked = true; view = "correction"; render(); return; }
+    const r = await A.api("/api/triage/correction", { method: "POST", body: "{}" });
+    const d = r.data || {};
+    if (d.practice === true || d.graded === false) { practice = true; showReason("a1.corrPractice"); return; }
+    if (!d.result) { A.toast(t(d.messageKey || "err.server"), 4000); return; }
+    result = d.result;
+    locked = true;                      // the ranking is final once the answer is read
+    view = "correction";
+    A.refresh();                        // only now may the header show the score
+    render();
+    if (host.scrollIntoView) host.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+
+  /* ---------------- the debrief: YOUR order and YOUR reasons only ---------------- */
   function deltaChip(r) {
     if (r.pts == null) return "<span class='rchip dna'>—</span>";
     const cls = r.pts === 2 ? "d0" : r.pts === 1 ? "d1" : "dfar";
     const label = r.pts === 2 ? t("a1.pile") : r.pts === 1 ? t("a1.close1") : t("a1.far");
     return "<span class='rchip " + cls + "'>" + esc(label) + "</span>";
-  }
-
-  /* ---------------- the correction: place by place, why here ---------------- */
-  function openCorrection() {
-    if (!result || result.practice) return;
-    locked = true;                   // the ranking is final once the answer is read
-    view = "correction";
-    render();
-    if (host.scrollIntoView) host.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
   function paintCorrection() {
@@ -374,17 +376,16 @@
   }
 
   function paintRecap() {
-    const mine = result.per.map(r => {
-      const a = byId(r.id);
-      const why = justifs[r.id]
-        ? "<div class='rwhyyou'><b class='rwhyk'>" + esc(t("a1.yourWhy")) + "</b>" + esc(justifs[r.id]) + "</div>"
+    const mine = order.map((id, i) => {
+      const a = byId(id);
+      const why = justifs[id]
+        ? "<div class='rwhyyou'><b class='rwhyk'>" + esc(t("a1.yourWhy")) + "</b>" + esc(justifs[id]) + "</div>"
         : "<div class='rwhyyou empty'><b class='rwhyk'>" + esc(t("a1.yourWhy")) + "</b>" + esc(t("a1.noWhy")) + "</div>";
       return "<li class='rrow'>"
-        + "<span class='rpos'>" + r.you + "</span>"
+        + "<span class='rpos'>" + (i + 1) + "</span>"
         + "<span class='tsevbox sm " + a.sev.toLowerCase() + "'>" + sevLetter(a.sev) + "</span>"
-        + "<b class='rtid'>" + r.id + "</b>"
+        + "<b class='rtid'>" + id + "</b>"
         + "<b class='rt'>" + esc(pick(a.title)) + "</b>"
-        + deltaChip(r)
         + why
         + "</li>";
     }).join("");
@@ -402,7 +403,7 @@
 
   function reset() {
     submitted = false; result = null; opened = {}; justifs = {}; openId = null; order = null;
-    view = "debrief"; locked = false;
+    view = "debrief"; locked = false; practice = false;
     render();
   }
 
@@ -410,7 +411,7 @@
   window.ACT1 = {
     init,
     _test: {
-      state: () => ({ order, opened, justifs, openId, submitted, result, view, locked }),
+      state: () => ({ order, opened, justifs, openId, submitted, result, view, locked, practice }),
       open: (id) => toggleOpen(id),
       move: (id, dir) => move(id, dir),
       submit: () => submit(),

@@ -2043,8 +2043,10 @@ main{padding-bottom:0}
 .tjustif::placeholder{color:var(--muted);font-size:12.5px}
 .tjustif:focus{outline:2px solid var(--yellow);outline-offset:1px}
 .rwhyyou{
-  flex:0 0 100%;margin:5px 0 0 34px;padding-left:10px;border-left:3px solid var(--yellow);
+  flex:0 0 calc(100% - 34px);max-width:calc(100% - 34px);
+  margin:5px 0 0 34px;padding-left:10px;border-left:3px solid var(--yellow);
   font:italic 400 12.5px/1.5 var(--sans);color:var(--ink2);
+  overflow-wrap:anywhere;word-break:normal;
 }
 .rwhyk{
   margin-right:6px;font-style:normal;
@@ -2165,3 +2167,10 @@ main{padding-bottom:0}
   font:700 9.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);
 }
 .corr-you .rchip{margin-left:0}
+
+/* ---------- long words never force horizontal scrolling ---------- */
+.tsum,.tctx,.timpact p,.afix p,.corr-why,.twhy,.lab-lead,.lab-fb,.ttakeaway,
+.corr-title,.rt,.rwhywrap .rt,.lab-takeaway p,.tjustif,.rrow,.corr,.ttop{
+  overflow-wrap:anywhere;
+}
+.adetail,.rpanel,.trow{max-width:100%;min-width:0}

@@ -18,7 +18,7 @@ const PORT = Number(process.env.PORT || 8080);
 const PUB = path.join(__dirname, "public");
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const STATE_FILE = path.join(DATA_DIR, "state.json");
-const VERSION = "0.7.2";
+const VERSION = "0.8.0";
 const CONF_START = 50, CONF_CAP = 100;
 const SESSION_TTL_MS = 48 * 3600 * 1000; // anonymous leftovers are purged after 48 h
 
@@ -135,6 +135,12 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+function normReasons(order, justifs) {
+  const src = (justifs && typeof justifs === "object") ? justifs : {};
+  const ids = Array.isArray(order) && order.length ? order.map(String) : Object.keys(src);
+  return ids.map(id => ({ id: String(id), why: String(src[id] == null ? "" : src[id]).trim().slice(0, 240) }));
+}
+
 async function api(req, res, route) {
   const method = req.method;
   const cookies = parseCookies(req);
@@ -148,9 +154,22 @@ async function api(req, res, route) {
       const nsid = newSession(); s = sessionOf(nsid);
       extra.headers = { "Set-Cookie": cookieHeader(SID_COOKIE, nsid, 60 * 60 * 24 * 30) };
     }
+    const actsOut = Object.assign({}, s.acts || {});
+    const a1s = actsOut.a1;
+    if (a1s) {
+      const res1 = a1s.result || null;
+      actsOut.a1 = {
+        at: a1s.at, submitted: true, revealed: !!a1s.revealed, practice: !!a1s.practice,
+        reasons: a1s.reasons || [],
+        /* the score travels only after the correction is opened */
+        total: (a1s.revealed && res1) ? res1.total : undefined,
+        max: (a1s.revealed && res1) ? res1.max : undefined,
+        percent: (a1s.revealed && res1) ? res1.percent : undefined
+      };
+    }
     return send(res, 200, {
       ok: true, name: s.name, conf: s.conf,
-      lab: Object.keys(s.lab), acts: s.acts || {},
+      lab: Object.keys(s.lab), acts: actsOut,
       graded: GRADED(), version: VERSION
     }, extra.headers);
   }
@@ -192,30 +211,46 @@ async function api(req, res, route) {
     });
   }
 
-  /* ----- POST /api/triage/submit : Act 1 (5 tickets, ordre de priorité) ----- */
+  /* ----- POST /api/triage/submit : Act 1 — soumission, AUCUNE réponse renvoyée ----- */
   if (method === "POST" && route === "/api/triage/submit") {
     const body = await readBody(req);
     if (!session) return send(res, 400, { ok: false, messageKey: "err.noSession" });
-    if (!GRADED()) return send(res, 200, { ok: true, graded: false, practice: true, messageKey: "practice.on" });
+    const reasons = normReasons(body.order, body.justifs);
+    if (!GRADED()) {
+      session.acts.a1 = { at: Date.now(), submitted: true, revealed: true, practice: true, reasons };
+      scheduleSave();
+      return send(res, 200, { ok: true, graded: false, practice: true, submitted: true });
+    }
     const answersAlerts = ANSWERS.data.alerts;
     const ids = Object.keys(answersAlerts);
     const order = (Array.isArray(body.order) ? body.order : []).map(String);
-    const justifs = (body.justifs && typeof body.justifs === "object") ? body.justifs : {};
     const uniq = new Set(order);
     if (uniq.size !== ids.length || order.some(id => !answersAlerts[id])) {
       return send(res, 400, { ok: false, messageKey: "err.triageIncomplete" });
     }
-
-    const result = G.gradePriorityOrder(answersAlerts, order);
+    if (session.acts.a1 && session.acts.a1.revealed) {
+      return send(res, 400, { ok: false, messageKey: "err.locked" });   // correction ouverte = classement final
+    }
+    const graded = G.gradePriorityOrder(answersAlerts, order);
     session.acts.a1 = {
-      at: Date.now(),
-      total: result.total,
-      max: result.max,
-      percent: result.percent,
-      picks: result.per.map(p => ({ id: p.id, r: p.pts, why: String(justifs[p.id] || "").trim().slice(0, 240) }))
+      at: Date.now(), submitted: true, revealed: false, reasons,
+      result: {
+        per: graded.per, yourOrder: graded.yourOrder, platformOrder: graded.platformOrder,
+        total: graded.total, max: graded.max, percent: graded.percent
+      }
     };
     scheduleSave();
-    return send(res, 200, { ok: true, graded: true, result });
+    return send(res, 200, { ok: true, graded: true, submitted: true });
+  }
+
+  /* ----- POST /api/triage/correction : LA révélation (une fois, puis verrouillée) ----- */
+  if (method === "POST" && route === "/api/triage/correction") {
+    if (!session) return send(res, 400, { ok: false, messageKey: "err.noSession" });
+    if (!GRADED()) return send(res, 200, { ok: true, graded: false, practice: true });
+    const a1 = (session.acts || {}).a1;
+    if (!a1 || !a1.result) return send(res, 400, { ok: false, messageKey: "err.triageIncomplete" });
+    if (!a1.revealed) { a1.revealed = true; scheduleSave(); }
+    return send(res, 200, { ok: true, graded: true, result: a1.result });
   }
 
   /* ----- GET /api/triage/result : dernier résultat Act 1 ----- */

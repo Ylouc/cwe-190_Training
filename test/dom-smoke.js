@@ -109,9 +109,10 @@ test("smoke — Act 1: accordion, side arrows, submit and the server debrief", a
   assert.ok(recap.indexOf("Your order") >= 0 || recap.indexOf("Ton ordre") >= 0, "the participant's own order panel");
   assert.ok(recap.indexOf("exploited in the wild — fix first") >= 0, "the participant's own reason is the debrief content");
   assert.ok(recap.indexOf("Verify, then close") < 0, "the platform's why stays behind the correction");
-  assert.ok(recap.indexOf("918") < 0, "no priority score leaks into the debrief");
-  assert.ok(recap.indexOf("exact") >= 0 || recap.indexOf("pile") >= 0, "per-position score chips shown");
-  assert.ok(text($("a1-rail")).indexOf("10/10") >= 0, "score chip on the rail");
+  assert.ok(recap.indexOf("918") < 0, "no priority score in the debrief");
+  assert.ok(recap.indexOf("exact") < 0 && recap.indexOf("pile") < 0 && recap.indexOf("loin") < 0, "no per-place correctness chip before the correction");
+  assert.ok(text($("a1-rail")).indexOf("/10") < 0, "no score in the debrief rail");
+  assert.ok(text($("a1-top")).indexOf("SUBMITTED") >= 0 || text($("a1-top")).indexOf("SOUMIS") >= 0, "the top bar says submitted, not scored");
 
   /* retry resets the board (still allowed before the correction) */
   assert.ok($("a1-rail").querySelector("[data-retry]"), "reprioritise available before the correction");
@@ -125,6 +126,7 @@ test("smoke — Act 1: accordion, side arrows, submit and the server debrief", a
   const corrBtn = $("a1-rail").querySelector("[data-correction]");
   assert.ok(corrBtn, "correction CTA in the debrief");
   corrBtn.dispatch("click", {});
+  await tick();                              // the correction is fetched from the server
   assert.strictEqual(S.state().view, "correction", "correction view open");
   assert.strictEqual(S.state().locked, true, "opening the correction locks the ranking");
   const corr = text($("a1-stage"));
@@ -132,13 +134,15 @@ test("smoke — Act 1: accordion, side arrows, submit and the server debrief", a
   assert.ok(corr.indexOf("you had ranked it #") >= 0, "the participant's own rank recalled under each place");
   assert.ok(corr.indexOf("Verify, then close") >= 0, "per-place rationale shown");
   assert.ok(corr.indexOf("918") >= 0, "priority scores revealed in the correction");
+  assert.ok(corr.indexOf("exact") >= 0 || corr.indexOf("pile") >= 0, "score chips live in the correction");
+  assert.ok(text($("a1-rail")).indexOf("10/10") >= 0, "the score appears only with the correction");
   assert.strictEqual($("a1-rail").querySelector("[data-retry]"), null, "no reprioritise once the correction is open");
 
   /* back to the debrief — still locked */
   $("a1-rail").querySelector("[data-debrief]").dispatch("click", {});
   assert.strictEqual(S.state().view, "debrief", "back to the debrief");
   assert.strictEqual($("a1-rail").querySelector("[data-retry]"), null, "still locked in the debrief");
-  assert.ok(text($("a1-stage")).indexOf("exact") >= 0 || text($("a1-stage")).indexOf("pile") >= 0, "debrief chips still shown");
+  assert.ok(text($("a1-stage")).indexOf("Your order") >= 0 || text($("a1-stage")).indexOf("Ton ordre") >= 0, "the debrief shows your rows again");
 });
 
 test("smoke — Act 1 practice: the correction button explains itself instead of hiding", async () => {
@@ -146,12 +150,12 @@ test("smoke — Act 1 practice: the correction button explains itself instead of
   S.reset();
   ["AL-1082", "AL-1042", "AL-2101", "AL-1063", "AL-1055"].forEach(id => S.open(id));
   const realApi = window.APP.api;
-  window.APP.api = (u, o) => (String(u).indexOf("/api/triage/submit") >= 0
-    ? Promise.resolve({ status: 200, data: { ok: true, graded: false, practice: true } })
+  window.APP.api = (u, o) => (String(u).indexOf("/api/triage/") >= 0
+    ? Promise.resolve({ status: 200, data: { ok: true, graded: false, practice: true, submitted: true } })
     : realApi(u, o));
   await S.submit();
   window.APP.api = realApi;
-  assert.ok(S.state().result && S.state().result.practice, "practice result stored");
+  assert.ok(S.state().practice, "practice flag stored");
   const btn = $("a1-rail").querySelector("[data-correction]");
   assert.ok(btn, "the correction button stays visible in practice");
   btn.dispatch("click", {});

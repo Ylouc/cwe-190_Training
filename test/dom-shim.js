@@ -352,6 +352,8 @@ function boot() {
       data = Object.assign({ ok: true, graded: true, solved: false, messageKey: "" }, r);
       data.explain = data.explain || { en: "", fr: "" };
     } else if (u.indexOf("/api/triage/submit") >= 0) {
+      data = { ok: true, graded: true, submitted: true };   // no answer in the response
+    } else if (u.indexOf("/api/triage/correction") >= 0) {
       const whys = {
         "AL-1082": { en: "Public PoC, internet-facing, unmaintained vendor: the Lab 1 guard closes it.", fr: "PoC public, exposé, vendor non maintenue : la garde du Lab 1 la ferme." },
         "AL-1042": { en: "Friday's incident itself: it happened once, money was written. One-line fix.", fr: "L'incident du vendredi lui-même : c'est arrivé une fois, l'argent a été écrit. Correctif d'une ligne." },
@@ -364,8 +366,7 @@ function boot() {
       const per = plat.map((id, i) => ({ id, you: i + 1, platform: i + 1, delta: 0, pts: 2, risk: risks[id], why: whys[id] }));
       data = { ok: true, graded: true, result: {
         per, yourOrder: plat, platformOrder: plat, total: 10, max: 10, percent: 100
-      } };
-    }
+      } };    }
     return makeResponse(data);
   };
   global.fetch = stubFetch;
