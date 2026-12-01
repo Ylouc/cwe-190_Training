@@ -250,7 +250,8 @@
       + "</div>";
 
     const iss = a.issue;
-    const vuln = "<div class='vuln-k'>" + esc(t("a3.vulnK")) + "</div>"
+    const vuln = "<div class='ref-card vuln'>"
+      + "<div class='ref-card-k'>" + esc(t("a3.vulnK")) + "</div>"
       + "<div class='vstats'>"
       +   "<div class='vstat'><span>" + esc(t("a1.sev")) + infoBtn("a1.cweInfo") + "</span>"
       +     "<b class='sv " + iss.sev.toLowerCase() + "'>" + esc(iss.sev) + "</b>"
@@ -261,17 +262,18 @@
       +     "<small>" + esc(t("a1.epssPct")) + " " + pctFmt(iss.epssPct) + " · " + esc(t("a3.epssDesc")) + "</small></div>"
       +   "<div class='vstat risk'><span>" + esc(t("a3.riskK")) + "</span>"
       +     "<small class='risk-desc'>" + esc(t("a3.riskIf")) + " " + pick(iss.impact) + "</small></div>"
-      + "</div>";
+      + "</div></div>";
     const ref = "<div class='ign-ref'>" + esc(t("a2.refK")) + "</div>"
       + "<div class='adetail ref-detail'>"
-      +   "<div class='adleft'>"
-      +     vuln
+      +   "<div class='adleft'>" + vuln
       +     "<div class='tmeta'>🎫 " + esc(a.id) + " · " + esc(t("a2.statusOpen")) + " · " + esc(t("a2.reported"))
       +     " " + esc(iss.source) + " · " + esc(iss.service) + " · <span class='mono'>" + esc(iss.where) + "</span></div>"
       +   "</div>"
       +   "<div class='adright ref-txt'>"
-      +     "<div class='tsum ref-sum'>" + pick(iss.summary) + "</div>"
-      +     "<p class='tctx'>" + pick(iss.context) + "</p>"
+      +     "<div class='ref-card'><div class='ref-card-k'>" + esc(t("a3.claimK")) + "</div>"
+      +       "<div class='tsum ref-sum'>" + pick(iss.summary) + "</div></div>"
+      +     "<div class='ref-card'><div class='ref-card-k'>" + esc(t("a3.ctxK")) + "</div>"
+      +       "<p class='tctx'>" + pick(iss.context) + "</p></div>"
       +   "</div>"
       + "</div>";
 

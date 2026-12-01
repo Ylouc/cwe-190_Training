@@ -423,6 +423,8 @@
     "a3.sevDesc":           { en: "CVSS {cvss} · severity set by Snyk", fr: "CVSS {cvss} · criticité posée par Snyk" },
     "a3.epssDesc":          { en: "probability of exploitation within 30 days", fr: "probabilité d'exploitation sous 30 jours" },
     "a3.riskK":             { en: "RISK", fr: "RISQUE" },
+    "a3.claimK":            { en: "What the alert says", fr: "Ce que dit l'alerte" },
+    "a3.ctxK":              { en: "Business context", fr: "Contexte métier" },
     "a3.riskIf":            { en: "if exploited:", fr: "si exploité :" },
     "a3.decisionK":         { en: "Your decision — one click", fr: "Ta décision — un clic" },
     "a3.acceptBtn":         { en: "Accept the request", fr: "Accepter la demande" },

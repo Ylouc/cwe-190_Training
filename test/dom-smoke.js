@@ -316,8 +316,15 @@ test("smoke — Act 3: the lead dev reviews the request — code tabs, request, 
   assert.ok(vulnTxt.indexOf("heap overflow") >= 0 || vulnTxt.indexOf("débordement du tas") >= 0,
     "the risk tile describes what happens if exploited");
   assert.ok(refStrip.querySelector(".adleft").querySelector(".info-i"), "the ⓘ explains CWE/EPSS");
-  assert.ok(text(refStrip.querySelector(".ref-txt")).indexOf("flows into") >= 0
-    || text(refStrip.querySelector(".ref-txt")).indexOf("arrive dans") >= 0, "the scanner's claim stays on the right");
+  const refTxt = refStrip.querySelector(".ref-txt");
+  assert.ok(text(refTxt).indexOf("flows into") >= 0 || text(refTxt).indexOf("arrive dans") >= 0,
+    "the scanner's claim stays on the right");
+  /* aligned by construction: both descriptions live in SIBLING cards with the same padding */
+  assert.strictEqual(refTxt.querySelectorAll(".ref-card").length, 2, "alert + context, two aligned cards");
+  assert.strictEqual(refTxt.querySelector(".ref-card").querySelectorAll(".tsum.ref-sum").length, 1,
+    "the claim is a card body (no Act-1 left margin)");
+  assert.strictEqual(vuln.parentElement.className.indexOf("ref-card") >= 0, true,
+    "the Snyk tiles sit in the same card style as the two descriptions");
 
   /* switching tabs swaps the code — the proof can live in the other file */
   tabs[1].dispatch("click", {});

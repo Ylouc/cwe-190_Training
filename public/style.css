@@ -2284,16 +2284,11 @@ main{padding-bottom:0}
 .vchip.claim{margin-left:auto;background:var(--paper-2)}
 .rrow .vchip.claim{margin-left:auto}
 .rrow .vchip.dec{margin-left:0}
-.ref-detail{margin-top:0;box-shadow:none}
-.ref-detail .adleft{flex:1 1 100%}
 @media (max-width:900px){
   .rev-grid{grid-template-columns:1fr}
 }
 
 /* ---------- Act 3 — bottom-left: what Snyk raised (severity · EPSS · risk) ---------- */
-.ref-detail{display:flex;gap:16px;align-items:flex-start}
-.ref-detail .adleft{flex:0 0 320px;display:block}
-.ref-detail .ref-txt{flex:1 1 auto;min-width:0;display:block}
 .vuln-k{
   font:800 11px var(--mono);letter-spacing:.06em;color:var(--muted);
   text-transform:uppercase;margin:0 0 8px
@@ -2310,8 +2305,39 @@ main{padding-bottom:0}
   display:block;margin-top:4px;font:400 11.5px/1.45 var(--sans);color:var(--muted);overflow-wrap:anywhere
 }
 .vstat.risk small.risk-desc{color:var(--ink2);font-size:12.5px}
-.ref-detail .tmeta{margin-top:10px}
-@media (max-width:720px){
-  .ref-detail{flex-direction:column}
-  .ref-detail .adleft{flex:1 1 auto;width:100%}
+
+/* ---------- Act 3 — the reference strip (aligned columns, no stray padding) ---------- */
+.ref-detail{
+  display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);
+  gap:14px;margin-top:0;align-items:start
+}
+.ref-detail .adleft,.ref-detail .ref-txt{min-width:0;display:block}
+.ref-card{border:1px solid var(--line);background:var(--card);padding:12px 14px}
+.ref-card + .ref-card{margin-top:10px}
+.ref-card-k{
+  font:800 10.5px var(--mono);letter-spacing:.07em;color:var(--muted);
+  text-transform:uppercase;margin:0 0 8px
+}
+/* the scanner's claim keeps its orange bar, but flush inside the card */
+.ref-detail .tsum.ref-sum{margin:0;padding:0;border:0;background:none;font-size:13.5px}
+.ref-detail .tctx{margin:0;font-size:13.5px;line-height:1.55}
+/* the three Snyk tiles share ONE left edge inside their card */
+.vstats{margin-top:0}
+.vstat{border:0;border-top:1px solid var(--line2);background:none;padding:9px 0 2px}
+.vstat:first-child{border-top:0;padding-top:0}
+.vstat:last-child{padding-bottom:0}
+.vstat > span{
+  display:block;font:800 10.5px var(--mono);letter-spacing:.05em;color:var(--muted);text-transform:uppercase
+}
+.vstat > span .info-i{margin-left:4px}
+.vstat b{display:inline-block;margin-top:3px;font:800 13px var(--sans);color:var(--ink)}
+.vstat .epssbar{margin-top:5px}
+.vstat small{
+  display:block;margin-top:4px;font:400 11.5px/1.45 var(--sans);color:var(--muted);overflow-wrap:anywhere
+}
+.vstat.risk small.risk-desc{color:var(--ink2);font-size:12.5px}
+.ref-detail .tmeta{margin:10px 0 0}
+.ref-detail .vuln-k{display:none}   /* the card header replaces it */
+@media (max-width:820px){
+  .ref-detail{grid-template-columns:1fr}
 }
