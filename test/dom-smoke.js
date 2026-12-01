@@ -358,6 +358,8 @@ test("smoke — Act 3: the lead dev reviews the request — code tabs, request, 
   assert.ok(recap.indexOf("your six decisions") >= 0 || recap.indexOf("tes six décisions") >= 0, "the decisions panel");
   assert.ok(recap.indexOf("FAKE ANALYSIS") < 0 && recap.indexOf("ANALYSE FACTICE") < 0, "the lead's analysis stays behind the correction");
   assert.ok(recap.toLowerCase().indexOf("accept") >= 0, "the participant's own decisions are the debrief content");
+  assert.ok($("a3-stage").querySelector(".vchip.dec.accept"), "the ACCEPT chips carry the class the colours target");
+  assert.ok($("a3-stage").querySelector(".vchip.dec.reject"), "same for REJECT (green/red come from .dec.accept/.dec.reject)");
   assert.ok(text($("a3-rail")).indexOf("/12") < 0, "no score in the debrief rail");
   assert.ok(text($("a3-top")).indexOf("DECIDED") >= 0 || text($("a3-top")).indexOf("DÉCIDÉES") >= 0, "the top bar says decided, not scored");
 

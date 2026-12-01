@@ -2277,10 +2277,10 @@ main{padding-bottom:0}
 .rev-side .vbtns{margin:6px 0 0}
 .vbtn.acc.sel{background:#16a34a;color:#fff;border-color:#16a34a;box-shadow:none}
 .vbtn.rej.sel{background:#dc2626;color:#fff;border-color:#dc2626;box-shadow:none}
-.vchip.dec.acc{background:rgba(22,163,74,.12);border-color:#16a34a;color:#15803d}
-.vchip.dec.rej{background:rgba(220,38,38,.10);border-color:#dc2626;color:#b91c1c}
-.vchip.dec.truth.acc{background:#16a34a;color:#fff;border-color:#16a34a}
-.vchip.dec.truth.rej{background:#dc2626;color:#fff;border-color:#dc2626}
+.vchip.dec.accept{background:#16a34a;color:#fff;border-color:#16a34a}   /* ACCEPTER = vert plein */
+.vchip.dec.reject{background:#dc2626;color:#fff;border-color:#dc2626}   /* REJETER = rouge plein */
+.vchip.dec.accept.truth{background:#15803d;border-color:#15803d;color:#fff}
+.vchip.dec.reject.truth{background:#b91c1c;border-color:#b91c1c;color:#fff}
 .vchip.claim{margin-left:auto;background:var(--paper-2)}
 .rrow .vchip.claim{margin-left:auto}
 .rrow .vchip.dec{margin-left:0}
@@ -2437,3 +2437,44 @@ main{padding-bottom:0}
 .bilan-ans li{margin:6px 0;font:400 13.5px/1.6 var(--sans);color:var(--ink2);overflow-wrap:anywhere}
 .bilan-ans li b{color:var(--ink);font:800 12.5px var(--mono)}
 .bilan-ans li.empty{list-style:none;margin-left:-22px;color:var(--muted);font-style:italic}
+
+/* ---------- big screens: the step bar scales with the viewport ---------- */
+@media (min-width:1440px){
+  .top{min-height:78px;padding:0 30px;gap:24px}
+  .tabs{height:78px}
+  .logo{width:46px;height:46px;font-size:23px}
+  .brand-txt b{font-size:15px}
+  .brand-txt span{font-size:10px}
+  .tab{font:700 11px var(--mono);padding:0 16px;gap:9px}
+  .tab .num{width:21px;height:21px;font-size:10px}
+  .tab.locked{font-size:10px}
+  .score{font:700 10px var(--mono);padding:7px 12px;gap:9px}
+  .score b{font-size:16px}
+  .sbar{width:60px;height:6px}
+  .ghost{padding:9px 12px;font:700 10.5px var(--mono)}
+  .codesel button{font:800 11.5px var(--mono);padding:7px 11px}
+}
+@media (min-width:1920px){
+  .top{min-height:92px;padding:0 38px;gap:28px}
+  .tabs{height:92px}
+  .logo{width:54px;height:54px;font-size:27px}
+  .brand-txt b{font-size:18px}
+  .brand-txt span{font-size:11.5px}
+  .tab{font:700 13.5px var(--mono);padding:0 20px;gap:11px}
+  .tab .num{width:25px;height:25px;font-size:12px}
+  .tab.locked{font-size:12px}
+  .score{font:700 12px var(--mono);padding:9px 14px}
+  .score b{font-size:20px}
+  .sbar{width:78px;height:8px}
+  .ghost{padding:10px 14px;font:700 12.5px var(--mono)}
+  .codesel button{font:800 13px var(--mono);padding:8px 13px}
+}
+@media (min-width:2560px){
+  .top{min-height:104px}
+  .tabs{height:104px}
+  .tab{font:700 16px var(--mono);padding:0 26px;gap:13px}
+  .tab .num{width:30px;height:30px;font-size:14px}
+  .tab.locked{font-size:14px}
+  .score{font:700 14px var(--mono)}
+  .score b{font-size:24px}
+}
