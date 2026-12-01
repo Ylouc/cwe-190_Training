@@ -15,10 +15,13 @@
     "  {type:'choice', value:'<optionId>'}    optionId comes from content.js EX_META",
     "exercises.<ID>.explain: {en, fr} — revealed after a correct answer.",
     "",
-    "alerts.<ID>.verdict: fix-p1 | fix-p2 | fix-p3 | fp | accept | dup | close",
-    "alerts.<ID>.dupOf:   required when verdict is 'dup' (e.g. 'AL-2101')",
-    "alerts.<ID>.risk:    platform score /1000 (drives the expected priority order)",
-    "alerts.<ID>.why:     {en, fr} — rationale, revealed at the debrief"
+    "alerts.<ID>.risk:    platform risk /1000 — MUST equal the number displayed on",
+    "                          the ticket card (content.js ALERTS[].risk); the platform",
+    "                          order is simply this risk, descending.",
+    "alerts.<ID>.why:     {en, fr} — the rationale revealed AFTER submission",
+    "                          (debrief panel). Never shipped to the client.",
+    "The five Act 1 tickets (content.js · ALERTS) and their displayed risks:",
+    "  AL-1082 918 · AL-1042 715 · AL-2101 640 · AL-1063 420 · AL-1055 55"
   ],
   "exercises": {
     "D1": {

@@ -1,214 +1,302 @@
 "use strict";
 /* =====================================================================
-   Ambassador Sprint — Act 1 « Alert triage »
-   12 alert cards → verdict + justification + priority ranking, against a
-   12 dev-hour budget. Graded server-side (answers.json): the debrief
-   compares "your priority vs the platform score".
+   Ambassador Sprint — Act 1 « Priorisation » (v2)
+
+   Five inbound SAST/SCA tickets, Snyk-style: severity · EPSS · risk are
+   DISPLAYED on the card (input data). The participant:
+     1 · expands each ticket (accordion — one at a time),
+     2 · builds a priority order with the ↑/↓ arrows beside each row,
+     3 · submits → the server grades the order against answers.json
+         (the "why" for every position is revealed only after submit).
+   Grading (grade.js · gradePriorityOrder): exact position 2 pts,
+   ±1 position 1 pt, else 0 → max 10.
+   Practice mode: playable; the platform order falls back to the
+   displayed risk (nothing hidden is revealed).
+   Test hooks (smoke only): window.ACT1._test
    ===================================================================== */
 (function () {
-  const A = window.APP, $ = A.$, t = A.t, pick = A.pick, L = A.L;
+  const A = window.APP, $ = A.$, t = A.t, pick = A.pick;
   const C = window.SPRINT_CONTENT;
-  const VERDICTS = ["fix-p1", "fix-p2", "fix-p3", "fp", "accept", "dup", "close"];
-  const BUDGET = 12;
-  const JUSTIF_MIN = 20;
+  const AL = C.ALERTS;
 
-  /* board state — survives language switches and re-renders */
-  let board = null, result = null, submitted = false;
+  let host = null, top = null, rail = null, stage = null;
+  let order = null;                 // [id,…] in the participant's priority order
+  let opened = {};                  // {id:true} — read tickets
+  let openId = null;                // currently expanded ticket
+  let result = null, submitted = false;
 
-  function freshBoard() {
-    return C.ALERTS.map((a, i) => ({ id: a.id, verdict: "", dupOf: "", justif: "", rank: i + 1 }));
+  /* ---------------- utils ---------------- */
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
   }
-  function sortedBoard() {
-    return board.slice().sort((x, y) => x.rank - y.rank);
+  const byId = (id) => AL.find(a => a.id === id);
+  function epssNum(str) {
+    const n = Number(String(str || "").replace(/[^\d,.]/g, "").replace(",", "."));
+    return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0;
+  }
+  function riskBand(r) { return r >= 900 ? "r9" : r >= 700 ? "r7" : r >= 400 ? "r4" : "rlow"; }
+
+  /* ---------------- boot ---------------- */
+  function init() {
+    host = $("a1-scene"); if (!host) return;
+    host.innerHTML =
+      "<div class='a1lab' id='a1-lab'>"
+      + "<div class='lab-top' id='a1-top'></div>"
+      + "<div class='lab-grid'>"
+      +   "<aside class='lab-rail' id='a1-rail'></aside>"
+      +   "<section class='lab-stage' id='a1-stage'></section>"
+      + "</div></div>";
+    top = $("a1-top"); rail = $("a1-rail"); stage = $("a1-stage");
+    A.onLang(render);
+    render();
   }
 
-  /* ---------------------------------------------------------------- */
   function render() {
-    if (!board) board = freshBoard();
-    const host = $("a1-board");
-    host.innerHTML = sortedBoard().map((c, idx) => cardHTML(c, idx)).join("");
-    bind();
-    paintBudget();
-    const note = $("a1-practice");
-    if (note) note.hidden = !!A.state().graded;
-    $("a1-results").hidden = !(submitted && result);
-    if (submitted && result) renderResults();
+    if (!host) return;
+    if (!order) order = AL.map(a => a.id);        // arrival order (never the answer)
+    paintTop();
+    paintRail();
+    if (submitted && result) paintRecap(); else paintList();
   }
 
-  function cardHTML(c, idx) {
-    const al = C.ALERTS.find(x => x.id === c.id);
-    const isTop = idx < 3;
-    const needJustif = (c.verdict === "fp" || c.verdict === "accept");
-    return "<article class='acard" + (isTop ? " top" : "") + "' data-id='" + c.id + "' draggable='true'>"
-      + "<header class='ahead'>"
-      + "<span class='arank' title='" + t("a1.rank") + "'><b>" + (idx + 1) + "</b>"
-      + "<span class='arw'><button class='rup' data-up='" + c.id + "' " + (idx === 0 ? "disabled" : "") + ">" + t("a1.up") + "</button>"
-      + "<button class='rdn' data-dn='" + c.id + "' " + (idx === board.length - 1 ? "disabled" : "") + ">" + t("a1.down") + "</button></span></span>"
-      + "<b class='aid'>" + c.id + "</b>"
-      + "<span class='akind " + (al.kind === "SCA" ? "sca" : "sast") + "'>" + (al.kind === "SCA" ? t("a1.sca") : t("a1.sast")) + "</span>"
-      + "<span class='asev s-" + al.sev.toLowerCase() + "'>" + al.sev + "</span>"
-      + (al.epss ? "<span class='aepss'>EPSS " + al.epss + "</span>" : "")
-      + (isTop ? "<span class='atop'>" + t("a1.top3") + "</span>" : "")
-      + "<span class='acost'>" + t("a1.cost", { h: al.cost }) + "</span>"
-      + "</header>"
-      + "<div class='ameta'>" + al.service + " · <span class='mono'>" + al.where + "</span></div>"
-      + "<pre class='asnip'>" + esc(al.snippet) + "</pre>"
-      + "<p class='actx'>" + pick(al.context) + "</p>"
-      + "<div class='aform'>"
-      + "<label class='alab'>" + t("a1.verdict") + "</label>"
-      + "<select class='averd' data-v='" + c.id + "'>"
-      + "<option value=''>—</option>"
-      + VERDICTS.map(v => "<option value='" + v + "'" + (c.verdict === v ? " selected" : "") + ">" + t("a1.v." + v) + "</option>").join("")
-      + "</select>"
-      + "<select class='adup' data-d='" + c.id + "'" + (c.verdict === "dup" ? "" : " hidden") + ">"
-      + "<option value=''>— " + t("a1.dupOf") + " —</option>"
-      + C.ALERTS.filter(x => x.id !== c.id).map(x => "<option value='" + x.id + "'" + (c.dupOf === x.id ? " selected" : "") + ">" + x.id + "</option>").join("")
-      + "</select>"
-      + "<label class='alab full'>" + t("a1.justif") + "</label>"
-      + "<textarea class='ajust' data-j='" + c.id + "' rows='2' maxlength='400' placeholder='" + t("a1.justifPh") + "'" + (needJustif ? " required" : "") + ">" + esc(c.justif) + "</textarea>"
-      + "<span class='ajc" + (needJustif && c.justif.trim().length < JUSTIF_MIN ? " warn" : "") + "'>" + c.justif.trim().length + " / " + JUSTIF_MIN + "</span>"
-      + "</div></article>";
+  /* ---------------- top bar ---------------- */
+  function paintTop() {
+    const metric = submitted && result
+      ? (result.practice
+        ? "<span class='lab-metric'>" + esc(t("a1.practice").split("—")[0].trim()) + "</span>"
+        : "<span class='lab-metric metric-ok'>" + esc(t("a1.score", { t: result.total, m: result.max })) + "</span>")
+      : "<span class='lab-metric'>" + esc(t("a1.read")) + " " + readCount() + "/5</span>";
+    top.innerHTML =
+      "<div class='lab-brand'>"
+      +   "<span class='lab-kicker'>" + esc(t("a1.kicker")) + "</span>"
+      +   "<div class='lab-title-wrap'><h2>" + esc(t("a1.title")) + "</h2>"
+      +   "<span class='lab-sub'>" + esc(t("a1.sub")) + "</span></div>"
+      + "</div>"
+      + metric;
   }
-  function esc(s) { return String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
 
-  function bind() {
-    const host = $("a1-board");
-    host.querySelectorAll(".averd").forEach(sel => sel.addEventListener("change", () => {
-      const c = board.find(x => x.id === sel.dataset.v);
-      c.verdict = sel.value;
-      if (c.verdict !== "dup") c.dupOf = "";
-      render();
-    }));
-    host.querySelectorAll(".adup").forEach(sel => sel.addEventListener("change", () => {
-      board.find(x => x.id === sel.dataset.d).dupOf = sel.value;
-    }));
-    host.querySelectorAll(".ajust").forEach(ta => ta.addEventListener("input", () => {
-      const c = board.find(x => x.id === ta.dataset.j);
-      c.justif = ta.value;
-      const cnt = ta.parentElement.querySelector(".ajc");
-      cnt.textContent = c.justif.trim().length + " / " + JUSTIF_MIN;
-      cnt.classList.toggle("warn", (c.verdict === "fp" || c.verdict === "accept") && c.justif.trim().length < JUSTIF_MIN);
-      paintBudget();
-    }));
-    host.querySelectorAll("[data-up]").forEach(b => b.addEventListener("click", () => move(b.dataset.up, -1)));
-    host.querySelectorAll("[data-dn]").forEach(b => b.addEventListener("click", () => move(b.dataset.dn, +1)));
+  /* ---------------- rail: the ONE instruction ---------------- */
+  function paintRail() {
+    const dots = AL.map(a => "<i class='tdot" + (opened[a.id] ? " on" : "") + "'></i>").join("");
+    let bottom;
+    if (submitted && result) {
+      bottom = (result.practice ? "" : "<div class='lab-done'>" + esc(t("a1.score", { t: result.total, m: result.max })) + "</div>")
+        + "<button class='lab-cta ghost-cta' data-retry='1'>" + esc(t("a1.retry")) + "</button>";
+    } else {
+      bottom = "<button class='lab-cta' data-submit='1'>" + esc(t("a1.submit")) + "</button>";
+    }
+    rail.innerHTML =
+      "<div class='lab-rail-in'>"
+      + "<h3 class='lab-h3'>" + esc(t("a1.railH")) + "</h3>"
+      + "<p class='lab-lead'>" + esc(t("a1.hint")) + "</p>"
+      + "<div class='tread'>" + dots + "<span class='tnote'>" + esc(t("a1.read")) + " " + readCount() + "/5</span></div>"
+      + (A.state().graded ? "" : "<div class='lab-fb hint'>" + esc(t("a1.practice")) + "</div>")
+      + "<div class='creason'></div>"
+      + bottom
+      + "</div>";
+    bindRail();
+  }
 
-    /* drag & drop reordering (up/down buttons remain the accessible path) */
-    let dragId = null;
-    host.querySelectorAll(".acard").forEach(card => {
-      card.addEventListener("dragstart", () => { dragId = card.dataset.id; card.classList.add("dragging"); });
-      card.addEventListener("dragend", () => { dragId = null; card.classList.remove("dragging"); });
-      card.addEventListener("dragover", e => e.preventDefault());
-      card.addEventListener("drop", e => {
-        e.preventDefault();
-        if (!dragId || dragId === card.dataset.id) return;
-        const to = board.find(x => x.id === card.dataset.id);
-        const order = sortedBoard().map(x => x.id);
-        order.splice(order.indexOf(dragId), 1);
-        order.splice(order.indexOf(to.id), 0, dragId);
-        order.forEach((id, i) => { board.find(x => x.id === id).rank = i + 1; });
-        render();
+  function bindRail() {
+    const sb = rail.querySelector("[data-submit]");
+    if (sb) sb.addEventListener("click", () => submit());
+    const rb = rail.querySelector("[data-retry]");
+    if (rb) rb.addEventListener("click", () => reset());
+  }
+
+  function showReason(key) {
+    const el = rail.querySelector(".creason");
+    if (el) { el.textContent = t(key); el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 3200); }
+    else A.toast(t(key), 3000);
+  }
+
+  /* ---------------- the ticket list (accordion) ---------------- */
+  function paintList() {
+    stage.innerHTML = "<ol class='tlist' id='t-list'>"
+      + order.map((id, i) => rowHTML(id, i)).join("")
+      + "</ol>";
+    bindList();
+  }
+
+  function rowHTML(id, i) {
+    const a = byId(id);
+    const isOpen = openId === id;
+    return "<li class='trow" + (isOpen ? " open" : "") + "' data-id='" + id + "'>"
+      + "<div class='theader' role='button' tabindex='0' aria-expanded='" + isOpen + "'"
+      + " aria-label='" + esc(t("a1.open")) + " · " + esc(pick(a.title)) + "'>"
+      +   "<span class='tgut'>"
+      +     "<button class='tarr' data-up='" + id + "'" + (i === 0 ? " disabled" : "") + " aria-label='" + esc(t("a1.up")) + "'>↑</button>"
+      +     "<button class='tarr' data-dn='" + id + "'" + (i === order.length - 1 ? " disabled" : "") + " aria-label='" + esc(t("a1.down")) + "'>↓</button>"
+      +   "</span>"
+      +   "<span class='tpos' title='" + esc(t("a1.pos")) + "'>" + (i + 1) + "</span>"
+      +   "<span class='tsev " + a.sev.toLowerCase() + "'>" + a.sev + "</span>"
+      +   "<span class='tkind " + a.kind.toLowerCase() + "'>" + a.kind + "</span>"
+      +   "<b class='ttitle'>" + esc(pick(a.title)) + "</b>"
+      +   "<span class='trisk " + riskBand(a.risk) + "'>" + a.risk + "</span>"
+      + "</div>"
+      + (isOpen ? bodyHTML(a) : "")
+      + "</li>";
+  }
+
+  function bodyHTML(a) {
+    const nextUnread = nextUnreadId(a.id);
+    return "<div class='tbody'>"
+      + "<div class='tstats'>"
+      +   "<div class='tstat'><span>" + esc(t("a1.sev")) + "</span><b class='sv " + a.sev.toLowerCase() + "'>" + a.sev + "</b></div>"
+      +   "<div class='tstat'><span>" + esc(t("a1.epss")) + "</span><b>" + a.epss + "</b>"
+      +     "<div class='epssbar'><i style='width:" + epssNum(a.epss) + "%'></i></div></div>"
+      +   "<div class='tstat'><span>" + esc(t("a1.risk")) + "</span><b>" + a.risk + "</b></div>"
+      + "</div>"
+      + "<div class='tmeta'>" + a.service + " · <span class='mono'>" + a.where + "</span></div>"
+      + "<pre class='tsnip'>" + a.snippet + "</pre>"
+      + "<p class='tctx'>" + pick(a.context) + "</p>"
+      + (nextUnread ? "<button class='tlink2' data-next-open='1'>" + esc(t("a1.next")) + "</button>" : "")
+      + "</div>";
+  }
+
+  function bindList() {
+    Array.prototype.forEach.call(stage.querySelectorAll(".theader"), h => {
+      h.addEventListener("click", () => toggleOpen(h.parentElement.dataset.id));
+      h.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleOpen(h.parentElement.dataset.id); }
       });
     });
+    Array.prototype.forEach.call(stage.querySelectorAll("[data-up]"), b => {
+      b.addEventListener("click", e => { e.stopPropagation(); move(b.dataset.up, -1); });
+    });
+    Array.prototype.forEach.call(stage.querySelectorAll("[data-dn]"), b => {
+      b.addEventListener("click", e => { e.stopPropagation(); move(b.dataset.dn, +1); });
+    });
+    const nx = stage.querySelector("[data-next-open]");
+    if (nx) nx.addEventListener("click", () => { const id = nextUnreadId(openId); if (id) toggleOpen(id); });
   }
+
+  function toggleOpen(id) {
+    if (openId === id) { openId = null; render(); return; }
+    openId = id;
+    opened[id] = true;
+    render();
+    const row = stage.querySelector(".trow.open");
+    if (row && row.scrollIntoView) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  function nextUnreadId(fromId) {
+    const i = order.indexOf(fromId || "");
+    if (i >= 0) { for (let k = i + 1; k < order.length; k++) if (!opened[order[k]]) return order[k]; }
+    for (let k = 0; k < order.length; k++) if (!opened[order[k]]) return order[k];
+    return null;
+  }
+  function readCount() { return Object.keys(opened).length; }
+
   function move(id, dir) {
-    const order = sortedBoard().map(x => x.id);
     const i = order.indexOf(id), j = i + dir;
-    if (j < 0 || j >= order.length) return;
+    if (i < 0 || j < 0 || j >= order.length) return;
     order[i] = order[j]; order[j] = id;
-    order.forEach((x, k) => { board.find(c => c.id === x).rank = k + 1; });
     render();
   }
 
-  function paintBudget() {
-    let used = 0;
-    board.forEach(c => {
-      if (c.verdict && c.verdict.indexOf("fix") === 0) {
-        const al = C.ALERTS.find(x => x.id === c.id);
-        used += al.cost;
-      }
-    });
-    const el = $("a1-budget");
-    el.textContent = t("a1.budget", { h: used });
-    el.classList.toggle("over", used > BUDGET);
-  }
-
-  /* ---------------------------------------------------------------- */
+  /* ---------------- submit + recap ---------------- */
   async function submit() {
     if (submitted && result) return;
-    if (board.some(c => !c.verdict)) { A.toast(t("a1.incomplete"), 4000); return; }
-    const bad = board.some(c => (c.verdict === "fp" || c.verdict === "accept") && c.justif.trim().length < JUSTIF_MIN);
-    if (bad) { A.toast(t("a1.justifMissing"), 4500); return; }
-    const dupBad = board.some(c => c.verdict === "dup" && !c.dupOf);
-    if (dupBad) { A.toast(t("a1.incomplete"), 4000); return; }
-
-    const btn = $("a1-submit");
-    btn.disabled = true; btn.textContent = t("a1.submitting");
+    if (readCount() < AL.length) { showReason("a1.readAll"); return; }
+    const btn = rail.querySelector("[data-submit]");
+    if (btn) { btn.disabled = true; btn.textContent = t("a1.submitting"); }
     const r = await A.api("/api/triage/submit", {
       method: "POST",
-      body: JSON.stringify({ cards: board, keepBest: false })
+      body: JSON.stringify({ order: order })
     });
-    btn.disabled = false; btn.textContent = t("a1.submit");
+    if (btn) { btn.disabled = false; btn.textContent = t("a1.submit"); }
     const d = r.data || {};
-    if (d.graded === false) { A.toast(t("practice.on"), 5000); return; }
-    if (!d.result) { A.toast(t(d.messageKey) || t("err.server")); return; }
-    result = d.result; submitted = true;
+    if (d.graded === false) {
+      /* practice: the platform order falls back to the DISPLAYED risk */
+      result = {
+        practice: true,
+        per: order.map((id, i) => {
+          const platform = practicePlatformOrder().indexOf(id) + 1;
+          const delta = Math.abs((i + 1) - platform);
+          return { id, you: i + 1, platform, delta, pts: null, risk: byId(id).risk, why: null };
+        }),
+        yourOrder: order.slice(),
+        platformOrder: practicePlatformOrder(),
+        total: null, max: null, percent: null
+      };
+    } else if (!d.result) {
+      A.toast(t(d.messageKey || "err.server"), 4000);
+      return;
+    } else {
+      result = d.result;
+    }
+    submitted = true;
     A.refresh();
-    renderResults();
-    $("a1-results").scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
-  function renderResults() {
-    const host = $("a1-results");
-    const x = result.totals, rk = result.ranking;
-    const rows = result.cards.map(c => {
-      const al = C.ALERTS.find(a => a.id === c.id);
-      return "<tr class='" + (c.verdictOk ? "rok" : "rko") + "'>"
-        + "<td><b>" + c.id + "</b><br><span class='amini'>" + al.service + "</span></td>"
-        + "<td>" + A.verdictLabel(c.yourVerdict, c.yourDupOf) + (c.justifRequired ? "<div class='amini'>" + (c.justifOk ? "✔ " : "✘ ") + t("a1.justif").split(" (")[0] + "</div>" : "") + "</td>"
-        + "<td><b>" + A.verdictLabel(c.expected.verdict, c.expected.dupOf) + "</b></td>"
-        + "<td class='mono risk'>" + c.expected.risk + "</td>"
-        + "<td>" + pick(c.expected.why) + "</td>"
-        + "<td class='amatch'>" + (c.verdictOk ? t("a1.match") : t("a1.miss")) + "</td>"
-        + "</tr>";
-    }).join("");
-    host.innerHTML =
-      "<h3>" + t("a1.resH") + "</h3>"
-      + "<p class='hint'>" + t("a1.resIntro") + "</p>"
-      + "<div class='atotals'>" + t("a1.totals", {
-        v: x.verdictsOk, vt: x.verdictsTotal, t: x.top3Match,
-        j: x.justifsOk, jt: x.justifsTotal, total: x.total, max: x.max, pct: x.percent
-      }) + "</div>"
-      + "<div class='arank2'>"
-      + "<div><h4>" + t("a1.rankYou") + "</h4><ol class='aorder'>" + rk.yourOrder.map(id =>
-        "<li class='" + (rk.top3.indexOf(id) >= 0 ? "hit" : "") + "'>" + id + "</li>").join("") + "</ol></div>"
-      + "<div><h4>" + t("a1.rankPlat") + "</h4><ol class='aorder plat'>" + rk.platformOrder.map(id =>
-        "<li class='" + (rk.top3.indexOf(id) >= 0 ? "hit" : "") + "'>" + id + "</li>").join("") + "</ol></div>"
-      + "<div class='atop3'>" + t("a1.top3Match", { n: rk.top3Match }) + "</div>"
-      + "</div>"
-      + "<table class='atab'><tr><th>" + t("a1.th.alert") + "</th><th>" + t("a1.th.you") + "</th><th>" + t("a1.th.expected")
-      + "</th><th>" + t("a1.th.risk") + "</th><th>" + t("a1.th.why") + "</th><th></th></tr>" + rows + "</table>"
-      + "<div class='aend'><button id='a1-retry' class='ghost2'>" + t("a1.retry") + "</button> "
-      + "<button id='a1-rescopy' class='solid'>" + t("res.copy") + "</button></div>";
-    host.hidden = false;
-    $("a1-retry").addEventListener("click", () => {
-      board = freshBoard(); result = null; submitted = false;
-      render();
-      $("a1-board").scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-    $("a1-rescopy").addEventListener("click", () => {
-      const md = window.APP_RES_MD ? window.APP_RES_MD() : "";
-      if (navigator.clipboard) navigator.clipboard.writeText(md).then(() => A.toast(t("res.copied")));
-    });
-    $("a1-submit").disabled = true;
-  }
-
-  /* ---------------------------------------------------------------- */
-  function init() {
     render();
-    $("a1-submit").addEventListener("click", submit);
-    A.onLang(render);
+    if (host.scrollIntoView) host.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
-  window.ACT1 = { init };
+  function practicePlatformOrder() {
+    return AL.slice().sort((a, b) => b.risk - a.risk).map(a => a.id);
+  }
+
+  function paintRecap() {
+    const deltaChip = (r) => {
+      if (r.pts == null) return "<span class='rchip dna'>—</span>";
+      const cls = r.pts === 2 ? "d0" : r.pts === 1 ? "d1" : "dfar";
+      const label = r.pts === 2 ? t("a1.pile") : r.pts === 1 ? t("a1.close1") : t("a1.far");
+      return "<span class='rchip " + cls + "'>" + esc(label) + "</span>";
+    };
+    const mine = result.per.map(r => {
+      const a = byId(r.id);
+      return "<li class='rrow'>"
+        + "<span class='rpos'>" + r.you + "</span>"
+        + "<span class='tsev " + a.sev.toLowerCase() + "'>" + a.sev + "</span>"
+        + "<b class='rtid'>" + r.id + "</b>"
+        + "<span class='rmove'>" + moveGlyph(r.you, r.platform) + " " + r.platform + "</span>"
+        + deltaChip(r)
+        + "</li>";
+    }).join("");
+    const plat = result.platformOrder.map((id, i) => {
+      const a = byId(id);
+      const w = result.practice ? "" : "<div class='twhy'>" + pick((result.per.find(p => p.id === id) || {}).why || { en: "", fr: "" }) + "</div>";
+      return "<li class='rrow plat'>"
+        + "<span class='rpos'>" + (i + 1) + "</span>"
+        + "<b class='rtid'>" + id + "</b>"
+        + "<span class='trisk " + riskBand(a.risk) + "'>" + a.risk + "</span>"
+        + "<div class='rwhywrap'><b class='rt'>" + esc(pick(a.title)) + "</b>" + w + "</div>"
+        + "</li>";
+    }).join("");
+    stage.innerHTML =
+      "<div class='lab-stage-in'>"
+      + "<div class='rhead'><h3>" + esc(t("a1.debriefH")) + "</h3>"
+      + "<p class='hint'>" + esc(t("a1.resIntro")) + "</p></div>"
+      + "<div class='rgrid'>"
+      +   "<div class='rpanel'><h4>" + esc(t("a1.yourOrder")) + "</h4>"
+      +     "<ol class='rrank'>" + mine + "</ol></div>"
+      +   "<div class='rpanel'><h4>" + esc(t("a1.platOrder")) + "</h4>"
+      +     "<ol class='rrank plat'>" + plat + "</ol></div>"
+      + "</div>"
+      + "<div class='ttakeaway'>" + pick(C.TRIAGE.takeaway) + "</div>"
+      + "</div>";
+  }
+
+  function moveGlyph(you, platform) {
+    const d = platform - you;
+    return d === 0 ? "=" : (d > 0 ? "↓" + d : "↑" + (-d));
+  }
+
+  function reset() {
+    submitted = false; result = null; opened = {}; openId = null; order = null;
+    render();
+  }
+
+  /* ---------------- exports ---------------- */
+  window.ACT1 = {
+    init,
+    _test: {
+      state: () => ({ order, opened, openId, submitted, result }),
+      open: (id) => toggleOpen(id),
+      move: (id, dir) => move(id, dir),
+      submit: () => submit(),
+      reset: () => reset()
+    }
+  };
 })();

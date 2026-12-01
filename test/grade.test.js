@@ -59,31 +59,37 @@ test("choice rule matches option ids only", () => {
   assert.equal(G.evaluateExercise(rule, {}).code, "format");
 });
 
-test("triage grading — verdicts, dedup, top-3 vs risk, justifications", () => {
-  const answers = {
-    "AL-1042": { risk: 780, verdict: "fix-p1", why: {} },
-    "AL-1049": { risk: 240, verdict: "fp", why: {} },
-    "AL-2101": { risk: 760, verdict: "fix-p1", why: {} },
-    "AL-2102": { risk: 760, verdict: "dup", dupOf: "AL-2101", why: {} },
-    "AL-2107": { risk: 985, verdict: "fix-p1", why: {} },
-    "AL-2113": { risk: 440, verdict: "accept", why: {} }
+test("priority order — exact position 2 pts, ±1 → 1 pt, else 0", () => {
+  const alerts = {
+    "A": { risk: 985, why: {} },
+    "B": { risk: 918, why: {} },
+    "C": { risk: 640, why: {} },
+    "D": { risk: 420, why: {} },
+    "E": { risk: 260, why: {} }
   };
-  const submissions = [
-    { id: "AL-2107", verdict: "fix-p1", justif: "", rank: 1 },
-    { id: "AL-1042", verdict: "fix-p1", justif: "", rank: 2 },
-    { id: "AL-2101", verdict: "fix-p1", justif: "", rank: 3 },
-    { id: "AL-2102", verdict: "dup", dupOf: "AL-2101", justif: "", rank: 4 },
-    { id: "AL-2113", verdict: "accept", justif: "retirement planned end of quarter, owner named", rank: 5 },
-    { id: "AL-1049", verdict: "fp", justif: "too short", rank: 6 }
-  ];
-  const r = G.gradeTriage(submissions, answers);
-  assert.equal(r.totals.verdictsOk, 6);        // all 6 verdicts right (justification scored apart)
-  assert.equal(r.totals.justifsTotal, 2);      // fp + accept cards
-  assert.equal(r.totals.justifsOk, 1);         // accept justified, fp justification < 20 chars
-  assert.equal(r.ranking.top3Match, 3);        // 2107/2101/1042 in risk order
-  assert.equal(r.totals.max, 6 + 3 + 2);
-  const card = r.cards.find(c => c.id === "AL-2102");
-  assert.equal(card.verdictOk, true);          // dup with the right parent
-  const bad = G.gradeTriage([{ id: "AL-2102", verdict: "dup", dupOf: "AL-2107", rank: 1 }], answers);
-  assert.equal(bad.cards.find(c => c.id === "AL-2102").verdictOk, false);
+  const perfect = G.gradePriorityOrder(alerts, ["A", "B", "C", "D", "E"]);
+  assert.equal(perfect.total, 10);
+  assert.equal(perfect.max, 10);
+  assert.equal(perfect.platformOrder.join(","), "A,B,C,D,E");
+
+  const swapped = G.gradePriorityOrder(alerts, ["B", "A", "C", "D", "E"]);
+  assert.equal(swapped.per.map(p => p.pts).join(","), "1,1,2,2,2");
+  assert.equal(swapped.total, 8);
+
+  const near = G.gradePriorityOrder(alerts, ["A", "C", "B", "D", "E"]);
+  assert.equal(near.per.map(p => p.pts).join(","), "2,1,1,2,2");
+  assert.equal(near.total, 8);
+
+  const far = G.gradePriorityOrder(alerts, ["E", "D", "C", "B", "A"]);
+  assert.equal(far.per.map(p => p.pts).join(","), "0,0,2,0,0");
+  assert.equal(far.total, 2);
+  assert.equal(far.percent, 20);
+});
+
+test("priority order — platform order is risk DESC and tolerates an unknown id", () => {
+  const alerts = { A: { risk: 100 }, B: { risk: 900 }, C: { risk: 500 } };
+  const r = G.gradePriorityOrder(alerts, ["A", "B", "Z"]);
+  assert.equal(r.platformOrder.join(","), "B,C,A");
+  assert.deepEqual(r.yourOrder, ["A", "B", "C"]);   // unknown dropped, missing appended
+  assert.equal(r.max, 6);
 });

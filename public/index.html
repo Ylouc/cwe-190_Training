@@ -16,7 +16,7 @@
   </div>
   <nav class="tabs">
     <button class="tab on" data-act="a0"><span class="num">0</span> <span data-i18n="tab.understand">Understand</span></button>
-    <button class="tab" data-act="a1"><span class="num">1</span> <span data-i18n="tab.triage">Triage</span></button>
+    <button class="tab" data-act="a1"><span class="num">1</span> <span data-i18n="tab.triage">Priorisation</span></button>
     <button class="tab locked" disabled data-i18n-title="tab.locked">🔒 <span data-i18n="tab.fp">FP ticket</span></button>
     <button class="tab locked" disabled data-i18n-title="tab.locked">🔒 <span data-i18n="tab.accept">Acceptances</span></button>
     <button class="tab locked" disabled data-i18n-title="tab.locked">🔒 <span data-i18n="tab.fix">Fix sprint</span></button>
@@ -314,20 +314,8 @@
 
 <!-- ================= ACT 1 : triage ================= -->
 <div id="act-a1" hidden>
-<section id="a1" class="mod m-triage">
-  <header class="mhead">
-    <span class="mnum">1</span>
-    <div><h2 data-i18n="a1.h">Alert triage — the Monday queue</h2><p data-i18n-html="a1.p"></p></div>
-  </header>
-  <div class="directive" data-i18n="a1.directive"></div>
-  <div class="practice-note" id="a1-practice" hidden></div>
-  <div class="a1bar">
-    <span class="budget" id="a1-budget"></span>
-    <span class="hint" data-i18n="a1.top3"></span>
-  </div>
-  <div id="a1-board" class="aboard"></div>
-  <div class="aend"><button id="a1-submit" class="solid" data-i18n="a1.submit">📨 Submit my triage</button></div>
-  <div id="a1-results" class="aresults" hidden></div>
+<section id="a1" class="mod lab-mode">
+  <div id="a1-scene"></div>
 </section>
 </div><!-- /act-a1 -->
 

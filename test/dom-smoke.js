@@ -40,8 +40,50 @@ test("smoke — the app boots and mounts LAB 01 with one memory band", () => {
   assert.ok(scene.querySelector(".mem-buffer"), "buffer segment rendered");
   assert.strictEqual(text(q("[data-size='buffer']")), "?", "buffer size hidden before the answer");
   assert.ok(scene.querySelector(".lab-row-token") === null, "the row appears only in beat 2");
-  const a1 = $("a1-board");
-  assert.strictEqual((a1 ? a1.querySelectorAll(".acard") : []).length, 12, "12 triage cards still mount");
+  const act1 = $("a1-lab");
+  assert.ok(act1, "Act 1 lab mounts");
+  assert.strictEqual(act1.querySelectorAll(".trow").length, 5, "five Snyk-style tickets");
+  assert.ok(($("a1") || {}).className.indexOf("lab-mode") >= 0, "Act 1 is full-bleed");
+  assert.strictEqual(act1.querySelectorAll(".trisk").length, 5, "five displayed risk chips");
+});
+
+test("smoke — Act 1: accordion, side arrows, submit and the server debrief", async () => {
+  const S = window.ACT1._test;
+  assert.strictEqual(S.state().order.length, 5, "arrival order initialised");
+
+  /* open the first ticket: the accordion reveals severity · EPSS · risk */
+  S.open("AL-1082");
+  const openRow = q(".trow.open");
+  assert.ok(openRow, "AL-1082 expanded");
+  assert.strictEqual(openRow.getAttribute("data-id"), "AL-1082");
+  assert.ok(text(openRow).indexOf("61 %") >= 0, "EPSS displayed");
+  assert.ok(text(openRow).indexOf("918") >= 0, "risk displayed");
+  assert.strictEqual(S.state().openId, "AL-1082");
+
+  /* read the remaining tickets */
+  ["AL-2101", "AL-1042", "AL-1063", "AL-1055"].forEach(id => S.open(id));
+  assert.strictEqual(Object.keys(S.state().opened).length, 5, "all five tickets read");
+  assert.ok(text($("a1-stage")).indexOf("SIZE_MAX / sizeof") >= 0, "the guard ticket reads as CWE-190 too");
+
+  /* the side arrows reorder: move the last arrival to the top (dir -1 = up) */
+  S.move("AL-1055", -1); S.move("AL-1055", -1); S.move("AL-1055", -1); S.move("AL-1055", -1);
+  assert.strictEqual(S.state().order[0], "AL-1055", "arrows moved the ticket to position 1");
+  S.move("AL-1055", +1);
+  assert.strictEqual(S.state().order[1], "AL-1055", "and one step back down");
+
+  /* submit → server debrief (stubbed answers.json) */
+  await S.submit();
+  assert.ok(S.state().submitted, "submitted");
+  const recap = text($("a1-stage"));
+  assert.ok(recap.indexOf("Platform order") >= 0 || recap.indexOf("Ordre plateforme") >= 0, "platform panel shown");
+  assert.ok(recap.indexOf("Verify, then close") >= 0, "the why is revealed after submit");
+  assert.ok(recap.indexOf("exact") >= 0 || recap.indexOf("pile") >= 0, "per-position chips shown");
+  assert.ok(text($("a1-rail")).indexOf("10/10") >= 0, "score chip on the rail");
+
+  /* retry resets the board */
+  $("a1-rail").querySelector("[data-retry]").dispatch("click", {});
+  assert.strictEqual(S.state().submitted, false, "replay resets the submission");
+  assert.strictEqual($("a1-lab").querySelectorAll(".trow").length, 5, "five tickets back");
 });
 
 test("smoke — beat 1: a wrong answer retries, the wrapped 32,704 reveals the buffer", () => {
@@ -118,6 +160,10 @@ test("smoke — language switch relabels the lab without losing its state", () =
   assert.ok(
     text($("lab-top")).indexOf(after === "fr" ? "La ligne de trop" : "One row too many") >= 0,
     "lab title translated"
+  );
+  assert.ok(
+    text($("a1-top")).indexOf(after === "fr" ? "Priorisation" : "Prioritise") >= 0,
+    "Act 1 relabelled by the same toggle"
   );
   killTimers();                            // stop the app's 20 s poll
 });

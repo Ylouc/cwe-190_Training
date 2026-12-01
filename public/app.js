@@ -142,14 +142,8 @@ function resultCard() {
       : t("res.act0none", { n: solved })
   ];
   const a1 = (MY.acts || {}).a1;
-  if (a1 && a1.totals) {
-    const x = a1.totals;
-    lines.push(t("res.act1", {
-      total: x.total, max: x.max, pct: x.percent,
-      v: x.verdictsOk + "/" + x.verdictsTotal,
-      t: x.top3Match + "/3",
-      j: x.justifsOk + "/" + x.justifsTotal
-    }));
+  if (a1 && typeof a1.total === "number") {
+    lines.push(t("res.act1", { total: a1.total, max: a1.max, pct: a1.percent }));
   } else {
     lines.push(t("res.act1none"));
   }
@@ -167,11 +161,6 @@ function paintResultCard() {
 function openDrawer() { const d = $("plat-drawer"); d.hidden = false; d.classList.add("open"); }
 function closeDrawer() { const d = $("plat-drawer"); d.hidden = true; d.classList.remove("open"); }
 
-function verdictLabel(v, dupOf) {
-  if (v === "dup") return t("a1.v.dup") + " " + (dupOf || "");
-  return t("a1.v." + v);
-}
-
 async function loadPlatform() {
   const r = await api("/api/platform");
   if (r.status !== 200) { toast(t(r.data && r.data.messageKey) || t("err.platformLocked")); return; }
@@ -182,9 +171,8 @@ async function loadPlatform() {
   const content = (window.SPRINT_CONTENT.ALERTS || []);
   const rows = content.map(a => {
     const ans = (d.alerts || {})[a.id] || {};
-    return "<tr><td><b>" + a.id + "</b></td><td>" + a.kind + "</td><td>" + a.sev + "</td>"
-      + "<td class='mono risk'>" + (ans.risk != null ? ans.risk : "—") + "</td><td>" + (a.epss || "—") + "</td>"
-      + "<td><b>" + verdictLabel(ans.verdict, ans.dupOf) + "</b></td><td>" + pick(ans.why) + "</td></tr>";
+    return "<tr><td><b>" + a.id + "</b></td><td>" + a.kind + "</td><td>" + a.sev + "</td><td>" + (a.epss || "—") + "</td>"
+      + "<td class='mono risk'>" + (ans.risk != null ? ans.risk : "—") + "</td><td>" + pick(ans.why) + "</td></tr>";
   }).join("");
   const sols = (window.SPRINT_CONTENT.EX_META || []).map(m =>
     "<div class='psol'><b>" + pick(m.title) + "</b> — " + pick((d.solutions || {})[m.id]) + "</div>"
@@ -299,6 +287,5 @@ window.APP = {
   refresh: refreshState,
   applyStatic,
   rebuildAll,
-  verdictLabel
 };
 window.APP_RES_MD = resultCard;

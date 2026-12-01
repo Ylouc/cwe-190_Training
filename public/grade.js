@@ -70,71 +70,47 @@
   }
 
   /* ------------------------------------------------------------------
-     Act 1 — triage grading.
-     submissions: [{ id, verdict, dupOf, justif, rank }]  (12 cards)
-     answers.alerts: { "AL-xxxx": { risk, verdict, dupOf?, why } }
-     verdicts: fix-p1 | fix-p2 | fix-p3 | fp | accept | dup | close
+     Act 1 — priority-order grading (5 tickets).
+     order: [id, …] in the participant's priority order (position 1 first)
+     answersAlerts: { "AL-xxxx": { risk, why } }  — risk /1000, platform
+     order = risk DESCENDING.
+     Scoring per ticket: exact position 2 pts, ±1 position 1 pt, else 0.
      ------------------------------------------------------------------ */
-  const JUSTIF_MIN = 20;
-  const JUSTIF_VERDICTS = ["fp", "accept"];
-
-  function gradeTriage(submissions, answersAlerts) {
-    const byId = {};
-    (submissions || []).forEach(s => { if (s && s.id) byId[s.id] = s; });
+  function gradePriorityOrder(answersAlerts, order) {
     const ids = Object.keys(answersAlerts || {});
+    const platformOrder = ids.slice().sort((a, b) =>
+      (Number((answersAlerts[b] || {}).risk) || 0) - (Number((answersAlerts[a] || {}).risk) || 0));
 
-    const cards = ids.map(id => {
-      const exp = answersAlerts[id] || {};
-      const you = byId[id] || {};
-      const verdict = String(you.verdict || "");
-      let verdictOk = verdict === exp.verdict;
-      if (verdictOk && exp.verdict === "dup") verdictOk = String(you.dupOf || "") === String(exp.dupOf || "");
+    const yourOrder = (order || []).filter(id => ids.indexOf(String(id)) >= 0).map(String);
+    ids.forEach(id => { if (yourOrder.indexOf(id) < 0) yourOrder.push(id); }); // safety net
 
-      let justifOk = true, justifRequired = false;
-      if (JUSTIF_VERDICTS.indexOf(exp.verdict) >= 0) {
-        justifRequired = true;
-        justifOk = JUSTIF_VERDICTS.indexOf(verdict) >= 0 &&
-          String(you.justif || "").trim().length >= JUSTIF_MIN;
-      }
+    const per = yourOrder.map((id, i) => {
+      const p = platformOrder.indexOf(id);          // 0-based platform position
+      const delta = Math.abs(i - p);
+      const pts = delta === 0 ? 2 : (delta === 1 ? 1 : 0);
       return {
         id,
-        yourVerdict: verdict || null,
-        yourDupOf: you.dupOf || null,
-        yourJustif: String(you.justif || "").trim(),
-        yourRank: Number(you.rank) || 99,
-        verdictOk: !!verdictOk,
-        justifOk: !!justifOk,
-        justifRequired,
-        expected: { verdict: exp.verdict, dupOf: exp.dupOf || null, risk: exp.risk, why: exp.why }
+        you: i + 1,
+        platform: p + 1,
+        delta,
+        pts,
+        risk: (answersAlerts[id] || {}).risk,
+        why: (answersAlerts[id] || {}).why || { en: "", fr: "" }
       };
     });
 
-    /* platform priority = descending risk /1000 */
-    const platformOrder = cards.slice().sort((a, b) => (b.expected.risk || 0) - (a.expected.risk || 0)).map(c => c.id);
-    const yourOrder = cards.slice().sort((a, b) => a.yourRank - b.yourRank).map(c => c.id);
-    const top3 = platformOrder.slice(0, 3);
-    const yourTop3 = yourOrder.slice(0, 3);
-    const top3Match = yourTop3.filter(id => top3.indexOf(id) >= 0).length;
-
-    const verdictsOk = cards.filter(c => c.verdictOk).length;
-    const justifsOk = cards.filter(c => c.justifRequired && c.justifOk).length;
-    const justifsTotal = cards.filter(c => c.justifRequired).length;
-
-    const max = ids.length + 3 + justifsTotal;
-    const total = verdictsOk + top3Match + justifsOk;
-
+    const total = per.reduce((s, r) => s + r.pts, 0);
+    const max = ids.length * 2;
     return {
-      cards,
-      ranking: { yourOrder, platformOrder, top3, yourTop3, top3Match },
-      totals: {
-        verdictsOk, verdictsTotal: ids.length,
-        top3Match, top3Total: 3,
-        justifsOk, justifsTotal,
-        total, max,
-        percent: max ? Math.round(100 * total / max) : 0
-      }
+      per,
+      yourOrder,
+      platformOrder,
+      total,
+      max,
+      percent: max ? Math.round(100 * total / max) : 0
     };
   }
 
-  return { evaluateExercise, gradeTriage, JUSTIF_MIN, JUSTIF_VERDICTS };
+  return { evaluateExercise, gradePriorityOrder };
+
 });

@@ -10,7 +10,7 @@ Two acts are playable, **FR/EN switchable**, guided step-by-step. Zero npm depen
 | Act | Status | What it trains — *FR : ce qu'il entraîne* |
 |---|---|---|
 | **Act 0 · Understand CWE-190** | ✅ | the flaw, hands-on: incident story → integer register → `malloc(nmemb × itemsize)` → real CVEs → 5 graded challenges — *la faille par la manipulation : incident → registre → allocation → CVE réelles → 5 défis notés* |
-| **Act 1 · Alert triage** | ✅ | prioritization: 12 alerts, verdicts (fix P1/P2/P3, FP, acceptance, duplicate, close), written justifications, priority ranking vs a 12 dev-hour budget — *la priorisation : verdicts, justifications écrites, classement sous budget* |
+| **Act 1 · Prioritise** | ✅ | 5 Snyk-style tickets (severity · EPSS · risk shown), accordion reading, arrow ordering, submit → server debrief with the platform order and its reasons — *la priorisation : 5 tickets, accordéon, flèches, débrief serveur* |
 | Act 2 · Challenged false positive | 🔒 next | line-level proof, an FP ticket that holds — *preuve ligne à ligne, un ticket FP qui tient* |
 | Act 3 · Acceptance review | 🔒 next | expiry, compensating control, named owner, review — *contrat de risque complet* |
 | Act 4 · Fix sprint | 🔒 next | placing the fixes under a dev-day budget — *placer les correctifs sous budget* |
@@ -83,7 +83,7 @@ Local-first model (each participant runs their own instance): no central scorebo
 | `GET /api/state` | auto session (cookie) | name, confidence, solved, act results, graded?, version |
 | `POST /api/name` | session | save the name |
 | `POST /api/check` | session | grade one Act 0 challenge → points + bilingual explanation |
-| `POST /api/triage/submit` | session | grade the 12-card Act 1 triage → full debrief payload |
+| `POST /api/triage/submit` | session | grade the Act 1 priority order (5 tickets) → debrief payload (per-position + why) |
 | `GET /api/triage/result` | session | stored Act 1 result |
 | `POST /api/unlock` | — | facilitator password → 12 h cookie (rate-limited: 10/min) |
 | `POST /api/lock` | — | re-lock |

@@ -351,11 +351,19 @@ function boot() {
       data = Object.assign({ ok: true, graded: true, solved: false, messageKey: "" }, r);
       data.explain = data.explain || { en: "", fr: "" };
     } else if (u.indexOf("/api/triage/submit") >= 0) {
+      const whys = {
+        "AL-1082": { en: "Public PoC, internet-facing, unmaintained vendor: the Lab 1 guard closes it.", fr: "PoC public, exposé, vendor non maintenue : la garde du Lab 1 la ferme." },
+        "AL-1042": { en: "Friday's incident itself: it happened once, money was written. One-line fix.", fr: "L'incident du vendredi lui-même : c'est arrivé une fois, l'argent a été écrit. Correctif d'une ligne." },
+        "AL-2101": { en: "Tiny EPSS, huge leverage: one rebuild, two services.", fr: "EPSS minuscule, levier énorme : un rebuild, deux services." },
+        "AL-1063": { en: "Real and financial — but internal, nightly, no client input.", fr: "Vrai et financier — mais interne, nocturne, sans entrée client." },
+        "AL-1055": { en: "The guard already sits BEFORE the malloc. Verify, then close.", fr: "La garde est déjà AVANT le malloc. Vérifier, puis clôturer." }
+      };
+      const plat = ["AL-1082", "AL-1042", "AL-2101", "AL-1063", "AL-1055"];
+      const risks = { "AL-1082": 918, "AL-1042": 715, "AL-2101": 640, "AL-1063": 420, "AL-1055": 55 };
+      const per = plat.map((id, i) => ({ id, you: i + 1, platform: i + 1, delta: 0, pts: 2, risk: risks[id], why: whys[id] }));
       data = { ok: true, graded: true, result: {
-        cards: [], totals: { verdictsOk: 0, verdictsTotal: 0, top3Match: 0, top3Total: 3, justifsOk: 0, justifsTotal: 0, total: 3, max: 3, percent: 100 },
-        ranking: { yourOrder: [], platformOrder: [], top3: [], yourTop3: [], top3Match: 0 }
-      } };
-    } else if (u.indexOf("/api/unlock") >= 0) data = { ok: true };
+        per, yourOrder: plat, platformOrder: plat, total: 10, max: 10, percent: 100
+      } };    } else if (u.indexOf("/api/unlock") >= 0) data = { ok: true };
     return makeResponse(data);
   };
   global.fetch = stubFetch;

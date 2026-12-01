@@ -1576,14 +1576,20 @@ td.risk{font-weight:800;color:var(--warn)}
    ===================================================================== */
 
 /* break out of main's 1240px column — --vw is set on init (scrollbar-safe) */
-#a0.lab-mode{
+.mod.lab-mode{
   width:100%;width:var(--vw,100%);
   margin-left:calc(50% - var(--vw,100%)/2);
   margin-bottom:56px;
   border-left:0;border-right:0;box-shadow:none;
   background:var(--paper);
 }
-#a0.lab-mode > #a0-scene{margin:0}
+.mod.lab-mode > #a0-scene,.mod.lab-mode > #a1-scene{margin:0}
+.lab-metric{
+  border:1px solid var(--chrome-line);padding:5px 10px;
+  font:700 9px var(--mono);text-transform:uppercase;letter-spacing:.1em;
+  color:var(--chrome-muted);white-space:nowrap;
+}
+.lab-metric.metric-ok{border-color:var(--yellow);color:var(--yellow)}
 
 .a0lab{background:var(--paper);color:var(--ink)}
 
@@ -1916,3 +1922,119 @@ td.risk{font-weight:800;color:var(--warn)}
   .lab-writing-bar span{animation:none;width:100%}
 }
 .mem.writing .mem-drop,.mem.written .mem-drop{display:none}
+
+/* =====================================================================
+   v0.4.0 — Act 1 « Priorisation » : five Snyk-style tickets
+   Collapsed rows (severity · id · risk) + accordion + side arrows.
+   ===================================================================== */
+
+/* read-progress dots in the rail */
+.tread{display:flex;align-items:center;gap:5px;margin:0 0 14px}
+.tdot{width:14px;height:8px;border:1.5px solid var(--ink);background:var(--paper-2)}
+.tdot.on{background:var(--teal-solid)}
+.tnote{margin-left:6px;font:700 8.5px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+
+/* ---------- the ticket list ---------- */
+.tlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.trow{border:1.5px solid var(--ink);background:var(--card);box-shadow:var(--soft-shadow)}
+.trow.open{box-shadow:var(--hard-shadow)}
+.trow.open .theader{background:var(--paper-2)}
+.theader{
+  display:flex;align-items:center;gap:10px;padding:10px 14px;
+  min-height:56px;cursor:pointer;user-select:none;
+}
+.theader:focus-visible{outline:3px solid var(--yellow);outline-offset:-3px}
+.tgut{display:flex;flex-direction:column;gap:3px;flex:0 0 auto}
+.tarr{
+  width:22px;height:20px;padding:0;line-height:1;
+  border:1.5px solid var(--ink);background:var(--card);color:var(--ink);
+  font:800 10px/1 var(--mono);cursor:pointer;
+}
+.tarr:hover:enabled{background:var(--yellow);color:#111827}
+.tarr:disabled{opacity:.25;cursor:default}
+.tpos{width:22px;text-align:center;font:900 14px var(--mono);color:var(--muted);flex:0 0 auto}
+.tsev,.tkind,.trisk{
+  font:700 8px var(--mono);text-transform:uppercase;letter-spacing:.1em;
+  white-space:nowrap;flex:0 0 auto;text-align:center;
+}
+.tsev{padding:4px 8px;color:#fff}
+.tsev.critical{background:var(--red-solid)}
+.tsev.high{background:#c2410c;color:#fff}
+.tsev.medium{background:var(--yellow)}
+.tsev.medium{color:#111827}
+.tsev.low{background:var(--muted)}
+.tkind{padding:4px 7px;border:1px solid var(--line2);color:var(--muted)}
+.ttitle{flex:1;min-width:0;font:800 13px/1.25 var(--sans);color:var(--ink)}
+.trisk{min-width:52px;padding:4px 8px;font:800 10px var(--mono)}
+.trisk.r9{background:var(--red-solid);color:#fff}
+.trisk.r7{background:#c2410c;color:#fff}
+.trisk.r4{background:var(--yellow);color:#111827}
+.trisk.rlow{border:1px solid var(--line2);color:var(--muted)}
+@media (max-width:720px){ .tkind,.tsev{display:none} }
+
+/* ---------- the opened ticket ---------- */
+.tbody{padding:2px 14px 16px 60px}
+.tstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.tstat{border:1.5px solid var(--ink);background:var(--paper-2);padding:8px 10px}
+.tstat span{font:700 7.5px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+.tstat b{display:block;margin-top:3px;font:800 clamp(15px,2vw,21px)/1.1 var(--mono);color:var(--ink)}
+.tstat b.sv.critical{color:var(--red-solid)}
+.tstat b.sv.high{color:#c2410c}
+.tstat b.sv.medium{color:#8a6100}
+.epssbar{height:6px;margin-top:6px;border:1px solid var(--ink);background:var(--card)}
+.epssbar i{display:block;height:100%;background:var(--yellow)}
+.tmeta{margin:12px 0 0;font:700 9px var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.tsnip{
+  margin:8px 0 0;padding:10px 12px;overflow-x:auto;
+  background:var(--chrome);color:var(--chrome-ink);
+  font:700 10px/1.7 var(--mono);white-space:pre;
+}
+.tctx{margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--ink2)}
+.tlink2{
+  margin-top:12px;border:0;background:none;cursor:pointer;
+  font:700 9px var(--mono);text-transform:uppercase;letter-spacing:.1em;
+  color:var(--ink);text-decoration:underline;text-underline-offset:3px;
+}
+.tlink2:hover{color:var(--ink);background:var(--yellow-soft)}
+
+/* ---------- the debrief (two panels) ---------- */
+.rhead h3{margin:0 0 4px;font:900 clamp(19px,2.4vw,26px)/1.05 var(--sans);letter-spacing:-.03em}
+.rgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;margin-top:14px}
+.rpanel{border:1.5px solid var(--ink);background:var(--card);box-shadow:var(--soft-shadow)}
+.rpanel > h4{
+  margin:0;padding:9px 12px;border-bottom:1.5px solid var(--ink);
+  font:800 10px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--muted);
+}
+.rrank{list-style:none;margin:0;padding:0}
+.rrow{display:flex;align-items:center;gap:9px;padding:9px 12px;border-bottom:1px solid var(--line2)}
+.rrow:last-child{border-bottom:0}
+.rrow.plat{align-items:flex-start}
+.rpos{width:20px;font:900 13px var(--mono);color:var(--muted);flex:0 0 auto}
+.rtid{min-width:74px;font:800 11px var(--mono);color:var(--ink)}
+.rmove{font:800 11px var(--mono);color:var(--muted);white-space:nowrap}
+.rchip{
+  margin-left:auto;padding:3px 8px;border:1.5px solid var(--ink);
+  font:800 8px var(--mono);text-transform:uppercase;letter-spacing:.1em;
+}
+.rchip.d0{border-color:var(--good);color:var(--good);background:var(--teal-soft)}
+.rchip.d1{border-color:#c2410c;color:#c2410c;background:#fff4e5}
+.rchip.dfar{border-color:var(--bad);color:var(--bad);background:var(--red-soft)}
+.rchip.dna{color:var(--muted)}
+.rrow .trisk{margin-left:auto}
+.rwhywrap{min-width:0;flex:1}
+.rwhywrap .rt{font:800 12px/1.3 var(--sans);color:var(--ink)}
+.twhy{margin-top:4px;font-size:12px;line-height:1.5;color:var(--ink2)}
+.ttakeaway{
+  margin-top:16px;padding:12px 14px;border:1.5px solid var(--ink);
+  border-left:5px solid var(--yellow);background:var(--yellow-soft);
+  font:800 13px/1.45 var(--sans);color:var(--ink);
+}
+@media (max-width:980px){
+  .rgrid{grid-template-columns:1fr}
+  .tbody{padding-left:14px}
+  .tstats{grid-template-columns:1fr 1fr}
+}
+@media (max-width:620px){
+  .tstats{grid-template-columns:1fr}
+  .ttitle{font-size:12px}
+}

@@ -20,7 +20,7 @@ const APP_PASS = process.env.APP_PASS || "sprint190";
 const PUB = path.join(__dirname, "public");
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const STATE_FILE = path.join(DATA_DIR, "state.json");
-const VERSION = "0.3.2";
+const VERSION = "0.4.0";
 const CONF_START = 50, CONF_CAP = 100;
 const SESSION_TTL_MS = 48 * 3600 * 1000; // anonymous leftovers are purged after 48 h
 
@@ -209,26 +209,28 @@ async function api(req, res, route) {
     });
   }
 
-  /* ----- POST /api/triage/submit : Act 1 (12 cartes) ----- */
+  /* ----- POST /api/triage/submit : Act 1 (5 tickets, ordre de priorité) ----- */
   if (method === "POST" && route === "/api/triage/submit") {
     const body = await readBody(req);
     if (!session) return send(res, 400, { ok: false, messageKey: "err.noSession" });
-    const cards = Array.isArray(body.cards) ? body.cards : [];
-    if (!GRADED()) return send(res, 200, { ok: true, graded: false, messageKey: "practice.on" });
+    if (!GRADED()) return send(res, 200, { ok: true, graded: false, practice: true, messageKey: "practice.on" });
     const answersAlerts = ANSWERS.data.alerts;
     const ids = Object.keys(answersAlerts);
-    const submitted = new Set(cards.map(c => c && c.id));
-    if (ids.some(id => !submitted.has(id))) return send(res, 400, { ok: false, messageKey: "err.triageIncomplete" });
-
-    const result = G.gradeTriage(cards, answersAlerts);
-    if (!session.acts.a1 || body.keepBest === false) {
-      session.acts.a1 = {
-        at: Date.now(),
-        totals: result.totals,
-        picks: result.cards.map(c => ({ id: c.id, v: c.yourVerdict, dup: c.yourDupOf, r: c.yourRank }))
-      };
-      scheduleSave();
+    const order = (Array.isArray(body.order) ? body.order : []).map(String);
+    const uniq = new Set(order);
+    if (uniq.size !== ids.length || order.some(id => !answersAlerts[id])) {
+      return send(res, 400, { ok: false, messageKey: "err.triageIncomplete" });
     }
+
+    const result = G.gradePriorityOrder(answersAlerts, order);
+    session.acts.a1 = {
+      at: Date.now(),
+      total: result.total,
+      max: result.max,
+      percent: result.percent,
+      picks: result.per.map(p => ({ id: p.id, r: p.pts }))
+    };
+    scheduleSave();
     return send(res, 200, { ok: true, graded: true, result });
   }
 

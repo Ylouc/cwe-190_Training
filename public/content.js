@@ -125,12 +125,12 @@
         en: [
           "<b>What overflows?</b> The lossless decoder computes a buffer size from attacker-controlled data (a plain WebP file), without a strict bound → <b>heap overflow</b> (CWE-190 → CWE-787).",
           "<b>Why every ambassador must know it.</b> Actively exploited at scale in 2023, by simply uploading a hostile file. No authentication, no targeted crash.",
-          "<b>In your backlog.</b> libwebp 1.2.1 is in pdf-service (AL-2107), which processes client uploads — <b>the</b> P1 of the next fix sprint."
+          "<b>In your backlog.</b> libwebp 1.2.1 is in pdf-service, which processes client uploads — <b>the</b> P1 of the next fix sprint."
         ],
         fr: [
           "<b>Qu'est-ce qui déborde ?</b> Le décodeur lossless calcule une taille de buffer à partir de données contrôlées par l'attaquant (un simple fichier WebP), sans borne stricte → <b>overflow du heap</b> (CWE-190 → CWE-787).",
           "<b>Pourquoi tout ambassadeur doit le connaître.</b> Exploité activement et à grande échelle en 2023, rien qu'en téléversant un fichier hostile. Pas d'authentification, pas de crash ciblé.",
-          "<b>Dans votre backlog.</b> libwebp 1.2.1 est dans pdf-service (AL-2107), qui traite les envois clients — <b>le</b> P1 du prochain sprint de correction."
+          "<b>Dans votre backlog.</b> libwebp 1.2.1 est dans pdf-service, qui traite les envois clients — <b>le</b> P1 du prochain sprint de correction."
         ]
       }
     },
@@ -442,123 +442,92 @@
      Act 1 — the 12 alert cards (content only: no verdict, no risk).
      cost = dev-hours a fix would consume (drives the 12 h budget).
      ================================================================= */
+  /* =================================================================
+     Act 1 — the Monday queue: FIVE inbound tickets (Snyk-style rows).
+     Each ticket carries its displayed metrics: severity, EPSS, risk.
+     Every ticket is an instance of CWE-190 (integer overflow).
+     Platform order (facilitator answers.json) = risk descending:
+       AL-1082 918 · AL-1042 715 · AL-2101 640 · AL-1063 420 · AL-1055 55
+     NO verdict, NO rationale here: the "why" is revealed after submit,
+     from answers.json only. The card risk is INPUT data (displayed),
+     not a solution.
+     ================================================================= */
   const ALERTS = [
     {
-      id: "AL-1042", kind: "SAST", sev: "High", epss: null, cost: 1,
+      id: "AL-1042", kind: "SAST", sev: "High", epss: "8 %", risk: 715,
       service: "payments-core", where: "CreditNoteBatcher.java:142",
-      snippet: "141  int quantity = line.getQuantity();        // CSV, no max\n142  int totalCents = quantity * unitPriceCents;\n144  creditRepo.save(creditFor(line, totalCents));",
+      title: {
+        en: "Amounts stored negative — signed overflow (Friday's incident)",
+        fr: "Montants stockés négatifs — débordement signé (incident du vendredi)"
+      },
+      snippet: "141  int quantity = line.getQuantity();   // CSV, client-controlled\n142  int totalCents = quantity * unitPriceCents;\n146  ledger.add(creditFor(line, totalCents));",
       context: {
-        en: "The credit-note path from Friday's incident. Internet-facing batch endpoint, client CSV, amounts written to the ledger. The fix is one line (long + cap).",
-        fr: "Le chemin des avoirs de l'incident du vendredi. Endpoint de batch exposé, CSV client, montants écrits au grand livre. Le correctif tient en une ligne (long + plafond)."
+        en: "The credit-note path from Friday's incident. The product is computed in an int: past 2 147 483 647 the amount wraps and the ledger stores a negative credit. Internet-facing batch endpoint, money written as-is. The fix is one line (64-bit + cap).",
+        fr: "Le chemin des avoirs de l'incident du vendredi. Le produit est calculé dans un int : au-delà de 2 147 483 647, le montant boucle et le grand livre enregistre un avoir négatif. Endpoint de batch exposé, argent écrit tel quel. Le correctif tient en une ligne (64 bits + plafond)."
       }
     },
     {
-      id: "AL-1049", kind: "SAST", sev: "Medium", epss: null, cost: 2,
-      service: "cache-shard", where: "SlabIndexer.java:31",
-      snippet: "29  int hash = key.hashCode();\n31  int idx = (hash & 0x7FFFFFFF) % SLAB_SIZE;   // SLAB_SIZE = 2^31\n32  return slab[idx];",
+      id: "AL-2101", kind: "SCA", sev: "High", epss: "0,1 %", risk: 640,
+      service: "base image platform-12", where: "openssl 1.1.1k",
+      title: {
+        en: "openssl 1.1.1k — CVE-2021-3711 in the base image",
+        fr: "openssl 1.1.1k — CVE-2021-3711 dans l'image de base"
+      },
+      snippet: "FROM registry.internal/platform:12  # openssl 1.1.1k\nCVE-2021-3711 · SM2 decryption: buffer-size wrap\nupstream fix: the missing bound check — 1.1.1l\ninherited by: auth-gateway, billing-core",
       context: {
-        en: "Internal cache, no money involved. The mask bounds the index to [0 ; 2^31−1] and the slab holds exactly 2^31 entries. Scanner flags the multiplication at line 30.",
-        fr: "Cache interne, aucun argent en jeu. Le masque borne l'index dans [0 ; 2^31−1] et la dalle contient exactement 2^31 entrées. Le scanner signale la multiplication ligne 30."
+        en: "The Platform base image ships OpenSSL 1.1.1k (CVE-2021-3711): the buffer-size calculation for SM2 decryption wraps before the copy — the upstream fix adds the missing bound check, the same guard family you met in the Lab. Two services inherit it: one rebuild protects both. EPSS is tiny, the lever is huge.",
+        fr: "L'image de base Plateforme embarque OpenSSL 1.1.1k (CVE-2021-3711) : le calcul de taille du tampon SM2 boucle avant la copie — le correctif upstream ajoute la garde manquante, de la même famille que celle du Lab. Deux services l'héritent : un rebuild protège les deux. EPSS minuscule, levier énorme."
       }
     },
     {
-      id: "AL-1055", kind: "SAST", sev: "Medium", epss: null, cost: 2,
-      service: "report-export", where: "exporter.c:45",
-      snippet: "43  if (rows && rows > SIZE_MAX / sizeof(row_t))\n44      return -1;                  // canonical guard\n45  row_t *table = malloc(rows * sizeof(row_t));",
-      context: {
-        en: "Nightly PDF export. Lines 43-45 hold the canonical guard, checked before the allocation — the scanner does not propagate it to line 45.",
-        fr: "Export PDF nocturne. Les lignes 43-45 portent la garde canonique, vérifiée avant l'allocation — le scanner ne la propage pas jusqu'à la ligne 45."
-      }
-    },
-    {
-      id: "AL-1063", kind: "SAST", sev: "High", epss: null, cost: 2,
-      service: "ledger-dump", where: "dump.c:28",
-      snippet: "27  uint32_t offset = 0;\n28  offset += chunk_len;          // wraps past 4 GB\n29  write_at(fd, offset, chunk);  // writes back at 0",
-      context: {
-        en: "Internal nightly service that dumps the ledger to flat files. Runs are now above 4 GB: the offset wraps and rewrites the head of the file. Financial data, not exposed to the Internet.",
-        fr: "Service interne nocturne qui vide le grand livre dans des fichiers plats. Les runs dépassent 4 Go : l'offset boucle et réécrit l'en-tête du fichier. Données financières, non exposées à Internet."
-      }
-    },
-    {
-      id: "AL-1077", kind: "SAST", sev: "Medium", epss: null, cost: 1,
-      service: "legacy-crm", where: "legacy_parser.rb",
-      snippet: "— file deleted in v2.9 (2024-11-08) —\n— project archived in the scanner on 2024-12-02, still alerts —",
-      context: {
-        en: "The finding points to a file that no longer exists: deleted in v2.9, the project is archived. The alert keeps firing every night.",
-        fr: "Le finding pointe un fichier qui n'existe plus : supprimé en v2.9, le projet est archivé. L'alerte se déclenche chaque nuit."
-      }
-    },
-    {
-      id: "AL-1082", kind: "SAST", sev: "Critical", epss: null, cost: 3,
+      id: "AL-1082", kind: "SAST", sev: "Critical", epss: "61 %", risk: 918,
       service: "media-upload", where: "upng.js:118 (vendored)",
-      snippet: "117  var nmemb = hdr.frames, itemsize = hdr.stride;\n118  var buf = malloc(nmemb * itemsize);   // client-controlled header\n119  for (i = 0; i < nmemb; i++) write_row(buf, i);",
+      title: {
+        en: "upng.js — allocation sized by the attacker",
+        fr: "upng.js — allocation dimensionnée par l'attaquant"
+      },
+      snippet: "117  var nmemb = hdr.frames, itemsize = hdr.stride;\n118  var buf = malloc(nmemb * itemsize);  // client-controlled header\n119  for (i = 0; i < nmemb; i++) write_row(buf, i);",
       context: {
         en: "Internet-facing upload endpoint parsing PNG headers with a vendored library, unmaintained since 2019. nmemb and itemsize come from the file. A public PoC exists; the library has 0 remaining imports elsewhere (it is the only user).",
         fr: "Endpoint de téléversement exposé qui parse l'en-tête PNG avec une bibliothèque vendorisée, plus maintenue depuis 2019. nmemb et itemsize viennent du fichier. Un PoC public existe ; la bibliothèque n'a plus aucun autre import (cet unique usage)."
       }
     },
     {
-      id: "AL-2101", kind: "SCA", sev: "High", epss: "0,1 %", cost: 1,
-      service: "base image platform-12", where: "openssl 1.1.1k",
-      snippet: "FROM registry.internal/platform:12   # openssl 1.1.1k\nCVE-2021-3711 · SM2 decryption buffer overflow\nused by: auth-gateway, billing-core",
+      id: "AL-1063", kind: "SAST", sev: "High", epss: "4 %", risk: 420,
+      service: "ledger-dump", where: "dump.c:28",
+      title: {
+        en: "ledger-dump — 32-bit offset wrap",
+        fr: "ledger-dump — wrap d'offset 32 bits"
+      },
+      snippet: "27  uint32_t offset = 0;\n28  offset += chunk_len;          // wraps past 4 GB\n29  write_at(fd, offset, chunk);  // writes back at 0",
       context: {
-        en: "The Platform base image ships OpenSSL 1.1.1k (CVE-2021-3711). Two services inherit it. Fixing means rebuilding the base image — one action protects both.",
-        fr: "L'image de base Plateforme embarque OpenSSL 1.1.1k (CVE-2021-3711). Deux services l'héritent. Corriger = reconstruire l'image de base — une action protège les deux."
+        en: "Internal nightly job that dumps the ledger to flat files. Runs now exceed 4 GB: the offset wraps and rewrites the head of the file. Financial data — but internal only, not Internet-exposed.",
+        fr: "Job interne nocturne qui vide le grand livre dans des fichiers plats. Les runs dépassent 4 Go : l'offset boucle et réécrit l'en-tête du fichier. Données financières — mais interne seulement, non exposé à Internet."
       }
     },
     {
-      id: "AL-2102", kind: "SCA", sev: "High", epss: "0,1 %", cost: 0,
-      service: "billing-core", where: "openssl 1.1.1k",
-      snippet: "FROM registry.internal/platform:12   # openssl 1.1.1k\nCVE-2021-3711 · same advisory as AL-2101",
+      id: "AL-1055", kind: "SAST", sev: "High", epss: "1 %", risk: 55,
+      service: "report-export", where: "exporter.c:45",
+      title: {
+        en: "exporter.c — the guard already exists",
+        fr: "exporter.c — la garde existe déjà"
+      },
+      snippet: "43  if (rows && rows > SIZE_MAX / sizeof(row_t))\n44      return -1;                 // canonical guard, BEFORE malloc\n45  row_t *table = malloc(rows * sizeof(row_t));",
       context: {
-        en: "Same CVE, same base image, another scanner project: billing-core simply inherits platform-12. Same root cause as AL-2101.",
-        fr: "Même CVE, même image de base, un autre projet scanner : billing-core hérite simplement de platform-12. Même cause racine que AL-2101."
+        en: "Nightly PDF export. Lines 43-45 already hold the canonical guard, checked BEFORE the allocation — exactly what the Lab placed. The scanner does not propagate it to line 45, so the alert keeps firing. Verify by eye, then close: no dev-hours.",
+        fr: "Export PDF nocturne. Les lignes 43-45 portent déjà la garde canonique, vérifiée AVANT l'allocation — exactement celle posée au Lab. Le scanner ne la propage pas à la ligne 45 et continue de tirer l'alerte. Vérifie à l'œil, puis clôture : zéro h-dev."
       }
     },
-    {
-      id: "AL-2107", kind: "SCA", sev: "High", epss: "97 %", cost: 3,
-      service: "pdf-service", where: "libwebp 1.2.1",
-      snippet: "libwebp 1.2.1   CVE-2023-4863   EPSS 97 %\npdf-service: converts client uploads (WebP) to PDF",
-      context: {
-        en: "libwebp 1.2.1 in pdf-service, which converts client uploads — the CVE-2023-4863 pattern you played in Act 0, exploited in the wild at scale. EPSS 97 %.",
-        fr: "libwebp 1.2.1 dans pdf-service, qui convertit les envois clients — le motif CVE-2023-4863 joué dans l'Acte 0, exploité dans la nature à grande échelle. EPSS 97 %."
-      }
-    },
-    {
-      id: "AL-2113", kind: "SCA", sev: "Medium", epss: "1,1 %", cost: 2,
-      service: "partner-bridge", where: "jackson-databind 2.9.10",
-      snippet: "partner-bridge  ·  jackson-databind 2.9.10\nservice retirement: 31/03 · owner: platform-core (named)\ncompensating control: network ACL + no deserialization of untrusted input\nreview: quarterly",
-      context: {
-        en: "Deprecated serializer in partner-bridge, a service announced for retirement on 31/03 by its named owner platform-core. Strict network ACLs, no untrusted deserialization, quarterly review already scheduled. Bumping means rewriting the mapping layer (2 dev-days and a regression risk).",
-        fr: "Sérialiseur déprécié dans partner-bridge, service annoncé en retrait le 31/03 par son responsable nommé platform-core. ACL réseau strictes, aucune désérialisation de données non fiables, revue trimestrielle déjà planifiée. Monter de version = réécrire la couche de mapping (2 j/homme et un risque de régression)."
-      }
-    },
-    {
-      id: "AL-2118", kind: "SCA", sev: "Medium", epss: "2,0 %", cost: 1,
-      service: "batch-scheduler", where: "log4j-core 2.14",
-      snippet: "batch-scheduler · log4j-core 2.14\nanalysis: vulnerable path unreachable (0 call site)\nfix available: bump to 2.17 — one line, no API change",
-      context: {
-        en: "log4j-core 2.14 in batch-scheduler: the vulnerable code path is unreachable (0 call site, confirmed by the AppSec analysis), but the bump to 2.17 is a one-line change with no API impact.",
-        fr: "log4j-core 2.14 dans batch-scheduler : le chemin de code vulnérable est inatteignable (0 site d'appel, confirmé par l'analyse AppSec), mais la montée en 2.17 est un changement d'une ligne sans impact d'API."
-      }
-    },
-    {
-      id: "AL-2122", kind: "SCA", sev: "Low", epss: null, cost: 1,
-      service: "media-upload", where: "netty 3.x",
-      snippet: "media-upload · netty 3.x\nimports remaining: 0 (grep -r 'org.jboss.netty')\nvulnerable path removed in v3 (migration to netty 4)",
-      context: {
-        en: "netty 3.x still declared in the dependencies of media-upload, but 0 remaining imports: the vulnerable path was removed in v3 during the migration to netty 4.",
-        fr: "netty 3.x toujours déclaré dans les dépendances de media-upload, mais 0 import restant : le chemin vulnérable a été retiré en v3 lors de la migration vers netty 4."
-      }
-    }
   ];
 
-  /* =================================================================
-     Étape 0 — the data path (5 stations). Figures are SCHEMAS: one
-     drawing + one sentence each — the whole step runs on < 300 words.
-     Numbers (checked): 215 × 9 999 999 = 2 149 999 785 → stored
-     −2 144 967 511 · 65 536 × 65 536 = 2^32 → malloc receives 0.
-     ================================================================= */
+  /* the one sentence the act must leave in the room (debrief) */
+  const TRIAGE = {
+    takeaway: {
+      en: "Severity does not set the order — risk does: EPSS, exposure and leverage decide who goes first.",
+      fr: "La criticité ne fait pas l'ordre — le risque décide : EPSS, exposition et effet de levier déterminent qui passe devant."
+    }
+  };
+
   const STATIONS = [
     {
       id: "csv", num: 1,
@@ -809,6 +778,6 @@
     ]
   };
 
-  root.SPRINT_CONTENT = { STORY, CVES, EX_META, GUIDED, ALERTS, STATIONS, LAB };
+  root.SPRINT_CONTENT = { STORY, CVES, EX_META, GUIDED, ALERTS, TRIAGE, STATIONS, LAB };
   if (typeof module !== "undefined" && module.exports) module.exports = root.SPRINT_CONTENT;
 })(typeof self !== "undefined" ? self : this);
