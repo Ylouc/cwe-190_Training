@@ -123,6 +123,7 @@
       +   "<div class='lab-title-wrap'><h2>" + esc(t("a1.title")) + "</h2>"
       +   "<span class='lab-sub'>" + esc(t("a1.sub")) + "</span></div>"
       + "</div>"
+      + (A.state().graded ? "" : "<span class='lab-metric practice-chip'>" + esc(t("a1.modePractice")) + "</span>")
       + metric;
   }
 
@@ -138,7 +139,7 @@
           + "<div class='lab-fb hint'>" + esc(t("a1.lockedNote")) + "</div>";
       } else {
         bottom = score
-          + (result.practice ? "" : "<button class='lab-cta' data-correction='1'>" + esc(t("a1.corrBtn")) + "</button>")
+          + "<button class='lab-cta' data-correction='1'>" + esc(t("a1.corrBtn")) + "</button>"
           + (locked
             ? "<div class='lab-fb hint'>" + esc(t("a1.lockedNote")) + "</div>"
             : "<button class='lab-cta ghost-cta' data-retry='1'>" + esc(t("a1.retry")) + "</button>");
@@ -164,7 +165,10 @@
     const rb = rail.querySelector("[data-retry]");
     if (rb) rb.addEventListener("click", () => reset());
     const cb = rail.querySelector("[data-correction]");
-    if (cb) cb.addEventListener("click", () => openCorrection());
+    if (cb) cb.addEventListener("click", () => {
+      if (result && result.practice) { showReason("a1.corrPractice"); return; }
+      openCorrection();
+    });
     const db = rail.querySelector("[data-debrief]");
     if (db) db.addEventListener("click", () => { view = "debrief"; render(); });
   }
@@ -372,48 +376,28 @@
   function paintRecap() {
     const mine = result.per.map(r => {
       const a = byId(r.id);
+      const why = justifs[r.id]
+        ? "<div class='rwhyyou'><b class='rwhyk'>" + esc(t("a1.yourWhy")) + "</b>" + esc(justifs[r.id]) + "</div>"
+        : "<div class='rwhyyou empty'><b class='rwhyk'>" + esc(t("a1.yourWhy")) + "</b>" + esc(t("a1.noWhy")) + "</div>";
       return "<li class='rrow'>"
         + "<span class='rpos'>" + r.you + "</span>"
         + "<span class='tsevbox sm " + a.sev.toLowerCase() + "'>" + sevLetter(a.sev) + "</span>"
         + "<b class='rtid'>" + r.id + "</b>"
         + "<b class='rt'>" + esc(pick(a.title)) + "</b>"
-        + (result.practice ? "" : "<span class='rmove'>" + moveGlyph(r.you, r.platform) + " " + r.platform + "</span>" + deltaChip(r))
-        + (justifs[r.id]
-          ? "<div class='rwhyyou'><b class='rwhyk'>" + esc(t("a1.yourWhy")) + "</b>" + esc(justifs[r.id]) + "</div>"
-          : "")
+        + deltaChip(r)
+        + why
         + "</li>";
     }).join("");
-    const plat = result.practice
-      ? "<p class='hint' style='padding:12px 14px'>" + esc(t("a1.practice")) + "</p>"
-      : result.platformOrder.map((id, i) => {
-          const a = byId(id);
-          const p = result.per.find(x => x.id === id) || {};
-          return "<li class='rrow plat'>"
-            + "<span class='rpos'>" + (i + 1) + "</span>"
-            + "<span class='tsevbox sm " + a.sev.toLowerCase() + "'>" + sevLetter(a.sev) + "</span>"
-            + "<b class='rtid'>" + id + "</b>"
-            + "<span class='trisk " + riskBand(p.risk) + "' title='" + esc(t("a1.risk")) + "'>" + p.risk + "</span>"
-            + "<div class='rwhywrap'><b class='rt'>" + esc(pick(a.title)) + "</b>"
-            +   "<div class='twhy'>" + pick(p.why || { en: "", fr: "" }) + "</div></div>"
-            + "</li>";
-        }).join("");
     stage.innerHTML =
       "<div class='lab-stage-in'>"
       + "<div class='rhead'><h3>" + esc(t("a1.debriefH")) + "</h3>"
       + "<p class='hint'>" + esc(t("a1.resIntro")) + "</p></div>"
-      + "<div class='rgrid'>"
+      + "<div class='rgrid one'>"
       +   "<div class='rpanel'><h4>" + esc(t("a1.yourOrder")) + "</h4>"
       +     "<ol class='rrank'>" + mine + "</ol></div>"
-      +   "<div class='rpanel'><h4>" + esc(t("a1.platOrder")) + "</h4>"
-      +     "<ol class='rrank plat'>" + plat + "</ol></div>"
       + "</div>"
       + "<div class='ttakeaway'>" + pick(C.TRIAGE.takeaway) + "</div>"
       + "</div>";
-  }
-
-  function moveGlyph(you, platform) {
-    const d = platform - you;
-    return d === 0 ? "=" : (d > 0 ? "↓" + d : "↑" + (-d));
   }
 
   function reset() {

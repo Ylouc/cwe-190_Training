@@ -106,12 +106,12 @@ test("smoke — Act 1: accordion, side arrows, submit and the server debrief", a
   await S.submit();
   assert.ok(S.state().submitted, "submitted");
   const recap = text($("a1-stage"));
-  assert.ok(recap.indexOf("Platform order") >= 0 || recap.indexOf("Ordre plateforme") >= 0, "platform panel shown");
-  assert.ok(recap.indexOf("Verify, then close") >= 0, "the why is revealed after submit");
-  assert.ok(recap.indexOf("exact") >= 0 || recap.indexOf("pile") >= 0, "per-position chips shown");
+  assert.ok(recap.indexOf("Your order") >= 0 || recap.indexOf("Ton ordre") >= 0, "the participant's own order panel");
+  assert.ok(recap.indexOf("exploited in the wild — fix first") >= 0, "the participant's own reason is the debrief content");
+  assert.ok(recap.indexOf("Verify, then close") < 0, "the platform's why stays behind the correction");
+  assert.ok(recap.indexOf("918") < 0, "no priority score leaks into the debrief");
+  assert.ok(recap.indexOf("exact") >= 0 || recap.indexOf("pile") >= 0, "per-position score chips shown");
   assert.ok(text($("a1-rail")).indexOf("10/10") >= 0, "score chip on the rail");
-  assert.ok(text($("a1-stage")).indexOf("exploited in the wild — fix first") >= 0, "the participant's reason shown in the debrief");
-  assert.ok(recap.indexOf("918") >= 0, "the priority score is revealed at the debrief");
 
   /* retry resets the board (still allowed before the correction) */
   assert.ok($("a1-rail").querySelector("[data-retry]"), "reprioritise available before the correction");
@@ -139,6 +139,25 @@ test("smoke — Act 1: accordion, side arrows, submit and the server debrief", a
   assert.strictEqual(S.state().view, "debrief", "back to the debrief");
   assert.strictEqual($("a1-rail").querySelector("[data-retry]"), null, "still locked in the debrief");
   assert.ok(text($("a1-stage")).indexOf("exact") >= 0 || text($("a1-stage")).indexOf("pile") >= 0, "debrief chips still shown");
+});
+
+test("smoke — Act 1 practice: the correction button explains itself instead of hiding", async () => {
+  const S = window.ACT1._test;
+  S.reset();
+  ["AL-1082", "AL-1042", "AL-2101", "AL-1063", "AL-1055"].forEach(id => S.open(id));
+  const realApi = window.APP.api;
+  window.APP.api = (u, o) => (String(u).indexOf("/api/triage/submit") >= 0
+    ? Promise.resolve({ status: 200, data: { ok: true, graded: false, practice: true } })
+    : realApi(u, o));
+  await S.submit();
+  window.APP.api = realApi;
+  assert.ok(S.state().result && S.state().result.practice, "practice result stored");
+  const btn = $("a1-rail").querySelector("[data-correction]");
+  assert.ok(btn, "the correction button stays visible in practice");
+  btn.dispatch("click", {});
+  assert.notStrictEqual(S.state().view, "correction", "no correction view without a key");
+  assert.ok(text($("a1-rail")).indexOf("answers.json") >= 0, "the button explains: load the key");
+  assert.ok($("a1-rail").querySelector("[data-retry]"), "reprioritise still available in practice");
 });
 
 test("smoke — beat 1: a wrong answer retries, the wrapped 32,704 reveals the buffer", () => {

@@ -1541,6 +1541,7 @@ main{padding-bottom:0}
   color:var(--chrome-muted);white-space:nowrap;
 }
 .lab-metric.metric-ok{border-color:var(--yellow);color:var(--yellow)}
+.lab-metric.practice-chip{border-style:dashed;border-color:var(--muted);color:var(--muted)}
 
 .a0lab{background:var(--paper);color:var(--ink)}
 
@@ -1948,6 +1949,8 @@ main{padding-bottom:0}
 /* ---------- the debrief (two panels) ---------- */
 .rhead h3{margin:0 0 4px;font:900 clamp(19px,2.4vw,26px)/1.05 var(--sans);letter-spacing:-.03em}
 .rgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;margin-top:14px}
+.rgrid.one{grid-template-columns:1fr}
+.rwhyyou.empty{color:var(--muted);font-style:italic}
 .rpanel{border:1.5px solid var(--ink);background:var(--card);box-shadow:var(--soft-shadow)}
 .rpanel > h4{
   margin:0;padding:9px 12px;border-bottom:1.5px solid var(--ink);

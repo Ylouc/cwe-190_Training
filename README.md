@@ -20,6 +20,9 @@ Two acts are playable, **FR/EN switchable**, guided step-by-step. Zero npm depen
 ```bash
 cd sprint-app
 docker compose up --build          # → http://localhost:8081
+# ⚠ la clé de notation ./answers.json doit exister AVANT : sinon MODE PRACTICE
+#    (jouable, non noté, la correction reste cachée) — le conteneur la monte en
+#    lecture seule ; rechargez-la après une mise à jour puis redémarrez
 ```
 
 Without Docker (Node ≥ 18): `node server.js`

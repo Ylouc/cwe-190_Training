@@ -5,7 +5,10 @@ services:
     ports:
       - "8081:8080"
     volumes:
-      # state + éventuellement la clé de notation : copiez answers.json dans ./data/
+      # state (le conteneur y écrit) + la clé de notation en LECTURE SEULE :
+      # answers.json doit exister à la racine du projet avant `docker compose up`,
+      # sinon l'app démarre en MODE PRACTICE (jouable, non noté, pas de correction)
       - ./data:/app/data
       - ./public:/app/public
+      - ./answers.json:/app/answers.json:ro
     restart: unless-stopped
