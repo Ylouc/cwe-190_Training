@@ -1580,7 +1580,7 @@ main{padding-bottom:0}
 /* ---------- the two columns ---------- */
 .lab-grid{
   display:grid;grid-template-columns:minmax(350px,412px) minmax(0,1fr);
-  min-height:calc(100vh - 69px - 78px);
+  min-height:calc(100vh - var(--topH, 69px) - var(--labTopH, 78px));   /* = exactly one screen: no phantom scrollbar at load */
 }
 .lab-rail{
   border-right:2px solid var(--ink);background:var(--card);
@@ -2438,43 +2438,48 @@ main{padding-bottom:0}
 .bilan-ans li b{color:var(--ink);font:800 12.5px var(--mono)}
 .bilan-ans li.empty{list-style:none;margin-left:-22px;color:var(--muted);font-style:italic}
 
-/* ---------- big screens: the step bar scales with the viewport ---------- */
+/* ---------- big screens: the step bar scales with the viewport (0.9x) ---------- */
+:root{--topH:69px;--labTopH:78px}
+html{scroll-padding-top:calc(var(--topH) + 12px)}
 @media (min-width:1440px){
-  .top{min-height:78px;padding:0 30px;gap:24px}
-  .tabs{height:78px}
-  .logo{width:46px;height:46px;font-size:23px}
-  .brand-txt b{font-size:15px}
-  .brand-txt span{font-size:10px}
-  .tab{font:700 11px var(--mono);padding:0 16px;gap:9px}
-  .tab .num{width:21px;height:21px;font-size:10px}
-  .tab.locked{font-size:10px}
-  .score{font:700 10px var(--mono);padding:7px 12px;gap:9px}
-  .score b{font-size:16px}
-  .sbar{width:60px;height:6px}
-  .ghost{padding:9px 12px;font:700 10.5px var(--mono)}
-  .codesel button{font:800 11.5px var(--mono);padding:7px 11px}
+  :root{--topH:73px}
+  .top{min-height:70px;padding:0 27px;gap:22px}
+  .tabs{height:70px}
+  .logo{width:41px;height:41px;font-size:21px}
+  .brand-txt b{font-size:13.5px}
+  .brand-txt span{font-size:9px}
+  .tab{font:700 10px var(--mono);padding:0 14px;gap:8px}
+  .tab .num{width:19px;height:19px;font-size:9px}
+  .tab.locked{font-size:9px}
+  .score{font:700 9px var(--mono);padding:6px 11px;gap:8px}
+  .score b{font-size:14.5px}
+  .sbar{width:54px;height:5px}
+  .ghost{padding:8px 11px;font:700 9.5px var(--mono)}
+  .codesel button{font:800 10.5px var(--mono);padding:6px 10px}
 }
 @media (min-width:1920px){
-  .top{min-height:92px;padding:0 38px;gap:28px}
-  .tabs{height:92px}
-  .logo{width:54px;height:54px;font-size:27px}
-  .brand-txt b{font-size:18px}
-  .brand-txt span{font-size:11.5px}
-  .tab{font:700 13.5px var(--mono);padding:0 20px;gap:11px}
-  .tab .num{width:25px;height:25px;font-size:12px}
-  .tab.locked{font-size:12px}
-  .score{font:700 12px var(--mono);padding:9px 14px}
-  .score b{font-size:20px}
-  .sbar{width:78px;height:8px}
-  .ghost{padding:10px 14px;font:700 12.5px var(--mono)}
-  .codesel button{font:800 13px var(--mono);padding:8px 13px}
+  :root{--topH:86px}
+  .top{min-height:83px;padding:0 34px;gap:25px}
+  .tabs{height:83px}
+  .logo{width:48px;height:48px;font-size:24px}
+  .brand-txt b{font-size:16px}
+  .brand-txt span{font-size:10px}
+  .tab{font:700 12px var(--mono);padding:0 18px;gap:10px}
+  .tab .num{width:23px;height:23px;font-size:11px}
+  .tab.locked{font-size:11px}
+  .score{font:700 11px var(--mono);padding:8px 13px}
+  .score b{font-size:18px}
+  .sbar{width:70px;height:7px}
+  .ghost{padding:9px 13px;font:700 11px var(--mono)}
+  .codesel button{font:800 12px var(--mono);padding:7px 12px}
 }
 @media (min-width:2560px){
-  .top{min-height:104px}
-  .tabs{height:104px}
-  .tab{font:700 16px var(--mono);padding:0 26px;gap:13px}
-  .tab .num{width:30px;height:30px;font-size:14px}
-  .tab.locked{font-size:14px}
-  .score{font:700 14px var(--mono)}
-  .score b{font-size:24px}
+  :root{--topH:97px}
+  .top{min-height:94px}
+  .tabs{height:94px}
+  .tab{font:700 14.5px var(--mono);padding:0 23px;gap:12px}
+  .tab .num{width:27px;height:27px;font-size:13px}
+  .tab.locked{font-size:13px}
+  .score{font:700 12.5px var(--mono)}
+  .score b{font-size:21px}
 }

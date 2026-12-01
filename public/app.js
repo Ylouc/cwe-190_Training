@@ -225,6 +225,9 @@ function paintBilan() {
    ===================================================================== */
 function initCore() {
   I.initLang();
+  /* SPA: the browser must NOT restore the scroll on load — it slid the act
+     title back under the sticky header ("La ligne de trop" hidden at load) */
+  if (typeof history !== "undefined" && history.scrollRestoration) history.scrollRestoration = "manual";
 
   /* language toggle — the ONLY place that triggers the heavy re-render */
   $("btn-lang").addEventListener("click", () => {
