@@ -19,7 +19,7 @@ Two acts are playable, **FR/EN switchable**, guided step-by-step. Zero npm depen
 ## Run it — *le lancer*
 
 ```bash
-cd sprint-app
+cd cwe-190_Training
 docker compose up --build          # → http://localhost:8081
 # ⚠ la clé de notation ./answers.json doit exister AVANT : sinon MODE PRACTICE
 #    (jouable, non noté, la correction reste cachée) — le conteneur la monte en

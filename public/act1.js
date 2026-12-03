@@ -38,6 +38,14 @@
     }[c]));
   }
   const byId = (id) => AL.find(a => a.id === id);
+  /* Initial queue = the order in which the alerts "arrived" in the tool.
+     Deliberately NOT the reference order (no alert starts at its own rank),
+     and not a severity sort either. Unknown ids fall to the end. */
+  const ARRIVAL = ["AL-1063", "AL-1055", "AL-1082", "AL-2101", "AL-1042"];
+  function arrivalOrder() {
+    const known = ARRIVAL.filter(id => byId(id));
+    return known.concat(AL.map(a => a.id).filter(id => known.indexOf(id) < 0));
+  }
   function epssNum(str) {
     const n = Number(String(str || "").replace(/[^\d,.]/g, "").replace(",", "."));
     return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0;
@@ -106,7 +114,7 @@
 
   function render() {
     if (!host) return;
-    if (!order) order = AL.map(a => a.id);        // arrival order (never the answer)
+    if (!order) order = arrivalOrder();           // arrival order (never the answer)
     paintTop();
     paintRail();
     if (submitted) (view === "correction" && result ? paintCorrection() : paintRecap());
@@ -238,18 +246,20 @@
       +   "<div class='epssbar'><i style='width:" + epssNum(a.epss) + "%'></i></div>"
       +   "<small class='epss-pct'>" + esc(t("a1.epssPct")) + " " + pctFmt(a.epssPct) + "</small></div>"
       + "</div>";
-    const impact = "<div class='timpact" + (a.impactNone ? " none" : "") + "'><span class='timpact-k'>" + esc(t("a1.impact")) + "</span>"
-      + "<p>" + pick(a.impact) + "</p></div>";
+    /* Snyk "project details": routine fields; the context is in here, unlabelled */
+    const props = "<div class='tprops'><span class='tprops-k'>" + esc(t("a1.projDetails")) + "</span>"
+      + "<dl>" + (a.meta || []).map(r => "<div><dt>" + esc(pick(r.k)) + "</dt><dd>" + esc(pick(r.v)) + "</dd></div>").join("")
+      + "</dl></div>";
     return "<div class='tbody'>"
       + "<div class='adetail'>"
-      +   "<div class='adleft'>" + flow + stats + impact
+      +   "<div class='adleft'>" + flow + stats
       +     "<div class='tmeta'>" + a.service + " · <span class='mono'>" + a.where + "</span></div>"
-      +     "<p class='tctx'>" + pick(a.context) + "</p>"
+      +     props
       +   "</div>"
       +   "<div class='adright'><div class='acode'><div class='acode-head'>" + esc((CL.variant(a) || a).file || a.codeFile) + "</div>"
       +     "<pre class='tsnip'>" + codeHTML(a) + "</pre></div></div>"
       + "</div>"
-      + "<div class='afix'><span class='afix-k'>" + esc(t("a1.fix")) + "</span><p>" + pick(a.fix) + "</p></div>"
+      + "<p class='fixlink'>" + esc(t("a1.fixTeaser")) + " <span>" + esc(t("a1.fixAnalysis")) + " »</span></p>"
       + "<div class='tjustif-wrap'><span class='tjustif-k'>" + esc(t("a1.justifLabel")) + "</span>"
       +   "<textarea class='tjustif' rows='2' maxlength='240' data-j='" + a.id + "' placeholder='"
       +   esc(t("a1.justifPh")) + "'>" + esc(justifs[a.id] || "") + "</textarea></div>"

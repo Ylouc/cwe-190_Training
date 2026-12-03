@@ -265,8 +265,6 @@
       +     "<b>" + esc(iss.epss) + "</b>"
       +     "<div class='epssbar'><i style='width:" + epssNum(iss.epss) + "%'></i></div>"
       +     "<small>" + esc(t("a1.epssPct")) + " " + pctFmt(iss.epssPct) + " · " + esc(t("a3.epssDesc")) + "</small></div>"
-      +   "<div class='vstat risk'><span>" + esc(t("a3.riskK")) + "</span>"
-      +     "<small class='risk-desc'>" + esc(t("a3.riskIf")) + " " + pick(iss.impact) + "</small></div>"
       + "</div></div>";
     const ref = "<div class='ign-ref'>" + esc(t("a2.refK")) + "</div>"
       + "<div class='adetail ref-detail'>"
@@ -277,8 +275,8 @@
       +   "<div class='adright ref-txt'>"
       +     "<div class='ref-card'><div class='ref-card-k'>" + esc(t("a3.claimK")) + "</div>"
       +       "<div class='tsum ref-sum'>" + pick(iss.summary) + "</div></div>"
-      +     "<div class='ref-card'><div class='ref-card-k'>" + esc(t("a3.ctxK")) + "</div>"
-      +       "<p class='tctx'>" + pick(iss.context) + "</p></div>"
+      +     "<div class='ref-card'><div class='ref-card-k'>" + esc(t("a1.projDetails")) + "</div>"
+      +       "<dl class='ref-props'>" + (iss.meta || []).map(r => "<div><dt>" + esc(pick(r.k)) + "</dt><dd>" + esc(pick(r.v)) + "</dd></div>").join("") + "</dl></div>"
       +   "</div>"
       + "</div>";
 

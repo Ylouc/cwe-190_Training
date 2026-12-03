@@ -279,7 +279,9 @@
       +   "<div class='adleft'>" + flow + stats
       +     "<div class='tmeta'>🎫 " + esc(a.id) + " · " + esc(t("a2.statusOpen")) + " · " + esc(t("a2.reported"))
       +     " " + esc(a.source) + " · " + esc(a.service) + " · <span class='mono'>" + esc(a.where) + "</span></div>"
-      +     "<p class='tctx'>" + pick(a.context) + "</p>"
+      +     "<div class='tprops'><span class='tprops-k'>" + esc(t("a1.projDetails")) + "</span><dl>"
+      +       (a.meta || []).map(r => "<div><dt>" + esc(pick(r.k)) + "</dt><dd>" + esc(pick(r.v)) + "</dd></div>").join("")
+      +     "</dl></div>"
       +   "</div>"
       +   "<div class='adright'><div class='acode'><div class='acode-head'>" + esc((CL.variant(a) || a).file || a.codeFile) + "</div>"
       +     "<pre class='tsnip'>" + codeHTML(a) + "</pre></div></div>"

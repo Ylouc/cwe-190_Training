@@ -1,7 +1,7 @@
 FROM node:20-alpine
 WORKDIR /app
 ENV PORT=8080
-COPY server.js ./
+COPY server.js defaults.json ./
 COPY public ./public
 RUN mkdir -p /app/data
 EXPOSE 8080

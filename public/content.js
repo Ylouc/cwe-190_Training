@@ -451,6 +451,26 @@
      Platform order (facilitator answers.json) = risk descending:
        AL-1082 918 · AL-1042 715 · AL-2101 640 · AL-1063 420 · AL-1055 55
      ================================================================= */
+  /* Snyk-style "project details" rows: routine fields, same keys on every
+     alert. The prioritisation context lives HERE, mixed with the noise —
+     never in a sentence that says what to conclude. */
+  const PD = (env, exposure, entry, runs, data, maturity, modified, usedBy, tickets) => {
+    const two = (x) => (typeof x === "string" ? { en: x, fr: x } : { en: x[0], fr: x[1] });
+    const row = (ke, kf, v) => ({ k: { en: ke, fr: kf }, v: two(v) });
+    return [
+      row("Environment", "Environnement", env),
+      row("Exposure", "Exposition", exposure),
+      row("Entry point", "Point d'entrée", entry),
+      row("Runs", "Exécution", runs),
+      row("Data classification", "Classification des données", data),
+      row("Exploit maturity", "Maturité de l'exploit", maturity),
+      row("Last modified", "Dernière modification", modified),
+      row("Used by", "Utilisé par", usedBy),
+      row("Related tickets", "Tickets liés", tickets)
+    ];
+  };
+  const NO_EXPLOIT = ["No known exploit", "Aucun exploit connu"];
+
   const ALERTS = [
     {
       id: "AL-1082", kind: "SAST", source: "SNYK CODE", sev: "Critical",
@@ -474,32 +494,21 @@
       variants: {
         c: { file: "vendored/upng.c", code: [
           "uint32_t nmemb = hdr.frames, itemsize = hdr.stride;",
-          "uint8_t *buf = malloc(nmemb * itemsize);  // client-controlled header",
+          "uint8_t *buf = malloc(nmemb * itemsize);  // frame table",
           "for (uint32_t i = 0; i < nmemb; i++) write_row(buf, i);"
         ] },
         java: { file: "vendored/Upng.java", code: [
           "int nmemb = hdr.frames, itemsize = hdr.stride;",
-          "byte[] buf = new byte[nmemb * itemsize];  // client-controlled header",
+          "byte[] buf = new byte[nmemb * itemsize];  // frame table",
           "for (int i = 0; i < nmemb; i++) writeRow(buf, i);"
         ] },
         cs: { file: "vendored/Upng.cs", code: [
           "int nmemb = hdr.frames, itemsize = hdr.stride;",
-          "byte[] buf = new byte[nmemb * itemsize];  // client-controlled header",
+          "byte[] buf = new byte[nmemb * itemsize];  // frame table",
           "for (int i = 0; i < nmemb; i++) WriteRow(buf, i);"
         ] }
       },
-      fix: {
-        en: "Guard before {{alloc}} (the Lab 1 check): if (nmemb > SIZE_MAX / itemsize) return NULL.",
-        fr: "Garde avant {{alloc}} (celle du Lab 1) : si (nmemb > SIZE_MAX / itemsize) return NULL."
-      },
-      impact: {
-        en: "{{memcons}} — from a crafted PNG on the public upload endpoint.",
-        fr: "{{memcons}} — depuis une image PNG forgée sur le service de téléversement public."
-      },
-      context: {
-        en: "Internet-facing upload endpoint parsing PNG headers with a vendored library, unmaintained since 2019. nmemb and itemsize come from the file. A public PoC exists; the library has 0 remaining imports elsewhere (it is the only user).",
-        fr: "Service de téléversement exposé qui décode l'en-tête PNG avec une bibliothèque vendorisée, plus maintenue depuis 2019. nmemb et itemsize viennent du fichier. Un PoC public existe ; la bibliothèque n'est nulle part ailleurs (c'est son unique usage)."
-      }
+      meta: PD("Production", ["Internet-facing", "Exposé sur Internet"], "POST /api/media/upload (public)", ["Every upload", "À chaque téléversement"], ["User content", "Contenu utilisateur"], ["Proof of concept", "Preuve de concept"], ["2019-04 (vendored copy)", "2019-04 (copie vendorisée)"], "media-upload", "—"),
     },
     {
       id: "AL-1042", kind: "SAST", source: "SNYK CODE", sev: "High",
@@ -510,45 +519,34 @@
         fr: "Dépassement d'entier dans CreditNoteBatcher.java"
       },
       summary: {
-        en: "Unsanitized input from <i class='fsrc'>the client CSV</i> flows into <i class='fsink'>an int multiplication</i>, where it wraps past 2³¹. The ledger then stores a negative credit.",
-        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>CSV client</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui dépasse 2³¹ et repasse en négatif. Le grand livre enregistre alors un avoir négatif."
+        en: "Unsanitized input from <i class='fsrc'>the uploaded CSV file</i> flows into <i class='fsink'>an int multiplication</i>, where the result is stored in a 32-bit integer. This may result in an Integer Overflow vulnerability.",
+        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>fichier CSV téléversé</i>, arrive dans <i class='fsink'>une multiplication en int</i> dont le résultat est stocké sur un entier 32 bits. Résultat possible : une vulnérabilité de dépassement d'entier."
       },
       flowLabel: "data", flowSteps: 3, flowFiles: 1,
       flow: [
-        { file: "CreditNoteBatcher.java", line: "141:24", text: "line.getQuantity() ← credit-notes.csv", tag: "SOURCE", step: "1" },
+        { file: "CreditNoteBatcher.java", line: "141:24", text: "line.getQuantity()", tag: "SOURCE", step: "1" },
         { file: "CreditNoteBatcher.java", line: "142:26", text: "quantity * unitPriceCents", step: "2" },
         { file: "CreditNoteBatcher.java", line: "143:5", text: "ledger.add(creditFor(line, totalCents))", tag: "SINK", step: "3" }
       ],
       codeFirst: 141, codeHot: 142,
       variants: {
         c: { file: "payments-core/credit_note_batcher.c", code: [
-          "int quantity = line_get_quantity(line);   // CSV, client-controlled",
+          "int quantity = line_get_quantity(line);",
           "int total_cents = quantity * unit_price_cents;",
           "ledger_add(credit_for(line, total_cents));"
         ] },
         java: { file: "payments-core/CreditNoteBatcher.java", code: [
-          "int quantity = line.getQuantity();   // CSV, client-controlled",
+          "int quantity = line.getQuantity();",
           "int totalCents = quantity * unitPriceCents;",
           "ledger.add(creditFor(line, totalCents));"
         ] },
         cs: { file: "payments-core/CreditNoteBatcher.cs", code: [
-          "int quantity = line.Quantity;       // CSV, client-controlled",
+          "int quantity = line.Quantity;",
           "int totalCents = quantity * unitPriceCents;",
           "ledger.Add(CreditFor(line, totalCents));"
         ] }
       },
-      fix: {
-        en: "One line: compute in 64-bit and cap the quantity (the Lab 2 pattern).",
-        fr: "Une seule ligne : calculer en 64 bits et plafonner la quantité (le motif du Lab 2)."
-      },
-      impact: {
-        en: "Ledger corruption at scale: negative credits, refund fraud, falsified accounting extracts.",
-        fr: "Le grand livre enregistre des avoirs négatifs : perte d'argent directe, fraudes au remboursement, extraits comptables faux."
-      },
-      context: {
-        en: "The credit-note path from Friday's incident. Internet-facing batch endpoint, client CSV, amounts written to the ledger. Runs at scale every night.",
-        fr: "Le circuit des avoirs — celui de l'incident de vendredi. Traitement exposé, CSV client, montants écrits tels quels dans le grand livre. Exécuté chaque nuit, à grande échelle."
-      }
+      meta: PD("Production", ["Internet-facing", "Exposé sur Internet"], "POST /api/credit-notes/batch", ["Nightly, at scale", "Chaque nuit, à grande échelle"], ["Financial", "Financières"], NO_EXPLOIT, ["2 days ago", "il y a 2 jours"], "payments-core", "—"),
     },
     {
       id: "AL-2101", kind: "SCA", source: "SNYK OPEN SOURCE", sev: "High",
@@ -559,8 +557,8 @@
         fr: "Débordement de tampon (heap) dans openssl"
       },
       summary: {
-        en: "The base image ships <i class='fsrc'>openssl 1.1.1k</i>, whose <i class='fsink'>SM2 decryption</i> wraps its buffer-size calculation before the copy. Both services inherit it: the compromise is remote, from any SM2 payload.",
-        fr: "L'image de base embarque <i class='fsrc'>openssl 1.1.1k</i> : pendant le <i class='fsink'>déchiffrement SM2</i>, le calcul de taille du tampon déborde avant la copie. Les deux services l'héritent — l'attaque est distante, depuis n'importe quelle charge SM2."
+        en: "Introduced through <i class='fsrc'>openssl 1.1.1k</i>. Affected versions are vulnerable to Heap-based Buffer Overflow in the <i class='fsink'>SM2 decryption</i>: the buffer-size calculation can wrap before the copy. Fixed in 1.1.1l.",
+        fr: "Introduit par <i class='fsrc'>openssl 1.1.1k</i>. Les versions concernées sont vulnérables à un débordement de tampon (heap) dans le <i class='fsink'>déchiffrement SM2</i> : le calcul de taille du tampon peut déborder avant la copie. Corrigé en 1.1.1l."
       },
       flowLabel: "through", flowSteps: 3, flowFiles: 2,
       flow: [
@@ -571,22 +569,11 @@
       codeFile: "platform-12/Dockerfile", codeFirst: 1, codeHot: 1,
       code: [
         "FROM registry.internal/platform:12   # openssl 1.1.1k",
-        "# CVE-2021-3711 · SM2 decryption: buffer-size wrap",
-        "# upstream fix: the missing bound check — 1.1.1l",
-        "# inherited by: auth-gateway, billing-core"
+        "RUN apk add --no-cache ca-certificates",
+        "COPY ./service /opt/service",
+        "ENTRYPOINT [\"/opt/service/run\"]"
       ],
-      fix: {
-        en: "Upgrade openssl to 1.1.1l — one rebuild of platform-12 patches both services.",
-        fr: "Mettre openssl à jour en 1.1.1l : un rebuild de platform-12 corrige les deux services."
-      },
-      impact: {
-        en: "Heap corruption while decrypting SM2 payloads → code execution on auth-gateway AND billing-core.",
-        fr: "Corruption du tas pendant le déchiffrement SM2 → exécution de code sur auth-gateway ET billing-core."
-      },
-      context: {
-        en: "EPSS is tiny, but it sits in the base image: one rebuild protects both services. The upstream fix adds the missing bound check — the same guard family as the Lab.",
-        fr: "EPSS minuscule, mais la faille est dans l'image de base : un seul rebuild protège les deux services. Le correctif upstream ajoute la garde qui manquait — la même famille que celle du Lab."
-      }
+      meta: PD("Production", ["Inherited (base image)", "Hérité (image de base)"], ["Any SM2 payload", "Toute charge SM2"], ["Always (all containers)", "En continu (tous les conteneurs)"], ["Mixed", "Mixtes"], NO_EXPLOIT, ["41 days ago (last rebuild)", "il y a 41 jours (dernier rebuild)"], "auth-gateway, billing-core", "—"),
     },
     {
       id: "AL-1063", kind: "SAST", source: "SNYK CODE", sev: "High",
@@ -597,12 +584,12 @@
         fr: "Dépassement d'entier dans dump.c"
       },
       summary: {
-        en: "<i class='fsrc'>chunk_len</i> accumulates into a <i class='fsink'>32-bit offset</i>, which wraps past 4 GB — the write lands back at the head of the file.",
-        fr: "<i class='fsrc'>chunk_len</i> s'ajoute à un <i class='fsink'>offset 32 bits</i> qui déborde après 4 Go et repart à zéro : l'écriture retombe au début du fichier."
+        en: "Unsanitized input from <i class='fsrc'>chunk_len</i> flows into <i class='fsink'>a 32-bit offset</i>, where it is used as the write position. This may result in an Integer Overflow vulnerability.",
+        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>chunk_len</i>, est ajoutée à <i class='fsink'>un offset 32 bits</i> utilisé comme position d'écriture. Résultat possible : une vulnérabilité de dépassement d'entier."
       },
       flowLabel: "data", flowSteps: 3, flowFiles: 1,
       flow: [
-        { file: "dump.c", line: "28:13", text: "chunk_len (run size > 4 GB)", tag: "SOURCE", step: "1" },
+        { file: "dump.c", line: "28:13", text: "chunk_len", tag: "SOURCE", step: "1" },
         { file: "dump.c", line: "28:3", text: "offset += chunk_len", step: "2" },
         { file: "dump.c", line: "29:3", text: "write_at(fd, offset, chunk)", tag: "SINK", step: "3" }
       ],
@@ -610,32 +597,21 @@
       variants: {
         c: { file: "ledger-dump/dump.c", code: [
           "uint32_t offset = 0;",
-          "offset += chunk_len;          // wraps past 4 GB",
-          "write_at(fd, offset, chunk);  // writes back at 0"
+          "offset += chunk_len;",
+          "write_at(fd, offset, chunk);"
         ] },
         java: { file: "ledger-dump/Dump.java", code: [
           "int offset = 0;",
-          "offset += chunkLen;           // wraps past 4 GB",
-          "writeAt(fd, offset, chunk);   // writes back at 0"
+          "offset += chunkLen;",
+          "writeAt(fd, offset, chunk);"
         ] },
         cs: { file: "ledger-dump/Dump.cs", code: [
           "uint offset = 0;",
-          "offset += chunkLen;           // wraps past 4 GB",
-          "WriteAt(fd, offset, chunk);   // writes back at 0"
+          "offset += chunkLen;",
+          "WriteAt(fd, offset, chunk);"
         ] }
       },
-      fix: {
-        en: "Make the offset 64-bit and check the run size before the write.",
-        fr: "Passer l'offset en 64 bits et vérifier la taille du traitement avant l'écriture."
-      },
-      impact: {
-        en: "The 4 GB dump rewrites its own header: ledger data loss, corrupted extracts.",
-        fr: "L'export de 4 Go réécrit son propre en-tête : données du grand livre perdues, extraits comptables corrompus."
-      },
-      context: {
-        en: "Internal nightly job that dumps the ledger to flat files. Runs now exceed 4 GB. Financial data — but internal only, not Internet-exposed.",
-        fr: "Tâche interne nocturne qui exporte le grand livre vers des fichiers plats. Les traitements dépassent désormais 4 Go. Données financières — mais en interne, non exposé à Internet."
-      }
+      meta: PD("Production", ["Internal only", "Interne uniquement"], ["Nightly scheduler", "Planificateur nocturne"], ["Nightly · last run 4.6 GB", "Chaque nuit · dernier run 4,6 Go"], ["Financial", "Financières"], NO_EXPLOIT, ["8 months ago", "il y a 8 mois"], "ledger-dump", "—"),
     },
     {
       id: "AL-1055", kind: "SAST", source: "SNYK CODE", sev: "High",
@@ -651,40 +627,28 @@
       },
       flowLabel: "data", flowSteps: 2, flowFiles: 1,
       flow: [
-        { file: "exporter.c", line: "43:13", text: "rows (config)", tag: "SOURCE", step: "1" },
+        { file: "exporter.c", line: "43:13", text: "rows", tag: "SOURCE", step: "1" },
         { file: "exporter.c", line: "45:21", text: "malloc(rows * sizeof(row_t))", tag: "SINK", step: "2" }
       ],
       codeFirst: 43, codeHot: 45,
       variants: {
         c: { file: "report-export/exporter.c", code: [
           "if (rows && rows > SIZE_MAX / sizeof(row_t))",
-          "    return -1;                 // canonical guard, BEFORE malloc",
+          "    return -1;",
           "row_t *table = malloc(rows * sizeof(row_t));"
         ] },
         java: { file: "report-export/Exporter.java", code: [
           "if (rows != 0 && rows > Integer.MAX_VALUE / ROW_SIZE)",
-          "    return -1;                 // canonical guard, BEFORE the allocation",
+          "    return -1;",
           "byte[] table = new byte[rows * ROW_SIZE];"
         ] },
         cs: { file: "report-export/Exporter.cs", code: [
           "if (rows != 0 && rows > int.MaxValue / ROW_SIZE)",
-          "    return -1;                 // canonical guard, BEFORE the allocation",
+          "    return -1;",
           "byte[] table = new byte[rows * ROW_SIZE];"
         ] }
       },
-      fix: {
-        en: "The tool suggests: bound rows before malloc — if (rows > SIZE_MAX / sizeof(row_t)) return -1.",
-        fr: "L'outil suggère : borner rows avant malloc — if (rows > SIZE_MAX / sizeof(row_t)) return -1."
-      },
-      impact: {
-        en: "None. The guard aborts before malloc — nothing is ever written.",
-        fr: "Aucun. La garde arrête tout avant malloc — rien n'est jamais écrit."
-      },
-      impactNone: true,
-      context: {
-        en: "Nightly PDF export. The scanner does not propagate the guard at line 43 to line 45, so the alert keeps firing. Read the code before you spend dev-hours.",
-        fr: "Export PDF nocturne. Le scanner ne voit pas que la garde de la ligne 43 protège déjà la ligne 45 : l'alerte continue de se déclencher. Lis le code avant d'engager des h-dev."
-      }
+      meta: PD("Production", ["Internal only", "Interne uniquement"], ["Nightly scheduler", "Planificateur nocturne"], ["Nightly", "Chaque nuit"], ["Internal reports", "Rapports internes"], NO_EXPLOIT, ["5 months ago", "il y a 5 mois"], "report-export", "—"),
     },
 
   ];
@@ -862,15 +826,15 @@
 
     count: {
       kicker: { en: "01 · THE COUNT", fr: "01 · LE COMPTE" },
-      title: { en: "What does {{alloc}} receive?", fr: "Que reçoit {{alloc}} ?" },
-      lead: { en: "42 950 rows × 100 000 bytes. The exact total is 4 295 000 000. The register has 32 bits.",
-              fr: "42 950 lignes × 100 000 octets. Le total exact fait 4 295 000 000. Le registre a 32 bits." },
-      exact: { en: "exact total", fr: "total exact" },
+      title: { en: "In your opinion, what value does {{alloc}} receive?", fr: "À votre avis, quelle valeur reçoit la fonction d'allocation mémoire {{alloc}} ?" },
+      lead: { en: "We want to load an object of 42 950 rows, each row being 100 000 bytes, into a 32-bit register.",
+              fr: "On cherche à charger un objet de 42 950 lignes dont chaque ligne fait 100 000 octets dans un registre de 32 bits." },
+      exact: { en: "object total size", fr: "taille totale de l'objet" },
       capacity: { en: "32-bit capacity", fr: "capacité 32 bits" },
       outside: { en: "outside the register", fr: "hors registre" },
-      threshold: { en: "42 949 rows fit · 42 950 is one too many", fr: "42 949 lignes tiennent · 42 950, une de trop" },
-      hint: { en: "A 32-bit register holds 4 294 967 296 values (0 → 4 294 967 295). The exact total goes past.",
-              fr: "Un registre 32 bits contient 4 294 967 296 valeurs (0 → 4 294 967 295). Le total exact dépasse." },
+      threshold: { en: "", fr: "" },
+      hint: { en: "",
+              fr: "" },
       wrong: { en: "Not yet. 4 295 000 000 is the exact product, but it exceeds 4 294 967 296. The register only keeps what fits in 32 bits.",
                fr: "Pas encore. 4 295 000 000 est le produit exact, mais il dépasse 4 294 967 296. Le registre ne garde que ce qui tient dans 32 bits." },
       right: { en: "Exactly. 4 295 000 000 − 4 294 967 296 = 32 704. That is the number {{alloc}} receives.",
@@ -914,8 +878,9 @@
 
     chain: {
       kicker: { en: "03 · THE CHAIN", fr: "03 · LA CHAÎNE" },
-      title: { en: "Which number stops the loop?", fr: "Quel nombre arrête la boucle ?" },
-      lead: { en: "The buffer is small. The loop keeps going.", fr: "Le buffer est petit. La boucle, elle, continue." },
+      title: { en: "In your opinion, which value tells the loop when to stop writing?", fr: "À votre avis, quelle valeur indique à la boucle quand arrêter d'écrire ?" },
+      lead: { en: "The buffer allocated by {{alloc}} is 32 704 bytes.<br>The loop writes one row of 100 000 bytes at each turn, for i from 0 to count.",
+              fr: "Le buffer alloué par {{alloc}} fait 32 704 octets.<br>La boucle écrit une ligne de 100 000 octets à chaque tour, pour i allant de 0 à count." },
       wanted: { en: "wanted", fr: "voulu" },
       allocated: { en: "allocated", fr: "alloué" },
       written: { en: "written", fr: "écrit" },
@@ -927,8 +892,8 @@
       takeaway: { en: "The calculation was done in 32 bits. {{alloc}} received the truncated result. The loop wrote the planned number. Between the two, there is no wall.",
                   fr: "Le calcul a été fait en 32 bits. {{alloc}} a reçu le résultat tronqué. La boucle a écrit le nombre prévu. Entre les deux, il n'y a pas de mur." },
       options: [
-        { v: "alloc", label: { en: "32 704 — the allocated size", fr: "32 704 — la taille allouée" } },
-        { v: "rows", label: { en: "42 950 — the number of rows", fr: "42 950 — le nombre de lignes" } }
+        { v: "alloc", label: { en: "32 704 — the size of the allocated buffer", fr: "32 704 — la taille du buffer alloué" } },
+        { v: "rows", label: { en: "42 950 — the number of rows (count)", fr: "42 950 — le nombre de lignes (count)" } }
       ],
       wrong: { en: "No. 32 704 is the buffer size. The loop iterates on count, the number of rows: 42 950.",
                fr: "Non. 32 704 est la taille du buffer. La boucle itère sur count, le nombre de lignes : 42 950." },
@@ -936,7 +901,7 @@
                fr: "Exact. La boucle ne lit jamais la taille allouée. Elle écrit 42 950 lignes — le nombre prévu." },
       replay: { en: "↻ Replay the lab", fr: "↻ Rejouer le lab" },
       done: { en: "3/3 · lab complete", fr: "3/3 · lab terminé" },
-      nextLab: { en: "The guard? That is Lab 02.", fr: "La garde ? C'est le Lab 02." }
+      nextLab: { en: "The guard that refuses before the computation? You will meet it in the next acts.", fr: "La garde qui refuse avant le calcul ? Tu la croiseras dans les actes suivants." }
     },
 
     codeVariants: {
@@ -969,6 +934,27 @@
      4 false positives + 2 real-but-accepted. The verdict lives ONLY in
      answers.json: nothing here says fp or tp.
      ================================================================= */
+  /* Snyk-style "project details" for the ignore requests: the same 9 rows on
+     every issue (noise included). The facts a dev needs to qualify the alert
+     — exposure, limits, owner, controls, planned refactor — sit here,
+     never in a sentence that says "this is a false positive". */
+  const PD2 = (env, exposure, entry, runs, data, owner, monitoring, largest, tickets) => {
+    const two = (x) => (typeof x === "string" ? { en: x, fr: x } : { en: x[0], fr: x[1] });
+    const row = (ke, kf, v) => ({ k: { en: ke, fr: kf }, v: two(v) });
+    return [
+      row("Environment", "Environnement", env),
+      row("Exposure", "Exposition", exposure),
+      row("Entry point", "Point d'entrée", entry),
+      row("Runs", "Exécution", runs),
+      row("Data classification", "Classification des données", data),
+      row("Owner", "Responsable", owner),
+      row("Monitoring & controls", "Supervision et contrôles", monitoring),
+      row("Largest observed input", "Plus gros volume observé", largest),
+      row("Linked tickets", "Tickets liés", tickets)
+    ];
+  };
+  const STD_MON = ["Standard service alerts", "Alertes de service standard"];
+
   const IGNORES = [
     {
       id: "IGN-301", kind: "SAST", source: "SNYK CODE", sev: "High",
@@ -979,19 +965,19 @@
         fr: "Dépassement d'entier dans InvoiceLine.java"
       },
       summary: {
-        en: "Unsanitized input from <i class='fsrc'>the invoice line</i> flows into <i class='fsink'>an int multiplication</i> that computes the line total. This may wrap past 2³¹.",
-        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>la ligne de facture</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui calcule le total de ligne. Elle peut dépasser 2³¹."
+        en: "Unsanitized input from <i class='fsrc'>the invoice line</i> flows into <i class='fsink'>an int multiplication</i> that computes the line total. This may result in an Integer Overflow vulnerability.",
+        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>la ligne de facture</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui calcule le total de ligne. Résultat possible : une vulnérabilité de dépassement d'entier."
       },
       flowLabel: "data", flowSteps: 3, flowFiles: 1,
       flow: [
-        { file: "InvoiceLine.java", line: "86:18", text: "line.getQuantity() ← billing payload", tag: "SOURCE", step: "1" },
+        { file: "InvoiceLine.java", line: "86:18", text: "line.getQuantity()", tag: "SOURCE", step: "1" },
         { file: "InvoiceLine.java", line: "91:22", text: "qty * price", step: "2" },
         { file: "InvoiceLine.java", line: "92:5", text: "invoice.add(line, total)", tag: "SINK", step: "3" }
       ],
       codeFirst: 86, codeHot: 91,
       variants: {
         c: { file: "billing-catalog/invoice_line.c", code: [
-          "int qty = line_get_quantity(line);     // billing payload",
+          "int qty = line_get_quantity(line);",
           "int price = line_get_unit_price(line);",
           "if (price != 0 && qty > INT_MAX / price) {",
           "    return ERR_LINE_TOO_LARGE;",
@@ -1000,7 +986,7 @@
           "invoice_add(line, total);"
         ] },
         java: { file: "billing-catalog/InvoiceLine.java", code: [
-          "int qty = line.getQuantity();            // billing payload",
+          "int qty = line.getQuantity();",
           "int price = line.getUnitPriceCents();",
           "if (price != 0 && qty > Integer.MAX_VALUE / price) {",
           "    throw new LineTooLargeException(qty, price);",
@@ -1009,7 +995,7 @@
           "invoice.add(line, total);"
         ] },
         cs: { file: "billing-catalog/InvoiceLine.cs", code: [
-          "int qty = line.Quantity;              // billing payload",
+          "int qty = line.Quantity;",
           "int price = line.UnitPriceCents;",
           "if (price != 0 && qty > int.MaxValue / price) {",
           "    throw new LineTooLargeException(qty, price);",
@@ -1018,10 +1004,7 @@
           "invoice.Add(line, total);"
         ] }
       },
-      context: {
-        en: "Subscription invoicing at month end. qty and price come from the billing payload. The alert has fired on every scan since the Java 17 migration.",
-        fr: "Facturation des abonnements en fin de mois. qty et price viennent du payload de facturation. L'alerte se déclenche à chaque scan depuis la migration Java 17."
-      }
+      meta: PD2("Production", ["Internal API", "API interne"], ["Billing payload", "Payload de facturation"], ["Month end", "Fin de mois"], ["Financial", "Financières"], "billing-team", STD_MON, ["12 000 lines per invoice", "12 000 lignes par facture"], "—"),
     },
     {
       id: "IGN-302", kind: "SAST", source: "SNYK CODE", sev: "Medium",
@@ -1032,12 +1015,12 @@
         fr: "Dépassement d'entier dans rollup.c"
       },
       summary: {
-        en: "Unsanitized input from <i class='fsrc'>the row counter</i> flows into <i class='fsink'>a 32-bit size computation</i> used to write the aggregate block. This may wrap past 4 GB.",
-        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>compteur de lignes</i>, arrive dans <i class='fsink'>un calcul de taille 32 bits</i> qui écrit le bloc agrégé. Il peut dépasser 4 Go."
+        en: "Unsanitized input from <i class='fsrc'>the row counter</i> flows into <i class='fsink'>a 32-bit size computation</i> used to write the aggregate block. This may result in an Integer Overflow vulnerability.",
+        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>compteur de lignes</i>, arrive dans <i class='fsink'>un calcul de taille 32 bits</i> qui écrit le bloc agrégé. Résultat possible : une vulnérabilité de dépassement d'entier."
       },
       flowLabel: "data", flowSteps: 3, flowFiles: 1,
       flow: [
-        { file: "rollup.c", line: "55:22", text: "run->count, run->stride ← the warehouse run", tag: "SOURCE", step: "1" },
+        { file: "rollup.c", line: "55:22", text: "run->count, run->stride", tag: "SOURCE", step: "1" },
         { file: "rollup.c", line: "57:18", text: "rows * rowlen", step: "2" },
         { file: "rollup.c", line: "58:5", text: "write_block(fd, total, buf)", tag: "SINK", step: "3" }
       ],
@@ -1062,10 +1045,7 @@
           "WriteBlock(fd, total, buf);"
         ] }
       },
-      context: {
-        en: "Nightly stats rollup over our own warehouse — no client input reaches this job. The biggest runs carry up to 1 000 000 rows x 8 000 bytes. Runs are monitored (abort pages), every output is checked by the checksum job, and the 64-bit refactor is ticketed for sprint 42 (owner: platform-core).",
-        fr: "Rollup de stats nocturne sur notre propre entrepôt — aucune donnée client n'atteint ce job. Les plus gros traitements portent jusqu'à 1 000 000 lignes x 8 000 octets. Les runs sont supervisés (abort = pager), chaque sortie est contrôlée par le job de checksum, et la réécriture 64 bits est planifiée sprint 42 (responsable : platform-core)."
-      }
+      meta: PD2("Production", ["Internal only", "Interne uniquement"], ["Nightly scheduler (warehouse data)", "Planificateur nocturne (données entrepôt)"], ["Nightly", "Chaque nuit"], ["Internal statistics", "Statistiques internes"], "platform-core", ["Abort pages the on-call · output checked by the checksum job", "Un abort alerte l'astreinte · sortie contrôlée par le job de checksum"], ["1 000 000 rows × 8 000 bytes", "1 000 000 lignes × 8 000 octets"], ["PLAT-1742 · 64-bit rewrite, sprint 42", "PLAT-1742 · réécriture 64 bits, sprint 42"]),
     },
     {
       id: "IGN-303", kind: "SAST", source: "SNYK CODE", sev: "Medium",
@@ -1076,40 +1056,37 @@
         fr: "Dépassement d'entier dans atlas.c"
       },
       summary: {
-        en: "Unsanitized input from <i class='fsrc'>the PNG dimensions</i> flows into <i class='fsink'>an int multiplication</i> that allocates the atlas. This may wrap past 2³¹.",
-        fr: "Une donnée non contrôlée, venue des <i class='fsrc'>dimensions PNG</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui alloue l'atlas. Elle peut dépasser 2³¹."
+        en: "Unsanitized input from <i class='fsrc'>the PNG dimensions</i> flows into <i class='fsink'>an int multiplication</i> that allocates the atlas. This may result in an Integer Overflow vulnerability.",
+        fr: "Une donnée non contrôlée, venue des <i class='fsrc'>dimensions PNG</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui alloue l'atlas. Résultat possible : une vulnérabilité de dépassement d'entier."
       },
       flowLabel: "data", flowSteps: 3, flowFiles: 1,
       flow: [
-        { file: "atlas.c", line: "138:22", text: "hdr.width, hdr.height ← the PNG header", tag: "SOURCE", step: "1" },
+        { file: "atlas.c", line: "138:22", text: "hdr.width, hdr.height", tag: "SOURCE", step: "1" },
         { file: "atlas.c", line: "140:17", text: "w * h", step: "2" },
         { file: "atlas.c", line: "141:15", text: "malloc(pixels * 4)", tag: "SINK", step: "3" }
       ],
       codeFirst: 138, codeHot: 140,
       variants: {
         c: { file: "render/atlas.c", code: [
-          "unsigned w = hdr.width & 0x00000fffu;     // PNG header",
+          "unsigned w = hdr.width & 0x00000fffu;",
           "unsigned h = hdr.height & 0x00000fffu;",
           "int pixels = w * h;",
           "uint8_t *atlas = malloc(pixels * 4);"
         ] },
         java: { file: "render/Atlas.java", code: [
-          "int w = hdr.width & 0x00000fff;          // PNG header",
+          "int w = hdr.width & 0x00000fff;",
           "int h = hdr.height & 0x00000fff;",
           "int pixels = w * h;",
           "byte[] atlas = new byte[pixels * 4];"
         ] },
         cs: { file: "render/Atlas.cs", code: [
-          "uint w = hdr.width & 0x00000fffu;        // PNG header",
+          "uint w = hdr.width & 0x00000fffu;",
           "uint h = hdr.height & 0x00000fffu;",
           "int pixels = (int)(w * h);",
           "byte[] atlas = new byte[pixels * 4];"
         ] }
       },
-      context: {
-        en: "Texture-atlas builder for the catalogue thumbnails. The PNG header is client-controlled (sellers upload their own images), about 3 000 builds a day.",
-        fr: "Constructeur d'atlas de textures pour les vignettes du catalogue. L'en-tête PNG est contrôlé par le client (les vendeurs téléversent leurs propres images), ~3 000 builds par jour."
-      }
+      meta: PD2("Production", ["Internet-facing", "Exposé sur Internet"], ["Seller image upload", "Téléversement d'image vendeur"], ["~3 000 builds a day", "~3 000 builds par jour"], ["User content", "Contenu utilisateur"], "catalog-team", STD_MON, ["4 000 × 3 000 px", "4 000 × 3 000 px"], "—"),
     },
     {
       id: "IGN-304", kind: "SAST", source: "SNYK CODE", sev: "High",
@@ -1120,40 +1097,37 @@
         fr: "Dépassement d'entier dans RowBuffer.java"
       },
       summary: {
-        en: "Unsanitized input from <i class='fsrc'>the row count</i> flows into <i class='fsink'>an int multiplication</i> that sizes the report buffer. This may wrap past 2³¹.",
-        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>nombre de lignes</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui dimensionne le buffer du rapport. Elle peut dépasser 2³¹."
+        en: "Unsanitized input from <i class='fsrc'>the row count</i> flows into <i class='fsink'>an int multiplication</i> that sizes the report buffer. This may result in an Integer Overflow vulnerability.",
+        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>nombre de lignes</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui dimensionne le buffer du rapport. Résultat possible : une vulnérabilité de dépassement d'entier."
       },
       flowLabel: "through", flowSteps: 3, flowFiles: 2,
       flow: [
-        { file: "ReportQuery.java", line: "33:9", text: "SELECT … LIMIT 5000 — the fixed page query", tag: "SOURCE", step: "1" },
+        { file: "ReportQuery.java", line: "33:9", text: "SELECT … LIMIT 5000", tag: "SOURCE", step: "1" },
         { file: "RowBuffer.java", line: "205:20", text: "rows * ROW_SIZE", step: "2" },
         { file: "RowBuffer.java", line: "206:5", text: "new byte[bytes]", tag: "SINK", step: "3" }
       ],
       codeFirst: 203, codeHot: 205,
       variants: {
         c: { file: "report-api/row_buffer.c", code: [
-          "int rows = query_row_count(query);    // report_query.c — LIMIT 5000",
-          "const int ROW_SIZE = 4096;            // fixed record",
+          "int rows = query_row_count(query);",
+          "const int ROW_SIZE = 4096;",
           "int bytes = rows * ROW_SIZE;",
           "uint8_t *buf = malloc(bytes);"
         ] },
         java: { file: "report-api/RowBuffer.java", code: [
-          "int rows = query.rowCount();          // ReportQuery — LIMIT 5000",
-          "final int ROW_SIZE = 4096;            // fixed record",
+          "int rows = query.rowCount();",
+          "final int ROW_SIZE = 4096;",
           "int bytes = rows * ROW_SIZE;",
           "byte[] buf = new byte[bytes];"
         ] },
         cs: { file: "report-api/RowBuffer.cs", code: [
-          "int rows = query.RowCount();          // ReportQuery — LIMIT 5000",
-          "const int ROW_SIZE = 4096;            // fixed record",
+          "int rows = query.RowCount();",
+          "const int ROW_SIZE = 4096;",
           "int bytes = rows * ROW_SIZE;",
           "byte[] buf = new byte[bytes];"
         ] }
       },
-      context: {
-        en: "Audit-report export over the last 5 000 rows: the query is fixed (SELECT … LIMIT 5000) and the record is 4 096 bytes by storage format. The report runs on demand from the back office.",
-        fr: "Export du rapport d'audit sur les 5 000 dernières lignes : la requête est fixe (SELECT … LIMIT 5000) et l'enregistrement fait 4 096 octets par format de stockage. Le rapport tourne à la demande depuis le back office."
-      }
+      meta: PD2("Production", ["Internal (back office)", "Interne (back office)"], ["Back office, on demand", "Back office, à la demande"], ["On demand", "À la demande"], ["Audit logs", "Journaux d'audit"], "reporting-team", STD_MON, ["5 000 rows", "5 000 lignes"], "—"),
     },
     {
       id: "IGN-305", kind: "SAST", source: "SNYK CODE", sev: "High",
@@ -1164,40 +1138,37 @@
         fr: "Dépassement d'entier dans ReconcileJob.java"
       },
       summary: {
-        en: "Unsanitized input from <i class='fsrc'>the reconciliation CSV</i> flows into <i class='fsink'>an int multiplication</i> that totals each row. This may wrap past 2³¹ and store a negative total.",
-        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>CSV de rapprochement</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui totalise chaque ligne. Elle peut dépasser 2³¹ et stocker un total négatif."
+        en: "Unsanitized input from <i class='fsrc'>the reconciliation CSV</i> flows into <i class='fsink'>an int multiplication</i> that totals each row. This may result in an Integer Overflow vulnerability.",
+        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>CSV de rapprochement</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui totalise chaque ligne. Résultat possible : une vulnérabilité de dépassement d'entier."
       },
       flowLabel: "data", flowSteps: 3, flowFiles: 1,
       flow: [
-        { file: "ReconcileJob.java", line: "130:18", text: "row.getQuantity() ← reconciliation CSV", tag: "SOURCE", step: "1" },
+        { file: "ReconcileJob.java", line: "130:18", text: "row.getQuantity()", tag: "SOURCE", step: "1" },
         { file: "ReconcileJob.java", line: "132:22", text: "qty * priceCents", step: "2" },
         { file: "ReconcileJob.java", line: "133:5", text: "ledger.save(reconcile(row, total))", tag: "SINK", step: "3" }
       ],
       codeFirst: 130, codeHot: 132,
       variants: {
         c: { file: "admin-tools/reconcile_job.c", code: [
-          "int qty = row_get_quantity(row);      // reconciliation CSV",
+          "int qty = row_get_quantity(row);",
           "int price_cents = row_get_price(row);",
           "int total = qty * price_cents;",
           "ledger_save(reconcile(row, total));"
         ] },
         java: { file: "admin-tools/ReconcileJob.java", code: [
-          "int qty = row.getQuantity();          // reconciliation CSV",
+          "int qty = row.getQuantity();",
           "int priceCents = row.getPriceCents();",
           "int total = qty * priceCents;",
           "ledger.save(reconcile(row, total));"
         ] },
         cs: { file: "admin-tools/ReconcileJob.cs", code: [
-          "int qty = row.Quantity;               // reconciliation CSV",
+          "int qty = row.Quantity;",
           "int priceCents = row.PriceCents;",
           "int total = qty * priceCents;",
           "ledger.Save(Reconcile(row, total));"
         ] }
       },
-      context: {
-        en: "Month-end reconciliation, run by two named operators from the admin console — no Internet exposure. Every total is reviewed line by line before posting, and the 64-bit rewrite is ticketed for sprint 42 (owner: platform-core). Biggest uploads: 250 000 lines, prices up to 9 000 cents.",
-        fr: "Rapprochement de fin de mois, lancé par deux opérateurs nommés depuis la console d'admin — aucune exposition Internet. Chaque total est relu ligne à ligne avant comptabilisation, et la réécriture 64 bits est planifiée sprint 42 (responsable : platform-core). Plus gros imports : 250 000 lignes, prix jusqu'à 9 000 centimes."
-      }
+      meta: PD2("Production", ["Internal only (admin console)", "Interne uniquement (console d'admin)"], ["Admin console · 2 named operators", "Console d'admin · 2 opérateurs nommés"], ["Month end", "Fin de mois"], ["Financial", "Financières"], "platform-core", ["Every total reviewed line by line before posting", "Chaque total relu ligne à ligne avant comptabilisation"], ["250 000 lines · prices up to 9 000 cents", "250 000 lignes · prix jusqu'à 9 000 centimes"], ["PLAT-1743 · 64-bit rewrite, sprint 42", "PLAT-1743 · réécriture 64 bits, sprint 42"]),
     },
     {
       id: "IGN-306", kind: "SAST", source: "SNYK CODE", sev: "High",
@@ -1213,7 +1184,7 @@
       },
       flowLabel: "through", flowSteps: 3, flowFiles: 2,
       flow: [
-        { file: "frames.c", line: "63:22", text: "hdr.frames, hdr.stride ← the animation header", tag: "SOURCE", step: "1" },
+        { file: "frames.c", line: "63:22", text: "hdr.frames, hdr.stride", tag: "SOURCE", step: "1" },
         { file: "frames.c", line: "64:15", text: "safe_alloc(nmemb, itemsize)", tag: "SINK", step: "2" },
         { file: "alloc.c", line: "31:5", text: "if (itemsize && nmemb > SIZE_MAX / itemsize) return NULL;", tag: "CHECK", step: "3" }
       ],
@@ -1235,10 +1206,7 @@
           "for (uint i = 0; i < nmemb; i++) WriteFrame(buf, i);"
         ] }
       },
-      context: {
-        en: "Animated previews built from client-supplied GIF headers (internet-facing gallery). Every decoder allocates through the platform's shared helper, alloc.c.",
-        fr: "Aperçus animés construits depuis des en-têtes GIF fournis par le client (galerie exposée). Chaque décodeur alloue via l'aide partagée de la plateforme, alloc.c."
-      }
+      meta: PD2("Production", ["Internet-facing", "Exposé sur Internet"], ["Client GIF upload (gallery)", "Téléversement GIF client (galerie)"], ["Every upload", "À chaque téléversement"], ["User content", "Contenu utilisateur"], "media-team", STD_MON, ["—", "—"], "—"),
     }
   ];
 
@@ -1279,31 +1247,24 @@
           en: "Unsanitized input from the animation header flows into a size computation passed to the allocator. This may result in {{memcons}}.",
           fr: "Une donnée non contrôlée, venue de l'en-tête d'animation, arrive dans un calcul de taille transmis à l'allocation. Résultat possible : {{memcons}}."
         },
-        impact: {
-          en: "A crafted GIF header leads to {{memcons}} in the preview builder.",
-          fr: "Un en-tête GIF forgé mène à {{memcons}} dans le constructeur d'aperçus."
-        },
-        context: {
-          en: "Animated previews from client-supplied GIF headers (internet-facing gallery). Every decoder allocates through the platform helper.",
-          fr: "Aperçus animés depuis des en-têtes GIF fournis par le client (galerie exposée). Chaque décodeur alloue via l'aide de la plateforme."
-        }
+        meta: PD2("Production", ["Internet-facing", "Exposé sur Internet"], ["Client GIF upload (gallery)", "Téléversement GIF client (galerie)"], ["Every upload", "À chaque téléversement"], ["User content", "Contenu utilisateur"], "img-pipe-team", STD_MON, "—", "—"),
       },
       files: [
         {
           first: 63, hot: 64,
           variants: {
           c: { file: "img-pipe/frames.c", code: [
-            "uint32_t nmemb = hdr.frames, itemsize = hdr.stride;  // GIF header",
+            "uint32_t nmemb = hdr.frames, itemsize = hdr.stride;",
             "uint8_t *buf = safe_alloc(nmemb, itemsize);",
             "for (uint32_t i = 0; i < nmemb; i++) write_frame(buf, i);"
           ] },
           java: { file: "img-pipe/Frames.java", code: [
-            "int nmemb = hdr.frames, itemsize = hdr.stride;  // GIF header",
+            "int nmemb = hdr.frames, itemsize = hdr.stride;",
             "byte[] buf = SafeAlloc.alloc(nmemb, itemsize);",
             "for (int i = 0; i < nmemb; i++) writeFrame(buf, i);"
           ] },
           cs: { file: "img-pipe/Frames.cs", code: [
-            "uint nmemb = hdr.frames, itemsize = hdr.stride;  // GIF header",
+            "uint nmemb = hdr.frames, itemsize = hdr.stride;",
             "byte[] buf = SafeAlloc.Alloc(nmemb, itemsize);",
             "for (uint i = 0; i < nmemb; i++) WriteFrame(buf, i);"
           ] }
@@ -1315,21 +1276,21 @@
           c: { file: "img-pipe/alloc.c", code: [
             "void *safe_alloc(size_t nmemb, size_t itemsize) {",
             "    if (itemsize != 0 && nmemb > SIZE_MAX / itemsize)",
-            "        return NULL;                     // wrapping pairs refused",
+            "        return NULL;",
             "    return calloc(nmemb, itemsize);",
             "}"
           ] },
           java: { file: "img-pipe/Alloc.java", code: [
             "static byte[] alloc(int nmemb, int itemsize) {",
             "    if (itemsize != 0 && nmemb > Integer.MAX_VALUE / itemsize)",
-            "        return null;                     // wrapping pairs refused",
+            "        return null;",
             "    return new byte[nmemb * itemsize];",
             "}"
           ] },
           cs: { file: "img-pipe/Alloc.cs", code: [
             "static byte[] Alloc(uint nmemb, uint itemsize) {",
             "    if (itemsize != 0 && nmemb > uint.MaxValue / itemsize)",
-            "        return null;                     // wrapping pairs refused",
+            "        return null;",
             "    return new byte[nmemb * itemsize];",
             "}"
           ] }
@@ -1341,8 +1302,8 @@
       id: "IR-402", claim: "fp",
       author: { name: "Thomas R.", team: "dev pdf-service" },
       request: {
-        en: "False positive for me. preview.c:41 checks the return of {{alloc}} and returns ERR_NOMEM: if the size computes to something silly we either get a block or we exit cleanly. The loop never writes without a buffer, so no overflow is possible. The scanner is doing theory again. Ignore request, false positive.",
-        fr: "Faux positif selon moi. preview.c:41 vérifie le retour de {{alloc}} et renvoie ERR_NOMEM : si la taille calcule n'importe quoi, on reçoit un bloc ou on sort proprement. La boucle n'écrit jamais sans buffer : aucun débordement possible. Le scanner rethéorise. Demande d'ignore, faux positif."
+        en: "False positive. The result of {{alloc}} is checked at preview.c:41: on failure we return ERR_NOMEM, and the loop at line 42 only runs once the buffer exists. I fed an oversized page descriptor in staging and the request ended with a clean ERR_NOMEM, nothing was written. Ignore request, false positive.",
+        fr: "Faux positif. Le résultat de {{alloc}} est vérifié en preview.c:41 : en cas d'échec on renvoie ERR_NOMEM, et la boucle de la ligne 42 ne tourne qu'une fois le buffer obtenu. J'ai envoyé un descripteur de page surdimensionné en recette : la requête se termine sur un ERR_NOMEM propre, rien n'a été écrit. Demande d'ignore, faux positif."
       },
       issue: {
         source: "SNYK CODE", sev: "Critical", cwe: "CWE-190", cvss: "9.0", epss: "11 %", epssPct: 0.97,
@@ -1352,17 +1313,10 @@
           fr: "{{mem}} dans preview.c"
         },
         summary: {
-          en: "Unsanitized input from the PDF page descriptor flows into {{alloc}}, where it sizes the buffer. The fill loop then runs at the announced volume.",
-          fr: "Une donnée non contrôlée, venue du descripteur de page PDF, est transmise à {{alloc}} pour dimensionner le tampon. La boucle de remplissage tourne ensuite au volume annoncé."
+          en: "Unsanitized input from <i class='fsrc'>the PDF page descriptor</i> flows into {{alloc}}, where it sizes the buffer. This may result in {{memcons}}.",
+          fr: "Une donnée non contrôlée, venue du <i class='fsrc'>descripteur de page PDF</i>, est transmise à {{alloc}} pour dimensionner le tampon. Résultat possible : {{memcons}}."
         },
-        impact: {
-          en: "A crafted client PDF leads to {{memcons}} during preview generation.",
-          fr: "Un PDF client forgé mène à {{memcons}} pendant la génération d'aperçu."
-        },
-        context: {
-          en: "PDF preview generation for client uploads (internet-facing). Frames and stride come from the file itself.",
-          fr: "Génération d'aperçus PDF pour les téléversements clients (exposé à Internet). Frames et stride viennent du fichier lui-même."
-        }
+        meta: PD2("Production", ["Internet-facing", "Exposé sur Internet"], ["Client PDF upload", "Téléversement PDF client"], ["Every upload", "À chaque téléversement"], ["User content", "Contenu utilisateur"], "pdf-service-team", STD_MON, "—", "—"),
       },
       files: [
         {
@@ -1395,18 +1349,18 @@
           first: 21, hot: 21,
           variants: {
           c: { file: "pdf-service/upload.c", code: [
-            "hdr.frames = read_u32(req);        // client-controlled",
-            "hdr.stride = read_u32(req);        // client-controlled",
+            "hdr.frames = read_u32(req);",
+            "hdr.stride = read_u32(req);",
             "return render_preview(&hdr);"
           ] },
           java: { file: "pdf-service/Upload.java", code: [
-            "hdr.frames = readU32(req);         // client-controlled",
-            "hdr.stride = readU32(req);         // client-controlled",
+            "hdr.frames = readU32(req);",
+            "hdr.stride = readU32(req);",
             "return renderPreview(hdr);"
           ] },
           cs: { file: "pdf-service/Upload.cs", code: [
-            "hdr.frames = ReadU32(req);         // client-controlled",
-            "hdr.stride = ReadU32(req);         // client-controlled",
+            "hdr.frames = ReadU32(req);",
+            "hdr.stride = ReadU32(req);",
             "return RenderPreview(hdr);"
           ] }
         }
@@ -1428,17 +1382,10 @@
           fr: "Dépassement d'entier dans rollup.c"
         },
         summary: {
-          en: "Unsanitized input from the row counter flows into a 32-bit size computation used to write the aggregate block. This may wrap past 4 GB.",
-          fr: "Une donnée non contrôlée, venue du compteur de lignes, arrive dans un calcul de taille 32 bits qui écrit le bloc agrégé. Il peut dépasser 4 Go."
+          en: "Unsanitized input from the row counter flows into a 32-bit size computation that writes the aggregate block. This may result in an Integer Overflow vulnerability.",
+          fr: "Une donnée non contrôlée, venue du compteur de lignes, arrive dans un calcul de taille 32 bits qui écrit le bloc agrégé. Résultat possible : une vulnérabilité de dépassement d'entier."
         },
-        impact: {
-          en: "A wrapping size writes the aggregate block at a wrong offset: corrupted stats output.",
-          fr: "Une taille qui déborde écrit le bloc agrégé au mauvais offset : sorties de stats corrompues."
-        },
-        context: {
-          en: "Nightly stats rollup over the internal warehouse. Runs are monitored; every output is checked before publishing.",
-          fr: "Rollup de stats nocturne sur l'entrepôt interne. Les runs sont supervisés ; chaque sortie est contrôlée avant publication."
-        }
+        meta: PD2("Production", ["Internal only", "Interne uniquement"], ["Nightly scheduler (warehouse data)", "Planificateur nocturne (données entrepôt)"], ["Nightly", "Chaque nuit"], ["Internal statistics", "Statistiques internes"], "platform-core", ["Abort pages the on-call", "Un abort alerte l'astreinte"], ["1 000 000 rows × 8 000 bytes", "1 000 000 lignes × 8 000 octets"], ["EXP-1042 · 64-bit rewrite, sprint 42", "EXP-1042 · réécriture 64 bits, sprint 42"]),
       },
       files: [
         {
@@ -1490,8 +1437,8 @@
       id: "IR-404", claim: "accept",
       author: { name: "Marc D.", team: "dev shop-api" },
       request: {
-        en: "It is a true positive, but there is no hurry: nobody has ever reported a problem on checkout, and the team is already busy with the cart redesign. I suggest we accept the risk and revisit later — no fixed date for now, we will see next quarter. Ignore request, risk accepted.",
-        fr: "C'est un vrai positif, mais il n'y a pas d'urgence : personne n'a jamais signalé de problème sur le checkout, et l'équipe est déjà occupée par la refonte du panier. Je propose d'accepter le risque et de revoir ça plus tard — pas de date fixe pour l'instant, on verra le trimestre prochain. Demande d'ignore, risque accepté."
+        en: "True positive: Checkout.java:73 totals the order in an int and I agree it can wrap on extreme quantities. The cart redesign rewrites this service and the new total will be computed in 64 bits, so I would rather not patch the old code. Nothing has been reported on checkout so far. I suggest we accept the risk until the redesign ships. Ignore request, risk accepted.",
+        fr: "Vrai positif : Checkout.java:73 totalise la commande en int et je reconnais que ça peut boucler sur des quantités extrêmes. La refonte du panier réécrit ce service et le nouveau total sera calculé en 64 bits, je préfère donc ne pas corriger l'ancien code. Rien n'a été signalé sur le checkout jusqu'ici. Je propose d'accepter le risque jusqu'à la livraison de la refonte. Demande d'ignore, risque accepté."
       },
       issue: {
         source: "SNYK CODE", sev: "High", cwe: "CWE-190", cvss: "7.4", epss: "2 %", epssPct: 0.85,
@@ -1501,36 +1448,29 @@
           fr: "Dépassement d'entier dans Checkout.java"
         },
         summary: {
-          en: "Unsanitized input from the checkout payload flows into an int multiplication that totals the order. This may wrap past 2³¹ and store a negative total.",
-          fr: "Une donnée non contrôlée, venue du payload de checkout, arrive dans une multiplication en int qui totalise la commande. Elle peut dépasser 2³¹ et stocker un total négatif."
+          en: "Unsanitized input from the checkout payload flows into an int multiplication that totals the order. This may result in an Integer Overflow vulnerability.",
+          fr: "Une donnée non contrôlée, venue du payload de checkout, arrive dans une multiplication en int qui totalise la commande. Résultat possible : une vulnérabilité de dépassement d'entier."
         },
-        impact: {
-          en: "A wrapping total writes a negative order amount to the ledger: revenue loss and accounting fraud.",
-          fr: "Un total qui déborde écrit un montant de commande négatif au grand livre : perte de recette et fraude comptable."
-        },
-        context: {
-          en: "Public checkout endpoint. Quantities and prices come from the request body; totals are written to the ledger as computed.",
-          fr: "Endpoint de checkout public. Les quantités et prix viennent du corps de requête ; les totaux sont écrits au grand livre tels quels."
-        }
+        meta: PD2("Production", ["Internet-facing", "Exposé sur Internet"], ["POST /checkout (public)", "POST /checkout (public)"], ["Every order", "À chaque commande"], ["Financial", "Financières"], "shop-api-team", STD_MON, "—", "—"),
       },
       files: [
         {
           first: 18, hot: 18,
           variants: {
           c: { file: "shop-api/checkout_controller.c", code: [
-            "/* POST /checkout -- internet-facing */",
+            "/* POST /checkout */",
             "receipt_t *checkout(const checkout_req_t *req) {",
             "    return checkout_service_total(req);",
             "}"
           ] },
           java: { file: "shop-api/CheckoutController.java", code: [
-            "@PostMapping(\"/checkout\")            // internet-facing",
+            "@PostMapping(\"/checkout\")",
             "public Receipt checkout(@RequestBody CheckoutReq req) {",
             "    return checkoutService.total(req);",
             "}"
           ] },
           cs: { file: "shop-api/CheckoutController.cs", code: [
-            "[HttpPost(\"/checkout\")]            // internet-facing",
+            "[HttpPost(\"/checkout\")]",
             "public Receipt Checkout([FromBody] CheckoutReq req) {",
             "    return checkoutService.Total(req);",
             "}"
@@ -1541,19 +1481,19 @@
           first: 71, hot: 73,
           variants: {
           c: { file: "shop-api/checkout.c", code: [
-            "int qty = req_get_quantity(req);        // request body",
+            "int qty = req_get_quantity(req);",
             "int price_cents = req_get_unit_price(req);",
             "int total = qty * price_cents;",
             "ledger_save(receipt_for(req, total));"
           ] },
           java: { file: "shop-api/Checkout.java", code: [
-            "int qty = req.getQuantity();            // request body",
+            "int qty = req.getQuantity();",
             "int priceCents = req.getUnitPriceCents();",
             "int total = qty * priceCents;",
             "ledger.save(receiptFor(req, total));"
           ] },
           cs: { file: "shop-api/Checkout.cs", code: [
-            "int qty = req.Quantity;                 // request body",
+            "int qty = req.Quantity;",
             "int priceCents = req.UnitPriceCents;",
             "int total = qty * priceCents;",
             "ledger.Save(ReceiptFor(req, total));"
@@ -1566,8 +1506,8 @@
       id: "IR-405", claim: "fp",
       author: { name: "Karim A.", team: "dev billing-catalog" },
       request: {
-        en: "False positive from where I stand. Refunds go through the client portal, but support never exceeds 5 units and prices are small cent amounts — the wrap is pure theory. The scanner alarms on maths that never happen in production. Ignore request, false positive.",
-        fr: "Faux positif vu d'ici. Les remboursements passent par le portail client, mais le support ne dépasse jamais 5 unités et les prix sont des petits centimes — le wrap relève de la théorie. Le scanner s'alarme sur des maths qui n'arrivent jamais en production. Demande d'ignore, faux positif."
+        en: "False positive. In RefundCalculator.java:96 the quantity is capped at 5 units by the support tool (see the details table) and the refunds I looked at in the ledger are small amounts, 12 000 cents at most. 5 x 12 000 = 60 000, far below 2 147 483 647. Ignore request, false positive.",
+        fr: "Faux positif. En RefundCalculator.java:96 la quantité est plafonnée à 5 unités par l'outil du support (voir le tableau de détails) et les remboursements que j'ai relus au grand livre sont petits, 12 000 centimes au plus. 5 x 12 000 = 60 000, très en dessous de 2 147 483 647. Demande d'ignore, faux positif."
       },
       issue: {
         source: "SNYK CODE", sev: "High", cwe: "CWE-190", cvss: "7.5", epss: "6 %", epssPct: 0.91,
@@ -1577,38 +1517,31 @@
           fr: "Dépassement d'entier dans RefundCalculator.java"
         },
         summary: {
-          en: "Unsanitized input from the refund request flows into an int multiplication that computes the refund. This may wrap past 2³¹ and write a negative credit.",
-          fr: "Une donnée non contrôlée, venue de la demande de remboursement, arrive dans une multiplication en int qui calcule le remboursement. Elle peut dépasser 2³¹ et écrire un avoir négatif."
+          en: "Unsanitized input from the refund request flows into an int multiplication that computes the refund. This may result in an Integer Overflow vulnerability.",
+          fr: "Une donnée non contrôlée, venue de la demande de remboursement, arrive dans une multiplication en int qui calcule le remboursement. Résultat possible : une vulnérabilité de dépassement d'entier."
         },
-        impact: {
-          en: "A wrapping refund writes a negative credit to the ledger: refund fraud.",
-          fr: "Un remboursement qui déborde écrit un avoir négatif au grand livre : fraude au remboursement."
-        },
-        context: {
-          en: "Refund endpoint exposed to the client portal, including CSV batch uploads. The ledger is written as computed.",
-          fr: "Endpoint de remboursement exposé au portail client, imports CSV en lot inclus. Le grand livre est écrit tel quel."
-        }
+        meta: PD2("Production", ["Internet-facing", "Exposé sur Internet"], ["POST /refunds (customer portal + CSV batch)", "POST /refunds (portail client + import CSV)"], ["Every refund", "À chaque remboursement"], ["Financial", "Financières"], "billing-team", STD_MON, ["5 units (support tool)", "5 unités (outil du support)"], "—"),
       },
       files: [
         {
           first: 94, hot: 96,
           variants: {
           c: { file: "billing-catalog/refund_calculator.c", code: [
-            "int qty = req_get_quantity(req);        // POST /refunds (client)",
+            "int qty = req_get_quantity(req);",
             "int unit = req_get_unit_price(req);",
             "int refund_cents = qty * unit;",
             "if (refund_cents < 0) log_warn(\"negative: %d\", refund_cents);",
             "ledger_write(refund_for(req, refund_cents));"
           ] },
           java: { file: "billing-catalog/RefundCalculator.java", code: [
-            "int qty = req.getQuantity();            // POST /refunds (client)",
+            "int qty = req.getQuantity();",
             "int unit = req.getUnitPriceCents();",
             "int refundCents = qty * unit;",
             "if (refundCents < 0) log.warn(\"negative: \" + refundCents);",
             "ledger.write(refundFor(req, refundCents));"
           ] },
           cs: { file: "billing-catalog/RefundCalculator.cs", code: [
-            "int qty = req.Quantity;                 // POST /refunds (client)",
+            "int qty = req.Quantity;",
             "int unit = req.UnitPriceCents;",
             "int refundCents = qty * unit;",
             "if (refundCents < 0) log.Warn(\"negative: \" + refundCents);",
@@ -1620,19 +1553,19 @@
           first: 25, hot: 25,
           variants: {
           c: { file: "billing-catalog/refund_controller.c", code: [
-            "/* POST /refunds -- client portal + CSV upload */",
+            "/* POST /refunds */",
             "void refunds(const refund_req_t *batch, size_t n) {",
             "    for (size_t i = 0; i < n; i++) refund_apply(&batch[i]);",
             "}"
           ] },
           java: { file: "billing-catalog/RefundController.java", code: [
-            "@PostMapping(\"/refunds\")               // client portal + CSV upload",
+            "@PostMapping(\"/refunds\")",
             "public List<Credit> refunds(@RequestBody List<RefundReq> batch) {",
             "    return batch.stream().map(refundCalculator::apply).toList();",
             "}"
           ] },
           cs: { file: "billing-catalog/RefundController.cs", code: [
-            "[HttpPost(\"/refunds\")]               // client portal + CSV upload",
+            "[HttpPost(\"/refunds\")]",
             "public List<Credit> Refunds([FromBody] List<RefundReq> batch) {",
             "    return batch.Select(refundCalculator.Apply).ToList();",
             "}"
@@ -1656,37 +1589,30 @@
           fr: "Dépassement d'entier dans CartTotal.java"
         },
         summary: {
-          en: "Unsanitized input from the cart payload flows into an int multiplication that computes the cart total. This may wrap past 2³¹.",
-          fr: "Une donnée non contrôlée, venue du panier, arrive dans une multiplication en int qui calcule le total. Elle peut dépasser 2³¹."
+          en: "Unsanitized input from the cart flows into an int multiplication that computes the total. This may result in an Integer Overflow vulnerability.",
+          fr: "Une donnée non contrôlée, venue du panier, arrive dans une multiplication en int qui calcule le total. Résultat possible : une vulnérabilité de dépassement d'entier."
         },
-        impact: {
-          en: "A wrapping cart total charges the wrong amount at checkout: billing disputes.",
-          fr: "Un total de panier qui déborde facture le mauvais montant au checkout : litiges de facturation."
-        },
-        context: {
-          en: "Cart endpoint of the shop API. Quantities are typed in by the client and validated at the controller; prices come from the catalogue service.",
-          fr: "Endpoint panier de la shop API. Les quantités sont saisies par le client et validées au contrôleur ; les prix viennent du service catalogue."
-        }
+        meta: PD2("Production", ["Internet-facing", "Exposé sur Internet"], ["Cart API", "API panier"], ["Every cart update", "À chaque mise à jour du panier"], ["Financial", "Financières"], "shop-api-team", STD_MON, "—", "—"),
       },
       files: [
         {
           first: 68, hot: 70,
           variants: {
           c: { file: "shop-api/cart_total.c", code: [
-            "int qty = item_get_quantity(item);            // item_dto.c — validated",
-            "int unit_price_cents = item_get_unit(item);   // catalogue: max 9 999 999",
+            "int qty = item_get_quantity(item);",
+            "int unit_price_cents = item_get_unit(item);",
             "int total = qty * unit_price_cents;",
             "cart_set_total(total);"
           ] },
           java: { file: "shop-api/CartTotal.java", code: [
-            "int qty = item.getQuantity();                  // ItemDto — @Valid",
-            "int unitPriceCents = item.getUnitPriceCents(); // catalogue: max 9 999 999",
+            "int qty = item.getQuantity();",
+            "int unitPriceCents = item.getUnitPriceCents();",
             "int total = qty * unitPriceCents;",
             "cart.setTotal(total);"
           ] },
           cs: { file: "shop-api/CartTotal.cs", code: [
-            "int qty = item.Quantity;                      // ItemDto — validated",
-            "int unitPriceCents = item.UnitPriceCents;     // catalogue: max 9 999 999",
+            "int qty = item.Quantity;",
+            "int unitPriceCents = item.UnitPriceCents;",
             "int total = qty * unitPriceCents;",
             "cart.SetTotal(total);"
           ] }
@@ -1744,25 +1670,33 @@
     {
       id: "FIX-501", title: { en: "The ghost allocation", fr: "L'allocation fantôme" },
       where: "img-core/resize.c:21",
-      context: {
-        en: "Thumbnail builder: w and h come from the uploaded PNG header, the buffer receives w × h × 4 bytes (RGBA).",
-        fr: "Constructeur de vignettes : w et h viennent de l'en-tête PNG téléversé, le buffer reçoit w × h × 4 octets (RGBA)."
+      source: "SNYK CODE", sev: "High", cwe: "CWE-190", cvss: "7.5", epss: "9 %", epssPct: 0.96,
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the PNG header</i> flows into <i class='fsink'>malloc</i>, where it sizes the buffer. This may result in {{memcons}}.",
+        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>l'en-tête PNG</i>, est transmise à <i class='fsink'>malloc</i> pour dimensionner le tampon. Résultat possible : {{memcons}}."
       },
+      flowLabel: "data", flowSteps: 3, flowFiles: 1,
+      flow: [
+        { file: "resize.c", line: "20:22", text: "hdr.width, hdr.height", tag: "SOURCE", step: "1" },
+        { file: "resize.c", line: "21:25", text: "w * h * 4", step: "2" },
+        { file: "resize.c", line: "21:20", text: "malloc(w * h * 4)", tag: "SINK", step: "3" }
+      ],
+      meta: PD2("Production", ["Internet-facing", "Exposé sur Internet"], ["Seller image upload", "Téléversement d'image vendeur"], ["Every upload", "À chaque téléversement"], ["User content", "Contenu utilisateur"], "img-core-team", STD_MON, "—", "—"),
       first: 20, hot: 21,
       variants: {
         c: { file: "img-core/resize.c", code: [
           "uint32_t w = hdr.width, h = hdr.height;",
-          "uint8_t *buf = malloc(w * h * 4);      // RGBA",
+          "uint8_t *buf = malloc(w * h * 4);",
           "for (uint32_t y = 0; y < h; y++) fill_row(buf, y);"
         ] },
         java: { file: "img-core/Resize.java", code: [
           "int w = hdr.width, h = hdr.height;",
-          "byte[] buf = new byte[w * h * 4];      // RGBA",
+          "byte[] buf = new byte[w * h * 4];",
           "for (int y = 0; y < h; y++) fillRow(buf, y);"
         ] },
         cs: { file: "img-core/Resize.cs", code: [
           "uint w = hdr.width, h = hdr.height;",
-          "byte[] buf = new byte[w * h * 4];      // RGBA",
+          "byte[] buf = new byte[w * h * 4];",
           "for (uint y = 0; y < h; y++) FillRow(buf, y);"
         ] }
       },
@@ -1771,27 +1705,30 @@
           variants: {
           c: { file: "img-core/resize.c", code: [
             "uint8_t *buf = malloc(w * h * 4);",
-            "if (!buf) return ERR_NOMEM;               // we check malloc"
+            "if (!buf) return ERR_NOMEM;"
           ] },
           java: { file: "img-core/Resize.java", code: [
             "byte[] buf = new byte[w * h * 4];",
-            "if (buf == null) return ERR_NOMEM;        // we check the allocation"
+            "if (buf == null) return ERR_NOMEM;"
           ] },
           cs: { file: "img-core/Resize.cs", code: [
             "byte[] buf = new byte[w * h * 4];",
-            "if (buf == null) return ERR_NOMEM;        // we check the allocation"
+            "if (buf == null) return ERR_NOMEM;"
           ] }
         } },
         { id: "b",
           variants: {
           c: { file: "img-core/resize.c", code: [
-            "uint8_t *buf = malloc((size_t)(w * h * 4));   // widen... after"
+            "uint8_t *buf = malloc((size_t)(w * h * 4));",
+            "memset(buf, 0, w * h * 4);"
           ] },
           java: { file: "img-core/Resize.java", code: [
-            "byte[] buf = new byte[(int) ((long) w * h * 4)];   // widen... after"
+            "byte[] buf = new byte[(int) ((long) w * h * 4)];",
+            "Arrays.fill(buf, (byte) 0);"
           ] },
           cs: { file: "img-core/Resize.cs", code: [
-            "byte[] buf = new byte[checked((int)((long) w * h * 4))];   // widen... after"
+            "byte[] buf = new byte[checked((int)((long) w * h * 4))];",
+            "Array.Clear(buf, 0, buf.Length);"
           ] }
         } },
         { id: "c",
@@ -1812,15 +1749,15 @@
         { id: "d",
           variants: {
           c: { file: "img-core/resize.c", code: [
-            "if (w > 65535) w = 65535;               // we cap the width",
+            "if (w > 65535) w = 65535;",
             "uint8_t *buf = malloc(w * h * 4);"
           ] },
           java: { file: "img-core/Resize.java", code: [
-            "if (w > 65535) w = 65535;               // we cap the width",
+            "if (w > 65535) w = 65535;",
             "byte[] buf = new byte[w * h * 4];"
           ] },
           cs: { file: "img-core/Resize.cs", code: [
-            "if (w > 65535) w = 65535;               // we cap the width",
+            "if (w > 65535) w = 65535;",
             "byte[] buf = new byte[w * h * 4];"
           ] }
         } }
@@ -1829,24 +1766,32 @@
     {
       id: "FIX-502", title: { en: "The negative credit", fr: "L'avoir négatif" },
       where: "billing-core/RefundTotal.java:65",
-      context: {
-        en: "Credit-note line total: qty and price come from the client CSV, the total is written to the ledger as computed.",
-        fr: "Total de ligne d'avoir : qty et price viennent du CSV client, le total est écrit au grand livre tel quel."
+      source: "SNYK CODE", sev: "High", cwe: "CWE-190", cvss: "7.4", epss: "5 %", epssPct: 0.89,
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the client CSV</i> flows into <i class='fsink'>an int multiplication</i> that totals the credit line. This may result in an Integer Overflow vulnerability.",
+        fr: "Une donnée non contrôlée, venue du <i class='fsrc'>CSV client</i>, arrive dans <i class='fsink'>une multiplication en int</i> qui totalise la ligne d'avoir. Résultat possible : une vulnérabilité de dépassement d'entier."
       },
+      flowLabel: "data", flowSteps: 3, flowFiles: 1,
+      flow: [
+        { file: "RefundTotal.java", line: "64:13", text: "line.getQuantity()", tag: "SOURCE", step: "1" },
+        { file: "RefundTotal.java", line: "65:17", text: "qty * price", step: "2" },
+        { file: "RefundTotal.java", line: "66:5", text: "ledger.write(creditFor(line, total))", tag: "SINK", step: "3" }
+      ],
+      meta: PD2("Production", ["Internet-facing", "Exposé sur Internet"], ["Client CSV upload", "Téléversement CSV client"], ["Every batch", "À chaque lot"], ["Financial", "Financières"], "billing-core-team", STD_MON, "—", "—"),
       first: 64, hot: 65,
       variants: {
         c: { file: "billing-core/refund_total.c", code: [
-          "int qty = line_get_quantity(line);          // client CSV",
+          "int qty = line_get_quantity(line);",
           "int total = qty * line_get_price(line);",
           "ledger_write(credit_for(line, total));"
         ] },
         java: { file: "billing-core/RefundTotal.java", code: [
-          "int qty = line.getQuantity();          // client CSV",
+          "int qty = line.getQuantity();",
           "int total = qty * line.getUnitPriceCents();",
           "ledger.write(creditFor(line, total));"
         ] },
         cs: { file: "billing-core/RefundTotal.cs", code: [
-          "int qty = line.Quantity;          // client CSV",
+          "int qty = line.Quantity;",
           "int total = qty * line.UnitPriceCents;",
           "ledger.Write(CreditFor(line, total));"
         ] }
@@ -1885,25 +1830,31 @@
         { id: "c",
           variants: {
           c: { file: "billing-core/refund_total.c", code: [
-            "int total = abs(qty * price);          // never negative"
+            "int total = abs(qty * price);",
+            "ledger_write(credit_for(line, total));"
           ] },
           java: { file: "billing-core/RefundTotal.java", code: [
-            "int total = Math.abs(qty * price);     // never negative"
+            "int total = Math.abs(qty * price);",
+            "ledger.write(creditFor(line, total));"
           ] },
           cs: { file: "billing-core/RefundTotal.cs", code: [
-            "int total = Math.Abs(qty * price);     // never negative"
+            "int total = Math.Abs(qty * price);",
+            "ledger.Write(CreditFor(line, total));"
           ] }
         } },
         { id: "d",
           variants: {
           c: { file: "billing-core/refund_total.c", code: [
-            "int64_t total = (int64_t)(qty * price);   // widen... after"
+            "int64_t total = (int64_t)(qty * price);",
+            "ledger_write(credit_for(line, total));"
           ] },
           java: { file: "billing-core/RefundTotal.java", code: [
-            "long total = (long) (qty * price);         // widen... after"
+            "long total = (long) (qty * price);",
+            "ledger.write(creditFor(line, total));"
           ] },
           cs: { file: "billing-core/RefundTotal.cs", code: [
-            "long total = (long) (qty * price);         // widen... after"
+            "long total = (long) (qty * price);",
+            "ledger.Write(CreditFor(line, total));"
           ] }
         } }
       ]
@@ -1911,25 +1862,33 @@
     {
       id: "FIX-503", title: { en: "The offset that comes back to zero", fr: "L'offset qui revient à zéro" },
       where: "export-core/dump_offset.c:13",
-      context: {
-        en: "Nightly export: chunk_len accumulates into the write offset. Runs now exceed 4 GB.",
-        fr: "Export nocturne : chunk_len s'accumule dans l'offset d'écriture. Les traitements dépassent désormais 4 Go."
+      source: "SNYK CODE", sev: "Medium", cwe: "CWE-190", cvss: "6.5", epss: "2 %", epssPct: 0.85,
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>chunk_len</i> flows into <i class='fsink'>a 32-bit offset</i>, where it is used as the write position. This may result in an Integer Overflow vulnerability.",
+        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>chunk_len</i>, est ajoutée à <i class='fsink'>un offset 32 bits</i> utilisé comme position d'écriture. Résultat possible : une vulnérabilité de dépassement d'entier."
       },
+      flowLabel: "data", flowSteps: 3, flowFiles: 1,
+      flow: [
+        { file: "dump_offset.c", line: "13:13", text: "chunk_len", tag: "SOURCE", step: "1" },
+        { file: "dump_offset.c", line: "13:3", text: "offset += chunk_len", step: "2" },
+        { file: "dump_offset.c", line: "14:3", text: "write_at(fd, offset, chunk)", tag: "SINK", step: "3" }
+      ],
+      meta: PD2("Production", ["Internal only", "Interne uniquement"], ["Nightly scheduler", "Planificateur nocturne"], ["Nightly", "Chaque nuit"], ["Financial", "Financières"], "export-core-team", STD_MON, ["4.6 GB (last run)", "4,6 Go (dernier run)"], "—"),
       first: 12, hot: 13,
       variants: {
         c: { file: "export-core/dump_offset.c", code: [
           "uint32_t offset = 0;",
-          "offset += chunk_len;                 // run size > 4 GB",
+          "offset += chunk_len;",
           "write_at(fd, offset, chunk);"
         ] },
         java: { file: "export-core/DumpOffset.java", code: [
           "int offset = 0;",
-          "offset += chunkLen;                  // run size > 4 GB",
+          "offset += chunkLen;",
           "writeAt(fd, offset, chunk);"
         ] },
         cs: { file: "export-core/DumpOffset.cs", code: [
           "uint offset = 0;",
-          "offset += chunkLen;                  // run size > 4 GB",
+          "offset += chunkLen;",
           "WriteAt(fd, offset, chunk);"
         ] }
       },
@@ -1953,15 +1912,15 @@
           variants: {
           c: { file: "export-core/dump_offset.c", code: [
             "offset += chunk_len;",
-            "if (offset > UINT32_MAX) return -1;    // we check the overflow"
+            "if (offset > UINT32_MAX) return -1;"
           ] },
           java: { file: "export-core/DumpOffset.java", code: [
             "offset += chunkLen;",
-            "if (offset > 4294967295L) return -1;   // we check the overflow"
+            "if (offset > 4294967295L) return -1;"
           ] },
           cs: { file: "export-core/DumpOffset.cs", code: [
             "offset += chunkLen;",
-            "if (offset > uint.MaxValue) return -1; // we check the overflow"
+            "if (offset > uint.MaxValue) return -1;"
           ] }
         } },
         { id: "c",
@@ -1999,25 +1958,33 @@
     {
       id: "FIX-504", title: { en: "The doubling", fr: "Le doublement" },
       where: "search-core/GrowthBuffer.java:31",
-      context: {
-        en: "In-memory index buffer that doubles when full. Large indexes push len close to 2^31.",
-        fr: "Buffer d'index en mémoire qui double quand il est plein. Les gros index rapprochent len de 2^31."
+      source: "SNYK CODE", sev: "Medium", cwe: "CWE-190", cvss: "5.9", epss: "0,4 %", epssPct: 0.6,
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the buffer length</i> flows into <i class='fsink'>realloc</i>, where it is doubled to size the new block. This may result in an Integer Overflow vulnerability.",
+        fr: "Une donnée non contrôlée, venue de <i class='fsrc'>la longueur du buffer</i>, est doublée puis transmise à <i class='fsink'>realloc</i> pour dimensionner le nouveau bloc. Résultat possible : une vulnérabilité de dépassement d'entier."
       },
+      flowLabel: "data", flowSteps: 3, flowFiles: 1,
+      flow: [
+        { file: "GrowthBuffer.java", line: "30:18", text: "buf_len", tag: "SOURCE", step: "1" },
+        { file: "GrowthBuffer.java", line: "31:39", text: "len * 2", step: "2" },
+        { file: "GrowthBuffer.java", line: "31:27", text: "realloc(buf, len * 2)", tag: "SINK", step: "3" }
+      ],
+      meta: PD2("Production", ["Internal only", "Interne uniquement"], ["In-memory index builder", "Constructeur d'index en mémoire"], ["Continuous", "En continu"], ["Internal", "Internes"], "search-core-team", STD_MON, ["1 900 000 000 bytes (largest index)", "1 900 000 000 octets (plus gros index)"], "—"),
       first: 30, hot: 31,
       variants: {
         c: { file: "search-core/growth_buffer.c", code: [
           "uint32_t len = buf_len;",
-          "uint8_t *bigger = realloc(buf, len * 2);   // doubling",
+          "uint8_t *bigger = realloc(buf, len * 2);",
           "if (!bigger) return buf;"
         ] },
         java: { file: "search-core/GrowthBuffer.java", code: [
           "int len = buf.length;",
-          "byte[] bigger = new byte[len * 2];    // doubling",
+          "byte[] bigger = new byte[len * 2];",
           "System.arraycopy(buf, 0, bigger, 0, len);"
         ] },
         cs: { file: "search-core/GrowthBuffer.cs", code: [
           "int len = buf.Length;",
-          "byte[] bigger = new byte[len * 2];    // doubling",
+          "byte[] bigger = new byte[len * 2];",
           "Buffer.BlockCopy(buf, 0, bigger, 0, len);"
         ] }
       },
@@ -2041,7 +2008,7 @@
           variants: {
           c: { file: "search-core/growth_buffer.c", code: [
             "uint8_t *bigger = realloc(buf, len * 2);",
-            "if (!bigger) return buf;               // silently stay small"
+            "if (!bigger) return buf;"
           ] },
           java: { file: "search-core/GrowthBuffer.java", code: [
             "byte[] bigger = null;",
@@ -2055,13 +2022,16 @@
         { id: "c",
           variants: {
           c: { file: "search-core/growth_buffer.c", code: [
-            "uint8_t *bigger = realloc(buf, (size_t)(len * 2));"
+            "uint8_t *bigger = realloc(buf, (size_t)(len * 2));",
+            "if (!bigger) return buf;"
           ] },
           java: { file: "search-core/GrowthBuffer.java", code: [
-            "byte[] bigger = new byte[(int) (len * 2L)];   // the long cast protects us"
+            "byte[] bigger = new byte[(int) (len * 2L)];",
+            "System.arraycopy(buf, 0, bigger, 0, len);"
           ] },
           cs: { file: "search-core/GrowthBuffer.cs", code: [
-            "byte[] bigger = new byte[(int) (len * 2L)];   // the long cast protects us"
+            "byte[] bigger = new byte[(int) (len * 2L)];",
+            "Buffer.BlockCopy(buf, 0, bigger, 0, len);"
           ] }
         } },
         { id: "d",
@@ -2072,11 +2042,11 @@
           ] },
           java: { file: "search-core/GrowthBuffer.java", code: [
             "byte[] bigger = new byte[len * 2];",
-            "if (bigger == null) return buf;        // we check the allocation"
+            "if (bigger == null) return buf;"
           ] },
           cs: { file: "search-core/GrowthBuffer.cs", code: [
             "byte[] bigger = new byte[len * 2];",
-            "if (bigger == null) return buf;        // we check the allocation"
+            "if (bigger == null) return buf;"
           ] }
         } }
       ]
@@ -2084,74 +2054,88 @@
     {
       id: "FIX-505", title: { en: "The accumulator", fr: "L'accumulateur" },
       where: "ledger-core/running_total.c:89",
-      context: {
-        en: "Batch total: the loop adds every line (qty × price) into one int. Big month-end batches carry hundreds of thousands of lines.",
-        fr: "Total de lot : la boucle additionne chaque ligne (qty × price) dans un int. Les gros lots de fin de mois portent des centaines de milliers de lignes."
+      source: "SNYK CODE", sev: "High", cwe: "CWE-190", cvss: "7.0", epss: "1 %", epssPct: 0.8,
+      summary: {
+        en: "Unsanitized input from <i class='fsrc'>the batch rows</i> flows into <i class='fsink'>an int accumulator</i> that totals the batch. This may result in an Integer Overflow vulnerability.",
+        fr: "Une donnée non contrôlée, venue des <i class='fsrc'>lignes du lot</i>, s'additionne dans <i class='fsink'>un accumulateur int</i> qui totalise le lot. Résultat possible : une vulnérabilité de dépassement d'entier."
       },
+      flowLabel: "data", flowSteps: 3, flowFiles: 1,
+      flow: [
+        { file: "running_total.c", line: "88:19", text: "r->qty, r->price_cents", tag: "SOURCE", step: "1" },
+        { file: "running_total.c", line: "89:16", text: "r->qty * r->price_cents", step: "2" },
+        { file: "running_total.c", line: "89:9", text: "total += …", tag: "SINK", step: "3" }
+      ],
+      meta: PD2("Production", ["Internal only", "Interne uniquement"], ["Month-end batch", "Lot de fin de mois"], ["Month end", "Fin de mois"], ["Financial", "Financières"], "ledger-core-team", STD_MON, ["~400 000 lines per batch", "~400 000 lignes par lot"], "—"),
       first: 87, hot: 89,
       variants: {
         c: { file: "ledger-core/running_total.c", code: [
           "int total = 0;",
           "for (row_t *r = rows; r; r = r->next)",
-          "    total += r->qty * r->price_cents;   // month-end batch"
+          "    total += r->qty * r->price_cents;"
         ] },
         java: { file: "ledger-core/RunningTotal.java", code: [
           "int total = 0;",
           "for (Row r : rows)",
-          "    total += r.qty * r.priceCents;   // month-end batch"
+          "    total += r.qty * r.priceCents;"
         ] },
         cs: { file: "ledger-core/RunningTotal.cs", code: [
           "int total = 0;",
           "foreach (Row r in rows)",
-          "    total += r.qty * r.priceCents;   // month-end batch"
+          "    total += r.qty * r.priceCents;"
         ] }
       },
       options: [
         { id: "a",
           variants: {
           c: { file: "ledger-core/running_total.c", code: [
+            "int total = 0;",
             "total += r->qty * r->price_cents;",
-            "if (total < 0) return ERR_BAD_TOTAL;   // checked!"
+            "if (total < 0) return ERR_BAD_TOTAL;"
           ] },
           java: { file: "ledger-core/RunningTotal.java", code: [
+            "int total = 0;",
             "total += r.qty * r.priceCents;",
-            "if (total < 0) return ERR_BAD_TOTAL;   // checked!"
+            "if (total < 0) return ERR_BAD_TOTAL;"
           ] },
           cs: { file: "ledger-core/RunningTotal.cs", code: [
+            "int total = 0;",
             "total += r.qty * r.priceCents;",
-            "if (total < 0) return ERR_BAD_TOTAL;   // checked!"
+            "if (total < 0) return ERR_BAD_TOTAL;"
           ] }
         } },
         { id: "b",
           variants: {
           c: { file: "ledger-core/running_total.c", code: [
             "int64_t total = 0;",
-            "if (r->qty > INT_MAX / r->price_cents) return ERR_LINE;",
+            "if (r->price_cents != 0 && r->qty > INT_MAX / r->price_cents) return ERR_LINE;",
             "total += (int64_t)r->qty * r->price_cents;"
           ] },
           java: { file: "ledger-core/RunningTotal.java", code: [
             "long total = 0;",
-            "if (r.qty > Integer.MAX_VALUE / r.priceCents) return ERR_LINE;",
+            "if (r.priceCents != 0 && r.qty > Integer.MAX_VALUE / r.priceCents) return ERR_LINE;",
             "total += (long) r.qty * r.priceCents;"
           ] },
           cs: { file: "ledger-core/RunningTotal.cs", code: [
             "long total = 0;",
-            "if (r.qty > int.MaxValue / r.priceCents) return ERR_LINE;",
+            "if (r.priceCents != 0 && r.qty > int.MaxValue / r.priceCents) return ERR_LINE;",
             "total += (long) r.qty * r.priceCents;"
           ] }
         } },
         { id: "c",
           variants: {
           c: { file: "ledger-core/running_total.c", code: [
-            "if (count > 10000) return ERR_TOO_MANY;   // a batch stays reasonable",
+            "int total = 0;",
+            "if (count > 10000) return ERR_TOO_MANY;",
             "total += r->qty * r->price_cents;"
           ] },
           java: { file: "ledger-core/RunningTotal.java", code: [
-            "if (count > 10000) return ERR_TOO_MANY;   // a batch stays reasonable",
+            "int total = 0;",
+            "if (count > 10000) return ERR_TOO_MANY;",
             "total += r.qty * r.priceCents;"
           ] },
           cs: { file: "ledger-core/RunningTotal.cs", code: [
-            "if (count > 10000) return ERR_TOO_MANY;   // a batch stays reasonable",
+            "int total = 0;",
+            "if (count > 10000) return ERR_TOO_MANY;",
             "total += r.qty * r.priceCents;"
           ] }
         } },
@@ -2159,15 +2143,18 @@
           variants: {
           c: { file: "ledger-core/running_total.c", code: [
             "unsigned int total = 0;",
-            "total += r->qty * r->price_cents;      // unsigned never goes negative"
+            "total += r->qty * r->price_cents;",
+            "return total;"
           ] },
           java: { file: "ledger-core/RunningTotal.java", code: [
-            "using uint total = 0;",
-            "total += r.qty * r.priceCents;         // unsigned never goes negative"
+            "long total = 0;",
+            "total += Integer.toUnsignedLong(r.qty * r.priceCents);",
+            "return total;"
           ] },
           cs: { file: "ledger-core/RunningTotal.cs", code: [
             "uint total = 0;",
-            "total += r.qty * r.priceCents;         // unsigned never goes negative"
+            "total += r.qty * r.priceCents;",
+            "return total;"
           ] }
         } }
       ]

@@ -172,18 +172,36 @@
       + " aria-label='" + esc(t("a4.open")) + " · " + esc(pick(x.title)) + "'>"
       +   "<div class='theader'>"
       +     "<span class='tpos tkid'>" + esc(x.id) + "</span>"
+      +     "<span class='tsevbox " + x.sev.toLowerCase() + "'>" + esc(x.sev.charAt(0)) + "</span>"
       +     "<div class='ttitle-wrap'>"
       +       "<b class='ttitle'>" + esc(pick(x.title)) + "</b>"
-      +       "<span class='tsub'>" + esc(t("a2.reported")) + " SNYK CODE"
+      +       "<span class='tsub'>" + esc(t("a2.reported")) + " " + esc(x.source) + " · <b class='tcwe'>CWE-190</b>"
       +       " · <span class='mono'>" + esc(x.where) + "</span></span>"
       +     "</div>"
       +     (p ? "<span class='vchip mini dec'>" + esc(p.toUpperCase()) + "</span>" : "")
       +     "<span class='tdetails'>" + esc(t("a1.details")) + "</span>"
       +   "</div>"
-      +   "<div class='tsum'>" + esc(pick(x.context)) + "<span class='tsum-flow'>" + esc(t("a4.fixCount", { n: x.options.length })) + "</span></div>"
+      +   "<div class='tsum'>" + pick(x.summary) + "<span class='tsum-flow'>" + esc(flowCount(x)) + " · " + esc(t("a4.fixCount", { n: x.options.length })) + "</span></div>"
       + "</div>"
       + (isOpen ? bodyHTML(x) : "")
       + "</li>";
+  }
+
+  function epssNum(str) {
+    const n = Number(String(str || "").replace(/[^\d,.]/g, "").replace(",", "."));
+    return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0;
+  }
+  function pctFmt(p) {
+    if (p == null) return "—";
+    return pick({ en: String(p), fr: String(p).replace(".", ",") });
+  }
+  function infoBtn(key) {
+    const tip = esc(t(key));
+    return "<button type='button' class='info-i' data-tip='" + tip + "' aria-label='" + tip + "'>i</button>";
+  }
+  function flowCount(x) {
+    const n = x.flowSteps, f = x.flowFiles;
+    return n + " " + t(n === 1 ? "a1.step1" : "a1.steps") + " " + t("a1.inWord") + " " + f + " " + t(f === 1 ? "a1.file1" : "a1.files");
   }
 
   function LETTER(itemOrId) {
@@ -195,6 +213,26 @@
   function bodyHTML(x) {
     const nextUnread = nextUnreadId(x.id);
     const v = CL.variant(x) || x;
+    const files = [];
+    x.flow.forEach(s => { if (files.indexOf(s.file) < 0) files.push(s.file); });
+    const flow = "<div class='aflow'><div class='aflow-head'>" + esc(t("a1.flowHeadData") + " · " + flowCount(x)) + "</div>"
+      + files.map(f => "<div class='aflow-file'>" + esc(f) + "</div>"
+        + x.flow.filter(s => s.file === f).map(s => "<div class='astep'>"
+          + "<span class='aline'>" + esc(s.line) + "</span>"
+          + "<span class='atext'>" + esc(s.text) + "</span>"
+          + (s.tag ? "<span class='atag " + s.tag.toLowerCase() + "'>" + s.tag + "</span>" : "")
+          + "<span class='astepno'>" + esc(s.step) + "</span></div>").join("")).join("")
+      + "</div>";
+    const stats = "<div class='tstats'>"
+      + "<div class='tstat'><span>" + esc(t("a1.sev")) + "</span><b class='sv " + x.sev.toLowerCase() + "'>" + esc(x.sev) + "</b></div>"
+      + "<div class='tstat'><span>" + esc(t("a1.cvss")) + "</span><b>" + esc(x.cvss) + "</b></div>"
+      + "<div class='tstat'><span>" + esc(t("a1.epss")) + infoBtn("a1.epssInfo") + "</span><b>" + esc(x.epss) + "</b>"
+      +   "<div class='epssbar'><i style='width:" + epssNum(x.epss) + "%'></i></div>"
+      +   "<small class='epss-pct'>" + esc(t("a1.epssPct")) + " " + pctFmt(x.epssPct) + "</small></div>"
+      + "</div>";
+    const props = "<div class='tprops'><span class='tprops-k'>" + esc(t("a1.projDetails")) + "</span><dl>"
+      + (x.meta || []).map(r => "<div><dt>" + esc(pick(r.k)) + "</dt><dd>" + esc(pick(r.v)) + "</dd></div>").join("")
+      + "</dl></div>";
     const vuln = "<div class='fix-vuln'>"
       + "<div class='fix-vuln-head'>" + esc(t("a4.vulnK")) + " · " + esc(v.file) + "</div>"
       + "<pre class='tsnip big'>" + vulnHTML(x) + "</pre></div>";
@@ -212,6 +250,7 @@
         }).join("")
       + "</div>";
     return "<div class='tbody'>"
+      + "<div class='adleft'>" + flow + stats + props + "</div>"
       + vuln + opts
       + (nextUnread ? "<button class='tlink2' data-next-open='1'>" + esc(t("a4.next")) + "</button>" : "")
       + "</div>";

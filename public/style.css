@@ -1577,17 +1577,18 @@ main{padding-bottom:0}
 .lab-step.done i{background:var(--good);border-color:var(--good);color:#fff}
 .lab-step + .lab-step{border-left:1px solid var(--chrome-line)}
 
-/* ---------- the two columns ---------- */
+/* ---------- stacked layout (every act): the instruction rail sits ABOVE the
+   stage, and the stage (tickets, code, memory band) takes the full width ---------- */
 .lab-grid{
-  display:grid;grid-template-columns:minmax(350px,412px) minmax(0,1fr);
-  min-height:calc(100vh - var(--topH, 69px) - var(--labTopH, 78px));   /* = exactly one screen: no phantom scrollbar at load */
+  display:grid;grid-template-columns:minmax(0,1fr);
+  min-height:0;
 }
 .lab-rail{
-  border-right:2px solid var(--ink);background:var(--card);
-  padding:clamp(22px,2.6vw,38px);
-  overflow-y:auto;display:flex;flex-direction:column;
+  border-bottom:2px solid var(--ink);background:var(--card);
+  padding:clamp(16px,2vw,26px) clamp(16px,3.4vw,56px);
+  display:flex;flex-direction:column;
 }
-.lab-rail-in{margin:auto 0;width:100%}
+.lab-rail-in{margin:0;width:100%;max-width:960px}
 .lab-kicker2{font:700 9.5px var(--mono);text-transform:uppercase;letter-spacing:.18em;color:var(--muted)}
 .lab-h3{margin:9px 0 12px;font:900 clamp(23px,2.2vw,32px)/1.05 var(--sans);letter-spacing:-.03em}
 .lab-lead{margin:0 0 18px;font-size:15.5px;line-height:1.55;color:var(--ink2)}
@@ -1693,9 +1694,9 @@ main{padding-bottom:0}
   background-color:var(--paper-2);
   background-image:radial-gradient(color-mix(in srgb,var(--ink) 8%,transparent) 1px,transparent 1px);
   background-size:18px 18px;
-  display:flex;flex-direction:column;overflow-y:auto;
+  display:flex;flex-direction:column;
 }
-.lab-stage-in{margin:auto 0;width:100%;align-self:stretch}
+.lab-stage-in{margin:0;width:100%;align-self:stretch}
 .lab-stage-head{
   display:flex;align-items:baseline;justify-content:space-between;gap:12px;
   margin-bottom:14px;font:700 8px var(--mono);text-transform:uppercase;
@@ -1835,18 +1836,13 @@ main{padding-bottom:0}
 
 /* ---------- responsive: the rail stacks above the stage ---------- */
 @media (max-width:1100px){
-  .lab-grid{grid-template-columns:350px minmax(0,1fr)}
   .lab-step em{display:none}
   .lab-step{padding:6px}
 }
 @media (max-width:900px){
   .lab-top{align-items:flex-start;flex-direction:column;gap:8px;padding:14px 18px}
   .lab-steps{width:100%;justify-content:flex-start;border-top:1px solid var(--chrome-line);padding-top:8px}
-  .lab-grid{grid-template-columns:1fr;min-height:0}
-  .lab-rail{border-right:0;border-bottom:2px solid var(--ink);overflow:visible;order:1}
-  .lab-rail-in{margin:0}
-  .lab-stage{order:2;min-height:520px;overflow:visible}
-  .lab-stage-in{margin:0;max-width:none}
+  .lab-stage{min-height:520px;overflow:visible}
   .lab-chain{flex-direction:column}
   .lab-chain-arrow{transform:rotate(90deg);height:18px}
 }
@@ -2138,6 +2134,19 @@ main{padding-bottom:0}
 }
 .afix-k{font:700 8px var(--mono);text-transform:uppercase;letter-spacing:.16em;color:var(--muted)}
 .afix p{margin:5px 0 0;font:800 13px/1.5 var(--sans);color:var(--ink)}
+/* Snyk-style project details + generic fix-analysis teaser (no hint, no verdict) */
+.tprops{margin-top:14px}
+.tprops-k{font:700 8px var(--mono);text-transform:uppercase;letter-spacing:.16em;color:var(--muted)}
+.tprops dl{margin:6px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 22px}
+.tprops dl > div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid rgba(0,0,0,.1)}
+.tprops dt{font:600 12px var(--sans);color:var(--muted)}
+.tprops dd{margin:0;font:600 12px var(--sans);color:var(--ink);text-align:right}
+.ref-props{margin:0;display:grid;grid-template-columns:1fr;gap:0}
+.ref-props > div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid rgba(0,0,0,.1)}
+.ref-props dt{font:600 12px var(--sans);color:var(--muted)}
+.ref-props dd{margin:0;font:600 12px var(--sans);color:var(--ink);text-align:right}
+.fixlink{margin:14px 0 0;font:500 13px/1.5 var(--sans);color:var(--ink2)}
+.fixlink span{color:#1a5fd0}
 .rrow > .rt{
   flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   font:800 12px/1.3 var(--sans);color:var(--ink);

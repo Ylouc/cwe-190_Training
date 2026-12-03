@@ -66,8 +66,8 @@
     "AL-1042": {
       "risk": 715,
       "why": {
-        "en": "2nd: EPSS is low (no public exploit for your own bug), but it is Friday’s incident — internet-facing, and the wrapped amount already reached the ledger once. One line to fix: the cheapest real-money fix of the queue, right behind the exposed RCE.",
-        "fr": "2e : EPSS faible (aucun exploit public pour ton propre bug), mais c’est l’incident de vendredi — exposé, et le montant bouclé a déjà atteint le grand livre une fois. Une ligne à écrire : le correctif le moins cher de la file pour de l’argent réel, juste derrière l’RCE exposée."
+        "en": "2nd: EPSS is low (no public exploit for your own bug), but the path is internet-facing, handles financial amounts every night at scale, and a wrapped total is written straight to the ledger as a negative credit. One line to fix: the cheapest real-money fix of the queue, right behind the exposed RCE.",
+        "fr": "2e : EPSS faible (aucun exploit public pour ton propre bug), mais le chemin est exposé, traite des montants financiers chaque nuit à grande échelle, et un total qui boucle est écrit tel quel dans le grand livre sous forme d’avoir négatif. Une ligne à écrire : le correctif le moins cher de la file pour de l’argent réel, juste derrière l’RCE exposée."
       }
     },
     "AL-2101": {
@@ -87,8 +87,8 @@
     "AL-1055": {
       "risk": 55,
       "why": {
-        "en": "5th: severity says High, the code says no. Lines 43-45 hold the canonical guard BEFORE the malloc — the one you placed in the Lab. The scanner cannot propagate it. Verify by eye (minutes), then close: it must not consume dev-hours.",
-        "fr": "5e : la criticité dit High, le code dit non. Les lignes 43-45 portent la garde canonique AVANT le malloc — celle que tu as posée au Lab. Le scanner ne la propage pas. Vérifie à l’œil (quelques minutes), puis clôture : ça ne doit pas consommer d’h-dev."
+        "en": "5th: severity says High, the code says no. Lines 43-45 hold the canonical guard BEFORE the malloc — the kind of guard you have seen refuse a wrapping pair. The scanner cannot propagate it. Verify by eye (minutes), then close: it must not consume dev-hours.",
+        "fr": "5e : la criticité dit High, le code dit non. Les lignes 43-45 portent la garde canonique AVANT le malloc — du type de celles qui refusent un couple qui déborde. Le scanner ne la propage pas. Vérifie à l’œil (quelques minutes), puis clôture : ça ne doit pas consommer d’h-dev."
       }
     }
   },
@@ -155,8 +155,8 @@
       "decision": "reject",
       "points": 2,
       "why": {
-        "en": "REJECT. The trap: line 41 checks the ALLOCATION, not the size. 65 536 x 65 536 = 4 294 967 296 = 2^32: need wraps to 0, the allocation grants a tiny block - the check passes - and line 42 writes 65 536 rows at real volume. The chain is real ({{memcons}}): refuse and file the fix (one guard line before 39).",
-        "fr": "REFUSER. Le piège : la ligne 41 vérifie l'ALLOCATION, pas la taille. 65 536 x 65 536 = 4 294 967 296 = 2^32 : need retombe sur 0, l'allocation accorde un bloc minuscule — le contrôle passe — et la ligne 42 écrit 65 536 lignes au volume réel. La chaîne est réelle ({{memcons}}) : refuser et ouvrir le correctif (une ligne de garde avant la 39)."
+        "en": "REJECT. The trap: line 41 checks the ALLOCATION, not the size - and an oversized test does not prove the wrapping case, which lands on a tiny valid size. 65 536 x 65 536 = 4 294 967 296 = 2^32: need wraps to 0, the allocation grants a tiny block - the check passes - and line 42 writes 65 536 rows at real volume. The chain is real ({{memcons}}): refuse and file the fix (one guard line before 39).",
+        "fr": "REFUSER. Le piège : la ligne 41 vérifie l'ALLOCATION, pas la taille — et un test surdimensionné ne prouve pas le cas qui boucle, celui qui retombe sur une petite taille valide. 65 536 x 65 536 = 4 294 967 296 = 2^32 : need retombe sur 0, l'allocation accorde un bloc minuscule — le contrôle passe — et la ligne 42 écrit 65 536 lignes au volume réel. La chaîne est réelle ({{memcons}}) : refuser et ouvrir le correctif (une ligne de garde avant la 39)."
       }
     },
     "IR-403": {
@@ -171,16 +171,16 @@
       "decision": "reject",
       "points": 2,
       "why": {
-        "en": "REJECT. 'Nobody complained' and 'we will see later' are not a contract: no owner, no expiry, no compensating control - on an internet-facing endpoint where 250 000 x 9 000 = 2 250 000 000 wraps to -2 044 967 296, stored in the ledger. Refuse the request and file the fix (compute in 64-bit, cap the quantity).",
-        "fr": "REFUSER. « Personne ne s'est plaint » et « on verra plus tard » ne sont pas un contrat : pas de responsable, pas d'expiration, pas de contrôle compensatoire — sur un endpoint public où 250 000 x 9 000 = 2 250 000 000 retombe à -2 044 967 296, stocké au grand livre. Refuser la demande et ouvrir le correctif (calculer en 64 bits, plafonner la quantité)."
+        "en": "REJECT. 'Until the redesign ships' and 'nothing has been reported' are not a contract: no expiry date, no compensating control, no named owner - on an internet-facing endpoint where 250 000 x 9 000 = 2 250 000 000 wraps to -2 044 967 296, stored in the ledger. A redesign without a date can slip forever. Refuse the request and file the fix (compute in 64-bit, cap the quantity).",
+        "fr": "REFUSER. « Jusqu'à la livraison de la refonte » et « rien n'a été signalé » ne sont pas un contrat : pas de date d'expiration, pas de contrôle compensatoire, pas de responsable nommé — sur un endpoint public où 250 000 x 9 000 = 2 250 000 000 retombe à -2 044 967 296, stocké au grand livre. Une refonte sans date peut glisser indéfiniment. Refuser la demande et ouvrir le correctif (calculer en 64 bits, plafonner la quantité)."
       }
     },
     "IR-405": {
       "decision": "reject",
       "points": 2,
       "why": {
-        "en": "REJECT. 'It never happens in practice' is not a proof: POST /refunds is client-controlled (portal + CSV upload) and nothing bounds qty. 300 000 x 8 000 = 2 400 000 000 is stored as -1 894 967 296 - and line 97 only logs the negative, line 98 writes it anyway. Refuse, and fix in one line.",
-        "fr": "REFUSER. « Ça n'arrive jamais en pratique » n'est pas une preuve : POST /refunds est contrôlé par le client (portail + import CSV) et rien ne borne qty. 300 000 x 8 000 = 2 400 000 000 se stocke en -1 894 967 296 — et la ligne 97 se contente de logger le négatif, la ligne 98 l'écrit quand même. Refuser, et corriger en une ligne."
+        "en": "REJECT. An observation is not a proof, and the bound lives in the wrong place: the 5-unit cap belongs to the support tool, not to POST /refunds, which is also fed by the customer portal and a CSV upload where nothing bounds qty. 300 000 x 8 000 = 2 400 000 000 is stored as -1 894 967 296 - and line 97 only logs the negative, line 98 writes it anyway. Refuse, and fix in one line.",
+        "fr": "REFUSER. Une observation n'est pas une preuve, et la borne est au mauvais endroit : le plafond de 5 unités appartient à l'outil du support, pas à POST /refunds, qui reçoit aussi le portail client et un import CSV où rien ne borne qty. 300 000 x 8 000 = 2 400 000 000 se stocke en -1 894 967 296 — et la ligne 97 se contente de logger le négatif, la ligne 98 l'écrit quand même. Refuser, et corriger en une ligne."
       }
     },
     "IR-406": {
@@ -197,8 +197,8 @@
       "decision": "c",
       "points": 2,
       "why": {
-        "en": "MERGE C. The guard runs BEFORE the allocation and refuses exactly the wrapping pairs: w > SIZE_MAX / h / 4 is the condition under which w x h x 4 wraps. Then the multiply runs in the wide type. This is the Lab guard.",
-        "fr": "MERGER C. La garde passe AVANT l'allocation et refuse exactement les couples qui déborderaient : w > SIZE_MAX / h / 4 est la condition sous laquelle w x h x 4 boucle. Puis la multiplication se fait dans le type large. C'est la garde du Lab."
+        "en": "MERGE C. The guard runs BEFORE the allocation and refuses exactly the wrapping pairs: w > SIZE_MAX / h / 4 is the condition under which w x h x 4 wraps. Then the multiply runs in the wide type. This is the canonical guard: refuse first, compute after.",
+        "fr": "MERGER C. La garde passe AVANT l'allocation et refuse exactement les couples qui déborderaient : w > SIZE_MAX / h / 4 est la condition sous laquelle w x h x 4 boucle. Puis la multiplication se fait dans le type large. C'est la garde canonique : refuser d'abord, calculer ensuite."
       },
       "whyNot": {
         "a": {
