@@ -84,8 +84,9 @@ test("smoke — Act 1: accordion, side arrows, submit and the server debrief", a
   assert.ok(infos.some(x => (x.getAttribute("data-tip") || "").indexOf("CWE-190") >= 0), "ⓘ explains CWE-190");
   assert.ok(infos.some(x => (x.getAttribute("data-tip") || "").indexOf("EPSS") >= 0), "ⓘ explains EPSS");
   assert.ok(text(openRow).indexOf("percentile") >= 0 && text(openRow).indexOf("0.998") >= 0, "EPSS percentile shown");
-  assert.ok(q(".timpact") && text(openRow).indexOf("code execution") >= 0, "impact band rendered");
-  assert.ok(text(openRow).indexOf("Guard before malloc") >= 0, "fix line rendered");
+  assert.ok(!q(".timpact") && !q(".afix"), "no impact / fix verdict block: a real Snyk alert does not give them");
+  assert.ok(q(".tprops") && text(openRow).indexOf("Internet-facing") >= 0 && text(openRow).indexOf("Proof of concept") >= 0, "project details carry the context");
+  assert.ok(q(".fixlink") && text(openRow).indexOf("Fix analysis") >= 0, "generic fix-analysis teaser");
 
   /* read the remaining tickets */
   ["AL-2101", "AL-1042", "AL-1063", "AL-1055"].forEach(id => S.open(id));
@@ -308,21 +309,20 @@ test("smoke — Act 3: the lead dev reviews the request — code tabs, request, 
   assert.ok(refStrip, "the reference strip at the bottom of the ticket");
   const vuln = refStrip.querySelector(".adleft").querySelector(".vstats");
   assert.ok(vuln, "the Snyk summary block sits at the BOTTOM LEFT");
-  assert.strictEqual(vuln.querySelectorAll(".vstat").length, 3, "three tiles: severity, EPSS, risk");
+  assert.strictEqual(vuln.querySelectorAll(".vstat").length, 2, "two tiles: severity, EPSS (no 'risk if exploited' verdict)");
   const vulnTxt = text(vuln);
   assert.ok(vulnTxt.indexOf("High") >= 0, "the severity word");
   assert.ok(vulnTxt.indexOf("CVSS 8.0") >= 0, "severity description carries the CVSS");
   assert.ok(vulnTxt.indexOf("3 %") >= 0 && vulnTxt.indexOf("percentile") >= 0, "EPSS value and percentile");
   assert.ok(vulnTxt.indexOf("30 days") >= 0 || vulnTxt.indexOf("30 jours") >= 0, "EPSS description");
-  assert.ok(vulnTxt.indexOf("RISK") >= 0 || vulnTxt.indexOf("RISQUE") >= 0, "the risk tile");
-  assert.ok(vulnTxt.indexOf("heap overflow") >= 0 || vulnTxt.indexOf("débordement du tas") >= 0,
-    "the risk tile describes what happens if exploited");
+  assert.ok(vulnTxt.indexOf("RISK") < 0 && vulnTxt.indexOf("RISQUE") < 0, "no risk tile: a real Snyk issue does not state the impact");
   assert.ok(refStrip.querySelector(".adleft").querySelector(".info-i"), "the ⓘ explains CWE/EPSS");
   const refTxt = refStrip.querySelector(".ref-txt");
   assert.ok(text(refTxt).indexOf("flows into") >= 0 || text(refTxt).indexOf("arrive dans") >= 0,
     "the scanner's claim stays on the right");
   /* aligned by construction: both descriptions live in SIBLING cards with the same padding */
-  assert.strictEqual(refTxt.querySelectorAll(".ref-card").length, 2, "alert + context, two aligned cards");
+  assert.strictEqual(refTxt.querySelectorAll(".ref-card").length, 2, "alert + project details, two aligned cards");
+  assert.ok(text(refTxt).indexOf("Exposure") >= 0 || text(refTxt).indexOf("Exposition") >= 0, "project details table");
   assert.strictEqual(refTxt.querySelector(".ref-card").querySelectorAll(".tsum.ref-sum").length, 1,
     "the claim is a card body (no Act-1 left margin)");
   assert.strictEqual(vuln.parentElement.className.indexOf("ref-card") >= 0, true,

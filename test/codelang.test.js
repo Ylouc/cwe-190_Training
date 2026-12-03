@@ -105,12 +105,14 @@ test("gloss() — the consequence tokens: C = memory corruption, Java/C# = DoS o
 
 test("no displayed text keeps a raw token in any of the 3 languages", () => {
   const texts = [];
-  C.ALERTS.forEach(a => texts.push(a.title, a.summary, a.impact, a.fix, a.context));
-  C.IGNORES.forEach(x => texts.push(x.title, x.summary, x.impact, x.context));
+  C.ALERTS.forEach(a => { texts.push(a.title, a.summary); (a.meta || []).forEach(r => texts.push(r.k, r.v)); });
+  C.IGNORES.forEach(x => { texts.push(x.title, x.summary); (x.meta || []).forEach(r => texts.push(r.k, r.v)); });
   C.REVIEWS.forEach(r => {
-    texts.push(r.request, r.issue.title, r.issue.summary, r.issue.impact, r.issue.context);
+    texts.push(r.request, r.issue.title, r.issue.summary);
+    (r.issue.meta || []).forEach(m => texts.push(m.k, m.v));
     if (r.reach) texts.push(r.reach);
   });
+  C.FIXES.forEach(x => { texts.push(x.title, x.summary); (x.meta || []).forEach(r => texts.push(r.k, r.v)); });
   const ans = require("../answers.json");
   Object.keys(ans.ignore || {}).forEach(k => texts.push(ans.ignore[k].why));
   Object.keys(ans.reviews || {}).forEach(k => texts.push(ans.reviews[k].why));

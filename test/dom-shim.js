@@ -360,7 +360,7 @@ function boot() {
     } else if (u.indexOf("/api/triage/correction") >= 0) {
       const whys = {
         "AL-1082": { en: "Public PoC, internet-facing, unmaintained vendor: the Lab 1 guard closes it.", fr: "PoC public, exposé, vendor non maintenue : la garde du Lab 1 la ferme." },
-        "AL-1042": { en: "Friday's incident itself: it happened once, money was written. One-line fix.", fr: "L'incident du vendredi lui-même : c'est arrivé une fois, l'argent a été écrit. Correctif d'une ligne." },
+        "AL-1042": { en: "Exposed, financial, at scale: a wrapped total lands in the ledger. One-line fix.", fr: "Exposé, financier, à grande échelle : un total qui boucle atterrit dans le grand livre. Correctif d'une ligne." },
         "AL-2101": { en: "Tiny EPSS, huge leverage: one rebuild, two services.", fr: "EPSS minuscule, levier énorme : un rebuild, deux services." },
         "AL-1063": { en: "Real and financial — but internal, nightly, no client input.", fr: "Vrai et financier — mais interne, nocturne, sans entrée client." },
         "AL-1055": { en: "The guard already sits BEFORE the malloc. Verify, then close.", fr: "La garde est déjà AVANT le malloc. Vérifier, puis clôturer." }

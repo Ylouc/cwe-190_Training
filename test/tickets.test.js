@@ -21,9 +21,11 @@ test("Act 2 — six Snyk issues to write a request on, all bilingual", () => {
   const ids = C.IGNORES.map(x => x.id);
   assert.equal(new Set(ids).size, 6, "unique issue ids");
   C.IGNORES.forEach(x => {
-    ["title", "summary", "context"].forEach(k => {
+    ["title", "summary"].forEach(k => {
       assert.ok(x[k] && x[k].en && x[k].fr, x.id + "." + k + " must be bilingual");
     });
+    assert.ok(Array.isArray(x.meta) && x.meta.length === 9, x.id + " carries the 9 project-detail rows");
+    x.meta.forEach(r => assert.ok(r.k.en && r.k.fr && r.v.en && r.v.fr, x.id + " meta rows are bilingual"));
     const v = x.variants;
     assert.ok(v && v.c && v.java && v.cs, x.id + " carries C, Java AND C# code");
     assert.strictEqual(v.c.code.length, v.java.code.length, x.id + " same line count in Java");
@@ -44,9 +46,11 @@ test("Act 3 — six teammate requests to review, code in several files", () => {
   C.REVIEWS.forEach(x => {
     ["en", "fr"].forEach(l => assert.ok(x.request && x.request[l], x.id + ".request bilingual"));
     assert.ok(x.author && x.author.name && x.author.team, x.id + " names its author");
-    ["title", "summary", "impact", "context"].forEach(k => {
+    ["title", "summary"].forEach(k => {
       assert.ok(x.issue[k] && x.issue[k].en && x.issue[k].fr, x.id + ".issue." + k + " bilingual");
     });
+    assert.ok(Array.isArray(x.issue.meta) && x.issue.meta.length === 9, x.id + " carries the 9 project-detail rows");
+    x.issue.meta.forEach(r => assert.ok(r.k.en && r.k.fr && r.v.en && r.v.fr, x.id + " meta rows bilingual"));
     assert.ok(x.issue.sev && x.issue.epss && x.issue.epssPct != null,
       x.id + " carries the Snyk inputs (severity, EPSS, percentile)");
     assert.ok(["fp", "accept"].indexOf(x.claim) >= 0, x.id + ".claim is what the dev claims (visible)");
@@ -146,9 +150,11 @@ test("Act 4 — five bugs, four candidate fixes each, in 3 languages", () => {
   const ids = C.FIXES.map(x => x.id);
   assert.equal(new Set(ids).size, 5, "unique bug ids");
   C.FIXES.forEach(x => {
-    ["title", "context"].forEach(k => {
+    ["title", "summary"].forEach(k => {
       assert.ok(x[k] && x[k].en && x[k].fr, x.id + "." + k + " must be bilingual");
     });
+    assert.ok(Array.isArray(x.meta) && x.meta.length === 9, x.id + " carries the 9 project-detail rows");
+    assert.ok(x.sev && x.cvss && x.epss && x.flow && x.flow.length === 3, x.id + " carries the Snyk inputs and a data flow");
     assert.ok(x.where && x.where.indexOf("/") > 0, x.id + " points at file:line");
     assert.ok(x.first > 0 && x.hot >= x.first, x.id + " flags the vulnerable line");
     const v = x.variants;
